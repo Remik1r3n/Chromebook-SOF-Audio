@@ -6,6 +6,7 @@
   "server_cert": "TSA.crt",
   "server_keys": "TSA.key",
   "server_fake": "true",
+  "server_type": "RSA",
   "windows_url": "",
   "linuxos_url": "",
   "signers_url": "",

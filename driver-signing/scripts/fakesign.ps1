@@ -56,6 +56,50 @@ function Write-FakeSignLfPem {
         ([System.Text.UTF8Encoding]::new($false)))
 }
 
+function Convert-FakeSignTsaKey {
+    param([Parameter(Mandatory = $true)][string]$Source,
+          [Parameter(Mandatory = $true)][string]$Destination)
+    # TimeStamping.exe casts BouncyCastle's PemReader.ReadObject() to
+    # AsymmetricCipherKeyPair. That only works for a PKCS#1
+    # "BEGIN RSA PRIVATE KEY" PEM; the PKCS#8 "BEGIN PRIVATE KEY" PEM emitted
+    # by make-ca.ps1 (and stored in TSA_KEY_B64) makes the constructor throw
+    # and the service exits immediately. Strip the PrivateKeyInfo wrapper and
+    # re-emit the embedded RSAPrivateKey DER. The key itself does not change,
+    # so the certificate, thumbprints and secrets stay valid.
+    $text = [System.IO.File]::ReadAllText($Source)
+    $text = $text.Replace("`r`n", "`n").Replace("`r", "`n")
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    if ($text -match 'BEGIN RSA PRIVATE KEY') {
+        [System.IO.File]::WriteAllText($Destination, $text, $utf8)
+        return
+    }
+    $body = $text -replace '-----BEGIN PRIVATE KEY-----', ''
+    $body = $body -replace '-----END PRIVATE KEY-----', ''
+    $body = $body -replace '\s', ''
+    try { $der = [System.Convert]::FromBase64String($body) }
+    catch { throw "TSA key is neither PKCS#1 nor PKCS#8 PEM: $Source" }
+    # PrivateKeyInfo: SEQUENCE(4) INTEGER(3) AlgorithmIdentifier(15)
+    # OCTET STRING(4) RSAPrivateKey DER. Offsets are fixed for a 2048-bit RSA
+    # key written by OpenSSL 3; validate the tags before slicing.
+    if ($der.Length -lt 26 -or $der[0] -ne 0x30 -or $der[1] -ne 0x82 -or
+        $der[4] -ne 0x02 -or $der[7] -ne 0x30 -or $der[22] -ne 0x04 -or
+        $der[23] -ne 0x82) {
+        throw "Unsupported PKCS#8 TSA key layout in $Source"
+    }
+    $innerLen = ([int]$der[24] * 256) + [int]$der[25]
+    if (($innerLen + 26) -gt $der.Length) { throw "Truncated PKCS#8 TSA key: $Source" }
+    $rsa = [byte[]]::new($innerLen)
+    [Array]::Copy($der, 26, $rsa, 0, $innerLen)
+    $b64 = [System.Convert]::ToBase64String($rsa)
+    $lines = @()
+    for ($i = 0; $i -lt $b64.Length; $i += 64) {
+        $n = [Math]::Min(64, $b64.Length - $i)
+        $lines += $b64.Substring($i, $n)
+    }
+    $pem = "-----BEGIN RSA PRIVATE KEY-----`n" + ($lines -join "`n") + "`n-----END RSA PRIVATE KEY-----`n"
+    [System.IO.File]::WriteAllText($Destination, $pem, $utf8)
+}
+
 function Get-FakeSignEnv {
     param([string]$Name, [string]$Default = '')
     $v = [Environment]::GetEnvironmentVariable($Name)
@@ -111,8 +155,8 @@ function Start-LocalFakeSignTsa {
         $src = Join-Path $tools $n
         if (Test-Path $src) { Copy-Item $src $work -Force }
     }
-    Write-FakeSignLfPem -Source (Join-Path $certs 'tsa.crt') -Destination (Join-Path $work 'TSA.crt')
-    Write-FakeSignLfPem -Source $TsaKeyPath -Destination (Join-Path $work 'TSA.key')
+    $tsaCrt = Join-Path $work 'TSA.crt'
+    Convert-FakeSignTsaKey -Source $TsaKeyPath -Destination (Join-Path $work 'TSA.key')
 
     $cfg = Get-Content $cfgTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
     $cfg.listen_port = [string]$Port
@@ -120,28 +164,60 @@ function Start-LocalFakeSignTsa {
     $cfg.server_cert = 'TSA.crt'
     $cfg.server_keys = 'TSA.key'
     $cfg.server_fake = 'true'
+    $cfg.server_type = 'RSA'
     [System.IO.File]::WriteAllText((Join-Path $work 'config.json'), ($cfg | ConvertTo-Json -Depth 5),
         ([System.Text.UTF8Encoding]::new($false)))
 
-    $p = Start-Process -FilePath (Join-Path $work 'TimeStamping.exe') `
-                       -WorkingDirectory $work -WindowStyle Hidden -PassThru
-    $script:LocalTsaProcess = $p
-    $script:LocalTsaWorkDir = $work
+    # The responder parses TSA.crt with BouncyCastle's X509CertificateParser.
+    # PEM and DER builds of that parser differ, so try PEM first and fall back
+    # to the very same certificate encoded as DER. Capture the console output
+    # of both attempts so a startup failure is diagnosable from the CI log.
+    $certText = [System.IO.File]::ReadAllText((Join-Path $certs 'tsa.crt'))
+    $certText = $certText.Replace("`r`n", "`n").Replace("`r", "`n")
+    $certB64 = $certText -replace '-----BEGIN CERTIFICATE-----', ''
+    $certB64 = $certB64 -replace '-----END CERTIFICATE-----', ''
+    $certB64 = $certB64 -replace '\s', ''
+    $certDer = [System.Convert]::FromBase64String($certB64)
 
-    $ready = $false
-    for ($i = 0; $i -lt 60; $i++) {
-        $client = New-Object System.Net.Sockets.TcpClient
-        try { $client.Connect('127.0.0.1', $Port); $ready = $true } catch { }
-        finally { $client.Close() }
-        if ($ready -or $p.HasExited) { break }
-        Start-Sleep -Milliseconds 250
+    $notes = @()
+    foreach ($mode in @('PEM', 'DER')) {
+        if ($mode -eq 'PEM') {
+            [System.IO.File]::WriteAllText($tsaCrt, $certText, ([System.Text.UTF8Encoding]::new($false)))
+        } else {
+            [System.IO.File]::WriteAllBytes($tsaCrt, $certDer)
+        }
+        $outLog = Join-Path $work "tsa-$mode.out.txt"
+        $errLog = Join-Path $work "tsa-$mode.err.txt"
+        $p = Start-Process -FilePath (Join-Path $work 'TimeStamping.exe') `
+                           -WorkingDirectory $work -WindowStyle Hidden -PassThru `
+                           -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+        $script:LocalTsaProcess = $p
+        $script:LocalTsaWorkDir = $work
+        $ready = $false
+        for ($i = 0; $i -lt 60; $i++) {
+            $client = New-Object System.Net.Sockets.TcpClient
+            try { $client.Connect('127.0.0.1', $Port); $ready = $true } catch { }
+            finally { $client.Close() }
+            if ($ready -or $p.HasExited) { break }
+            Start-Sleep -Milliseconds 250
+        }
+        if ($ready) {
+            Write-Host "== local TSA (own CA) on http://localhost:$Port (TSA.crt $mode)"
+            return @{ Url = "http://localhost:$Port"; TrustCerts = @((Join-Path $certs 'root-ca.cer')) }
+        }
+        $o = ''; $e = ''
+        if (Test-Path $outLog) { $t = Get-Content $outLog -Raw -ErrorAction SilentlyContinue; if ($t) { $o = ([string]$t).Trim() } }
+        if (Test-Path $errLog) { $t = Get-Content $errLog -Raw -ErrorAction SilentlyContinue; if ($t) { $e = ([string]$t).Trim() } }
+        if ($o.Length -gt 700) { $o = $o.Substring(0, 700) }
+        if ($e.Length -gt 700) { $e = $e.Substring(0, 700) }
+        $exit = 'running'
+        try { if ($p.HasExited) { $exit = [string]$p.ExitCode } } catch { }
+        $notes += "[$mode] exit=$exit stdout=[$o] stderr=[$e]"
+        if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+        $script:LocalTsaProcess = $null
     }
-    if (-not $ready) {
-        Stop-FakeSignTsa
-        throw "The local TSA did not start on port $Port. Check TSA.crt / TSA.key (PEM) and driver-signing\tools\TimeStamping.exe."
-    }
-    Write-Host "== local TSA (own CA) listening on http://localhost:$Port"
-    return @{ Url = "http://localhost:$Port"; TrustCerts = @((Join-Path $certs 'root-ca.cer')) }
+    Stop-FakeSignTsa
+    throw "The local TSA did not start on port $Port. $($notes -join ' | ')"
 }
 
 function Stop-FakeSignTsa {
