@@ -1,10 +1,12 @@
 # Run on the Chromebook, in an elevated PowerShell, from the package folder.
 #
 #   .\install-on-chromebook.ps1             install (or update) the open cbsof DSP driver
-#   .\install-on-chromebook.ps1 -Setup      full install (used by the installer): also turns
-#                                           on test signing, trusts the test certificate and
+#   .\install-on-chromebook.ps1 -Setup      full install (used by the installer): trusts the
+#                                           timestamp CA listed in signing.json (FakeSign
+#                                           packages) or the legacy test certificate, and
 #                                           adds the bus and codec drivers
-#   .\install-on-chromebook.ps1 -Uninstall  remove cbsof; the DSP device goes back to the
+#   .\install-on-chromebook.ps1 -Uninstall  remove cbsof and the CA certificates this
+#                                           install added; the DSP device goes back to the
 #                                           driver it had before (e.g. Coolstar's), if any
 #   .\install-on-chromebook.ps1 -ShowLog    show what cbsof reported
 #   .\install-on-chromebook.ps1 -Restore    switch the DSP device back to Coolstar's driver
@@ -14,8 +16,8 @@
 # Only the DSP device (CSAUDIO\ADSP...) is forced onto cbsof. Older cbsof
 # packages are removed from the driver store, so a Windows rollback never goes
 # to an old cbsof.
-#   (-Finish runs once at startup, from a task -Setup registers, when -Setup
-#    had to turn test signing on: the swap only works once that is active.)
+#   (-Finish is kept for older packages that registered a one-time startup
+#    task; FakeSign packages never need it. See docs\SIGNING.md.)
 param([switch]$Restore, [switch]$ShowLog, [switch]$ClearGuard, [switch]$Setup, [switch]$Uninstall, [switch]$Finish)
 
 $ErrorActionPreference = "Stop"
@@ -84,6 +86,105 @@ function Step($msg) {
     "$(Get-Date -Format HH:mm:ss) $msg" | Out-File $progress -Append
 }
 
+# ---- signing mode / timestamp CA trust -------------------------------------
+# signing.json is written by driver-signing\scripts\fakesign.ps1 at build time.
+# Its "trust" array contains exactly one certificate: the project's OWN
+# timestamp CA root. No third-party root is shipped or imported.
+# Test-signed packages (older releases) have no signing.json at all.
+function Get-SigningMode {
+    $p = Join-Path $here "signing.json"
+    if (-not (Test-Path $p)) { return $null }
+    try {
+        $m = Get-Content $p -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($m.mode -eq "FakeSign") { return $m }
+    } catch { }
+    return $null
+}
+
+function Import-TrustCertificates($m) {
+    $state = @()
+    foreach ($t in @($m.trust)) {
+        $file = Join-Path $here $t.file
+        if (-not (Test-Path $file)) {
+            Step "missing timestamp CA certificate: $($t.file)"
+            continue
+        }
+        try {
+            $c = Import-Certificate -FilePath $file -CertStoreLocation "Cert:\LocalMachine\$($t.store)"
+            if (-not $c) { throw "Import-Certificate returned nothing" }
+            $state += [pscustomobject]@{
+                thumbprint = $c.Thumbprint
+                store      = $t.store
+                subject    = $c.Subject
+                file       = $t.file
+            }
+            Step "trusted $($t.store): $($c.Subject)"
+        } catch {
+            Step "could not import $($t.file): $_"
+        }
+    }
+    if ($state.Count -eq 0) {
+        throw "No timestamp CA certificates could be imported. The driver signature would not validate; aborting."
+    }
+    [System.IO.File]::WriteAllText((Join-Path $here "installed-trust.json"),
+        ($state | ConvertTo-Json -Depth 5), ([System.Text.UTF8Encoding]::new($false)))
+}
+
+# Remove only the exact certificates this install imported, by thumbprint.
+# Never delete by subject/file: another program may trust the same CA.
+function Remove-TrustCertificates {
+    $statePath = Join-Path $here "installed-trust.json"
+    $state = @()
+    if (Test-Path $statePath) {
+        try { $state = @(Get-Content $statePath -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { }
+    }
+    if ($state.Count -eq 0) {
+        # The state file can be lost (manual cleanup, partial install). Derive
+        # the same thumbprints from the shipped manifest instead.
+        $m = Get-SigningMode
+        if ($m) {
+            foreach ($t in @($m.trust)) {
+                $f = Join-Path $here $t.file
+                if (-not (Test-Path $f)) { continue }
+                try {
+                    $c = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($f)
+                    $state += [pscustomobject]@{
+                        thumbprint = $c.Thumbprint
+                        store      = $t.store
+                        subject    = $c.Subject
+                    }
+                } catch { }
+            }
+        }
+    }
+    foreach ($c in $state) {
+        $p = "Cert:\LocalMachine\$($c.store)\$($c.thumbprint)"
+        if (Test-Path $p) {
+            Remove-Item $p -Force -ErrorAction SilentlyContinue
+            Step "removed trusted CA: $($c.subject)"
+        }
+    }
+    Remove-Item $statePath -Force -ErrorAction SilentlyContinue
+}
+
+function Test-TestSigningEnabled {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $b = (& bcdedit /enum "{current}" 2>&1 | Out-String)
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    return ($b -match "testsigning\s+Yes")
+}
+
+# FakeSign packages never touch the BCD. If an older install left test signing
+# on, tell the user how to clear the watermark instead of changing it for them.
+function Write-TestSigningNotice {
+    Step "NOTE: test signing is still ON. This package does not need it."
+    Step "      Run 'bcdedit /set testsigning off' from an elevated prompt, then restart, to remove the Test Mode watermark."
+}
+
 function Get-DspDevice {
     Get-PnpDevice -PresentOnly | Where-Object {
         $_.InstanceId -match '^CSAUDIO\\ADSP&CTLR_VEN_8086&CTLR_DEV_(3198|02C8)\\'
@@ -108,7 +209,7 @@ function Remove-CbsofPackages {
 
 # Force a driver onto the devices with this hardware ID (what "devcon update"
 # does), through newdev.dll. Forced, because an installed, properly signed
-# driver (such as Coolstar's) outranks a test-signed one.
+# driver (such as Coolstar's) outranks a fake-signed or test-signed one.
 $newdevSrc = @"
 using System;
 using System.Runtime.InteropServices;
@@ -153,6 +254,10 @@ if (-not $Restore -and -not $Uninstall -and -not (Test-Path (Join-Path $here "cb
 $mode = if ($Setup) { "setup" } elseif ($Uninstall) { "uninstall" } elseif ($Restore) { "restore" } elseif ($Finish) { "finish (after restart)" } else { "install" }
 if ($Finish) { "$(Get-Date) $mode" | Out-File $progress -Append } else { "$(Get-Date) $mode from $here" | Out-File $progress }
 
+# The uninstaller removes exactly the CA certificates this install imported
+# (recorded by thumbprint). It never changes the BCD store.
+if ($Uninstall) { Remove-TrustCertificates }
+
 $taskName = "Chromebook SOF Audio - finish setup"
 function Remove-FinishTask {
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
@@ -165,24 +270,40 @@ if ($Finish) {
 }
 
 if ($Setup) {
-    # Secure Boot blocks test-signed drivers, so nothing below would help.
+    # Secure Boot blocks every non-WHQL driver signature, including this
+    # fake-signed one, so nothing below would help.
     $sb = $false
     try { $sb = Confirm-SecureBootUEFI } catch { $sb = $false }
     if ($sb) {
         Step "Secure Boot is ON. Turn it off in the firmware setup, then run the installer again. Nothing was changed."
         exit 3
     }
-    $bcd = bcdedit /enum "{current}" | Out-String
-    $deferSwap = $false
-    if ($bcd -notmatch "testsigning\s+Yes") {
-        bcdedit /set testsigning on | Out-Null
-        Step "test signing turned on (takes effect after the restart)"
-        $deferSwap = $true
+
+    $signing = Get-SigningMode
+    $legacyDefer = $false
+    if ($signing) {
+        Import-TrustCertificates $signing
+        Step "FakeSign mode: timestamp CA trusted; test signing is not needed"
+    } else {
+        # Package from an older release: keep the original behaviour so an old
+        # zip still installs.
+        $cer = Join-Path $here "cbsof-test.cer"
+        Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+        Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+        Step "legacy test certificate trusted"
+        $bcd = bcdedit /enum "{current}" | Out-String
+        if ($bcd -notmatch "testsigning\s+Yes") {
+            bcdedit /set testsigning on | Out-Null
+            $legacyDefer = $true
+            Step "test signing turned on (takes effect after the restart)"
+        }
     }
-    $cer = Join-Path $here "cbsof-test.cer"
-    Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-    Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
-    Step "test certificate trusted"
+
+    # We deliberately do NOT touch the BCD for FakeSign packages. If test
+    # signing is still on from an older install, show a notice here and in the
+    # installer UI so the user can clear the watermark manually.
+    if ($signing -and (Test-TestSigningEnabled)) { Write-TestSigningNotice }
+
     # The bus and codec drivers (Coolstar's open-source drivers, built from
     # source). Where Coolstar's own signed copies are installed, Windows keeps those.
     # Both codec drivers are added: Windows binds the one whose ACPI device
@@ -192,7 +313,7 @@ if ($Setup) {
         pnputil /add-driver $inf /install 2>&1 | Out-Null
         Step "$n driver added (pnputil exit $LASTEXITCODE)"
     }
-    if ($deferSwap) {
+    if ($legacyDefer) {
         # A test-signed driver cannot take over the DSP device until test
         # signing is active, i.e. after the restart. Stage it now and let a
         # one-time startup task (as SYSTEM) do the swap.
@@ -208,16 +329,22 @@ if ($Setup) {
         exit 0
     }
 } elseif (-not $Uninstall -and -not $Restore -and -not $Finish) {
-    $bcd = bcdedit /enum "{current}" | Out-String
-    if ($bcd -notmatch "testsigning\s+Yes") {
-        "Test signing is OFF. Turn it on, restart, then run this script again:"
-        "    bcdedit /set testsigning on"
-        "(Secure Boot must be disabled in the firmware setup for this to work.)"
-        exit 3
+    $signing = Get-SigningMode
+    if ($signing) {
+        Import-TrustCertificates $signing
+        if (Test-TestSigningEnabled) { Write-TestSigningNotice }
+    } else {
+        $bcd = bcdedit /enum "{current}" | Out-String
+        if ($bcd -notmatch "testsigning\s+Yes") {
+            "Test signing is OFF. Turn it on, restart, then run this script again:"
+            "    bcdedit /set testsigning on"
+            "(Secure Boot must be disabled in the firmware setup for this to work.)"
+            exit 3
+        }
+        $cer = Join-Path $here "cbsof-test.cer"
+        Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+        Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
     }
-    $cer = Join-Path $here "cbsof-test.cer"
-    Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-    Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
 }
 
 $dsp = Get-DspDevice

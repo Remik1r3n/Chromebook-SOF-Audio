@@ -1,0 +1,392 @@
+# driver-signing\scripts\fakesign.ps1
+#
+# Dot-sourced by scripts\package.ps1. Signs the drivers with a forged
+# timestamp so they load without "bcdedit /set testsigning on" and without the
+# Test Mode watermark.
+#
+# TRUST MODEL - there are two INDEPENDENT certificate chains:
+#
+#   1. Code-signing chain (signs .sys / .cat). Windows kernel CI only accepts
+#      a certificate cross-signed to the Microsoft Code Verification Root and
+#      issued before 2015-07-29. That certificate (long revoked, widely
+#      circulated) is supplied as the CODESIGN_PFX_B64 secret. Its root is
+#      ALREADY trusted by Windows - we do not install anything for it.
+#
+#   2. Timestamp chain (signs the RFC3161 response that dates signature 1
+#      back into the PFX validity window). This chain is 100% OURS:
+#      certs\root-ca.cer -> certs\tsa.crt, generated from the maintainer's
+#      own CA key (MyCerts\LaJCA.pvk, kept outside git) by make-ca.ps1.
+#      No public third-party CA certificate is shipped,
+#      imported or trusted. The private TSA key arrives through
+#      CBSOF_TSA_KEY (from the TSA_KEY_B64 GitHub secret).
+#
+# The installer only reads signing.json, so it simply imports root-ca.cer.
+# See ..\README.md, ..\SECRETS.md and docs\SIGNING.md.
+#
+# NOTE: keep this file ASCII-only. Windows PowerShell 5.1 reads .ps1 as ANSI
+# unless a BOM is present, so non-ASCII asset names are never written here.
+
+$script:FakeSignConfig  = $null
+$script:LocalTsaProcess = $null
+$script:LocalTsaWorkDir = $null
+
+function Get-FakeSignEnv {
+    param([string]$Name, [string]$Default = '')
+    $v = [Environment]::GetEnvironmentVariable($Name)
+    if (-not [string]::IsNullOrWhiteSpace($v)) { return $v }
+    return $Default
+}
+
+function Get-FakeSignPrivateDir {
+    param([string]$Root)
+    $p = Join-Path $Root 'signing-assets'
+    if (Test-Path $p) { return $p }
+    # Local checkouts keep private material in the no-upload staging folder.
+    # This path is never used in CI, where the environment variables below
+    # point at files restored into RUNNER_TEMP instead.
+    return Join-Path $Root 'private-files-no-upload\signing-assets'
+}
+
+function Get-FakeSignLocalDefaults {
+    param([string]$Root)
+    $private = Get-FakeSignPrivateDir $Root
+    return @{
+        SigningDir = Get-FakeSignEnv 'CBSOF_SIGNING_DIR' (Join-Path $Root 'driver-signing')
+        Pfx        = Get-FakeSignEnv 'CBSOF_SIGNING_PFX' (Join-Path $private 'ca\codesign.pfx')
+        TsaKey     = Get-FakeSignEnv 'CBSOF_TSA_KEY'     (Join-Path $private 'ca\tsa.key')
+        Password   = Get-FakeSignEnv 'CBSOF_SIGNING_PFX_PASSWORD' ''
+    }
+}
+
+function Start-LocalFakeSignTsa {
+    param(
+        [Parameter(Mandatory = $true)][string]$SigningDir,
+        [Parameter(Mandatory = $true)][string]$TsaKeyPath,
+        [int]$Port = 1003
+    )
+
+    $tools = Join-Path $SigningDir 'tools'
+    $certs = Join-Path $SigningDir 'certs'
+    $cfgTemplate = Join-Path $SigningDir 'config\tsa-config.json'
+    foreach ($f in @((Join-Path $tools 'TimeStamping.exe'),
+                     (Join-Path $certs 'tsa.crt'),
+                     (Join-Path $certs 'root-ca.cer'),
+                     $cfgTemplate, $TsaKeyPath)) {
+        if (-not (Test-Path $f)) { throw "Missing signing asset: $f" }
+    }
+
+    # TimeStamping.exe resolves its DLLs and config.json relative to its own
+    # directory. Stage a private copy in a temp folder that we always delete -
+    # it holds TSA.key, the private TSA responder key.
+    $work = Join-Path ([System.IO.Path]::GetTempPath()) ('cbsof-tsa-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force $work | Out-Null
+    foreach ($n in @('TimeStamping.exe', 'TimeStamping.exe.config',
+                    'BouncyCastle.Crypto.dll', 'Newtonsoft.Json.dll', 'LibTimeStamp.dll')) {
+        $src = Join-Path $tools $n
+        if (Test-Path $src) { Copy-Item $src $work -Force }
+    }
+    Copy-Item (Join-Path $certs 'tsa.crt') (Join-Path $work 'TSA.crt') -Force
+    Copy-Item $TsaKeyPath (Join-Path $work 'TSA.key') -Force
+
+    $cfg = Get-Content $cfgTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
+    $cfg.listen_port = [string]$Port
+    $cfg.server_urls = "http://localhost:$Port/"
+    $cfg.server_cert = 'TSA.crt'
+    $cfg.server_keys = 'TSA.key'
+    $cfg.server_fake = 'true'
+    [System.IO.File]::WriteAllText((Join-Path $work 'config.json'), ($cfg | ConvertTo-Json -Depth 5),
+        ([System.Text.UTF8Encoding]::new($false)))
+
+    $p = Start-Process -FilePath (Join-Path $work 'TimeStamping.exe') `
+                       -WorkingDirectory $work -WindowStyle Hidden -PassThru
+    $script:LocalTsaProcess = $p
+    $script:LocalTsaWorkDir = $work
+
+    $ready = $false
+    for ($i = 0; $i -lt 60; $i++) {
+        $client = New-Object System.Net.Sockets.TcpClient
+        try { $client.Connect('127.0.0.1', $Port); $ready = $true } catch { }
+        finally { $client.Close() }
+        if ($ready -or $p.HasExited) { break }
+        Start-Sleep -Milliseconds 250
+    }
+    if (-not $ready) {
+        Stop-FakeSignTsa
+        throw "The local TSA did not start on port $Port. Check TSA.crt / TSA.key (PEM) and driver-signing\tools\TimeStamping.exe."
+    }
+    Write-Host "== local TSA (own CA) listening on http://localhost:$Port"
+    return @{ Url = "http://localhost:$Port"; TrustCerts = @((Join-Path $certs 'root-ca.cer')) }
+}
+
+function Stop-FakeSignTsa {
+    if ($script:LocalTsaProcess) {
+        try {
+            $id = $script:LocalTsaProcess.Id
+            if (-not $script:LocalTsaProcess.HasExited) {
+                Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+            }
+            # Wait until the file handles are released, otherwise TSA.key can
+            # survive the recursive delete below.
+            Wait-Process -Id $id -Timeout 5 -ErrorAction SilentlyContinue
+        } catch { }
+        $script:LocalTsaProcess = $null
+    }
+    if ($script:LocalTsaWorkDir -and (Test-Path $script:LocalTsaWorkDir)) {
+        # This deletes the staged TSA.key. Never leave private key material
+        # behind, including when the build failed.
+        Remove-Item $script:LocalTsaWorkDir -Recurse -Force -ErrorAction SilentlyContinue
+        $script:LocalTsaWorkDir = $null
+    }
+}
+
+function Initialize-FakeSign {
+    param(
+        [Parameter(Mandatory = $true)][string]$Root,
+        [Parameter(Mandatory = $true)][string]$PackageDir,
+        [Parameter(Mandatory = $true)][string]$SignToolPath,
+        [string]$SigningDir = '',
+        [string]$PfxPath = '',
+        [string]$PfxPassword = '',
+        [string]$TsaKeyPath = '',
+        [string]$SignTime = '2015-01-01T00:00:00',
+        [string]$CrossCert = '',
+        [int]$TsaPort = 1003,
+        [switch]$SystemTimeWorkaround
+    )
+
+    if (-not (Test-Path $SignToolPath)) { throw "signtool.exe not found: $SignToolPath" }
+    $d = Get-FakeSignLocalDefaults $Root
+    if (-not $SigningDir)  { $SigningDir = $d.SigningDir }
+    if (-not $PfxPath)     { $PfxPath = $d.Pfx }
+    if (-not $TsaKeyPath)  { $TsaKeyPath = $d.TsaKey }
+    if (-not $PfxPassword) { $PfxPassword = $d.Password }
+    if (-not $PfxPassword) {
+        $pwFile = Join-Path (Get-FakeSignPrivateDir $Root) 'secrets\CODESIGN_PFX_PASSWORD.txt'
+        if (Test-Path $pwFile) { $PfxPassword = (Get-Content $pwFile -Raw).Trim() }
+    }
+
+    if (-not (Test-Path $SigningDir)) { throw "Signing folder not found: $SigningDir" }
+    if (-not (Test-Path $PfxPath)) {
+        throw "Code-signing PFX not found: $PfxPath`nCI must run driver-signing\scripts\restore-secrets.ps1 first (CODESIGN_PFX_B64)."
+    }
+    if (-not (Test-Path $TsaKeyPath)) {
+        throw "TSA private key not found: $TsaKeyPath`nCI must run driver-signing\scripts\restore-secrets.ps1 first (TSA_KEY_B64)."
+    }
+    if (-not $PfxPassword) {
+        throw "No PFX password. Set CBSOF_SIGNING_PFX_PASSWORD (from the CODESIGN_PFX_PASSWORD secret) or pass -PfxPassword."
+    }
+    if ($CrossCert -and -not (Test-Path $CrossCert)) { throw "Cross-certificate not found: $CrossCert" }
+
+    # ---- 1. code-signing PFX ------------------------------------------------
+    $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]'Exportable, PersistKeySet'
+    $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($PfxPath, $PfxPassword, $flags)
+    if (-not $cert.HasPrivateKey) { throw "PFX has no private key: $PfxPath" }
+
+    # ---- 2. forged time must sit inside the PFX validity window ------------
+    $signDate = [datetime]::ParseExact($SignTime, 'yyyy-MM-ddTHH:mm:ss',
+                    [System.Globalization.CultureInfo]::InvariantCulture)
+    $signUtc = [datetime]::SpecifyKind($signDate, [System.DateTimeKind]::Utc)
+    $nb = $cert.NotBefore.ToUniversalTime()
+    $na = $cert.NotAfter.ToUniversalTime()
+    if ($signUtc -lt $nb -or $signUtc -gt $na) {
+        throw "SignTime $SignTime is outside the PFX validity window $nb .. $na. Pick a -SignTime inside it."
+    }
+    Write-Host ("== code-signing certificate: {0}" -f $cert.Subject)
+    Write-Host ("   valid {0:yyyy-MM-dd} .. {1:yyyy-MM-dd}; forged signature time {2}" -f $cert.NotBefore, $cert.NotAfter, $SignTime)
+
+    # ---- 3. verify the OWN timestamp chain before using it ----------------
+    $rootPath = Join-Path $SigningDir 'certs\root-ca.cer'
+    $tsaPath  = Join-Path $SigningDir 'certs\tsa.crt'
+    if (-not (Test-Path $rootPath) -or -not (Test-Path $tsaPath)) {
+        throw "Own CA certificates are missing from $SigningDir\certs. Run driver-signing\scripts\make-ca.ps1."
+    }
+    $rootCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($rootPath)
+    $tsaCert  = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($tsaPath)
+    if ($rootCert.Subject -ne $rootCert.Issuer) {
+        throw "certs\root-ca.cer is not self-signed. Refusing to trust a third-party root."
+    }
+    if ($rootCert.Thumbprint -eq $cert.Thumbprint) { throw 'The own root must not be the code-signing certificate.' }
+    if ($tsaCert.Issuer -ne $rootCert.Subject) {
+        throw "certs\tsa.crt is not issued by certs\root-ca.cer. Refusing to build a mixed chain."
+    }
+    if ($signUtc -lt $rootCert.NotBefore.ToUniversalTime() -or $signUtc -gt $rootCert.NotAfter.ToUniversalTime() -or
+        $signUtc -lt $tsaCert.NotBefore.ToUniversalTime()  -or $signUtc -gt $tsaCert.NotAfter.ToUniversalTime()) {
+        throw "The own CA / TSA certificate is not valid at the forged time $SignTime. Re-run make-ca.ps1 (needs a backdated 2000..2099 window)."
+    }
+    $eku = @($tsaCert.EnhancedKeyUsageList | ForEach-Object { $_.Value })
+    if ($eku -notcontains '1.3.6.1.5.5.7.3.8') {
+        throw 'certs\tsa.crt lacks the timeStamping EKU (1.3.6.1.5.5.7.3.8).'
+    }
+    Write-Host ("== own timestamp root: {0}" -f $rootCert.Subject)
+    Write-Host ("   root thumbprint {0}; TSA thumbprint {1}" -f $rootCert.Thumbprint, $tsaCert.Thumbprint)
+
+    # ---- 4. local TSA, private key from the secret ------------------------
+    $started = Start-LocalFakeSignTsa -SigningDir $SigningDir -TsaKeyPath $TsaKeyPath -Port $TsaPort
+    $tsaList = @($started.Url)
+    $trust = @($started.TrustCerts)
+
+    $script:FakeSignConfig = @{
+        Root                 = $Root
+        SigningDir           = $SigningDir
+        PackageDir           = $PackageDir
+        Pfx                  = (Resolve-Path $PfxPath).Path
+        Password             = $PfxPassword
+        TsaKey               = (Resolve-Path $TsaKeyPath).Path
+        SignTool             = $SignToolPath
+        CrossCert            = $CrossCert
+        SignTime             = $SignTime
+        SignDate             = $signUtc
+        TsaUrls              = $tsaList
+        TrustCerts           = $trust
+        CertSubject          = $cert.Subject
+        CertNotBefore        = $cert.NotBefore.ToString('o')
+        CertNotAfter         = $cert.NotAfter.ToString('o')
+        CertThumbprint       = $cert.Thumbprint
+        RootThumbprint       = $rootCert.Thumbprint
+        TsaCertThumbprint    = $tsaCert.Thumbprint
+        SystemTimeWorkaround = [bool]$SystemTimeWorkaround
+        UsedTsa              = $null
+    }
+    return $script:FakeSignConfig
+}
+
+function Set-FakeSignDriverVer {
+    param([Parameter(Mandatory = $true)][string]$InfPath)
+    $cfg = $script:FakeSignConfig
+    if (-not $cfg) { throw 'Initialize-FakeSign must run first.' }
+    $date = $cfg.SignDate.ToString('MM/dd/yyyy', [System.Globalization.CultureInfo]::InvariantCulture)
+    $text = [System.IO.File]::ReadAllText($InfPath, [System.Text.Encoding]::UTF8)
+    $m = [regex]::Match($text, '(?m)^(\s*DriverVer\s*=\s*)([^,\r\n]+)(,[^\r\n]*)$')
+    if (-not $m.Success) { throw "No DriverVer line in $InfPath" }
+    $replacement = $m.Groups[1].Value + $date + $m.Groups[3].Value
+    $new = $text.Substring(0, $m.Index) + $replacement + $text.Substring($m.Index + $m.Length)
+    [System.IO.File]::WriteAllText($InfPath, $new, ([System.Text.UTF8Encoding]::new($false)))
+    Write-Host "   DriverVer -> $date in $(Split-Path -Leaf $InfPath)"
+}
+
+function Invoke-FakeSignTool {
+    param([Parameter(Mandatory = $true)][string[]]$Arguments)
+    $cfg = $script:FakeSignConfig
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & $cfg.SignTool @Arguments 2>&1 | Out-String
+        $code = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $prev }
+    return [pscustomobject]@{ Ok = ($code -eq 0); Code = $code; Output = ([string]$out).Trim() }
+}
+
+function Invoke-FakeSignFiles {
+    param([Parameter(Mandatory = $true)][string[]]$Paths)
+    $cfg = $script:FakeSignConfig
+    $ac = @()
+    if ($cfg.CrossCert) { $ac = @('/ac', $cfg.CrossCert) }
+    foreach ($path in $Paths) {
+        $done = $false
+        $errors = @()
+        foreach ($tsa in $cfg.TsaUrls) {
+            $url = $tsa.TrimEnd('/') + '/' + $cfg.SignTime
+            # Preferred: one-shot sign with an RFC3161 timestamp from OUR TSA.
+            $signArgs = @('sign', '/f', $cfg.Pfx, '/p', $cfg.Password, '/fd', 'sha256') + $ac +
+                        @('/tr', $url, '/td', 'sha256', $path)
+            $r = Invoke-FakeSignTool $signArgs
+            if ($r.Ok) { $cfg.UsedTsa = $tsa; $done = $true; break }
+            $errors += "[/tr] $($r.Output)"
+
+            # Fallback: sign without a timestamp, then add one separately. Some
+            # signtool versions only reject the expired cert in the combined call.
+            $plainArgs = @('sign', '/f', $cfg.Pfx, '/p', $cfg.Password, '/fd', 'sha256') + $ac + @($path)
+            $r2 = Invoke-FakeSignTool $plainArgs
+            if ($r2.Ok) {
+                $r3 = Invoke-FakeSignTool @('timestamp', '/tr', $url, '/td', 'sha256', $path)
+                if ($r3.Ok) { $cfg.UsedTsa = $tsa; $done = $true; break }
+                $errors += "[timestamp] $($r3.Output)"
+            } else {
+                $errors += "[plain] $($r2.Output)"
+            }
+        }
+
+        # Last resort, opt-in: expired certificates are rejected by
+        # crypt32!CertVerifyTimeValidity inside signtool. Shifting the machine
+        # clock into the PFX validity window is the scriptable equivalent of
+        # the HookSigntool DLL, and is always restored in a finally block.
+        if (-not $done -and $cfg.SystemTimeWorkaround) {
+            Write-Warning "Temporarily setting the system clock to $($cfg.SignTime)."
+            $utcBefore = [datetime]::UtcNow
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            try {
+                Set-Date -Date $cfg.SignDate.ToLocalTime() | Out-Null
+                foreach ($tsa in $cfg.TsaUrls) {
+                    $url = $tsa.TrimEnd('/') + '/' + $cfg.SignTime
+                    $shiftedArgs = @('sign', '/f', $cfg.Pfx, '/p', $cfg.Password, '/fd', 'sha256') + $ac +
+                                   @('/tr', $url, '/td', 'sha256', $path)
+                    $r = Invoke-FakeSignTool $shiftedArgs
+                    if ($r.Ok) { $cfg.UsedTsa = $tsa; $done = $true; break }
+                    $errors += "[clock-shifted] $($r.Output)"
+                }
+            } finally {
+                $sw.Stop()
+                Set-Date -Date (($utcBefore + $sw.Elapsed).ToLocalTime()) | Out-Null
+            }
+        }
+
+        if (-not $done) {
+            $msg = "Could not fake-sign $path with the own local TSA.`n" + ($errors -join "`n")
+            $msg += "`n`nThe PFX is expired. If signtool refuses it, either rerun package.ps1 with -SystemTimeWorkaround or use the hooked GUI signer:"
+            $msg += "`n  driver-signing\tools\hooked\CSignTool.exe (HookSigntool.dll + hook.ini, set [TimeStamp] to $($cfg.SignTime))"
+            $msg += "`nA Microsoft cross-certificate for the PFX issuer can be supplied with -CrossCert (passed to signtool as /ac)."
+            throw $msg
+        }
+        Write-Host "   signed $(Split-Path -Leaf $path)"
+    }
+}
+
+function Complete-FakeSign {
+    $cfg = $script:FakeSignConfig
+    if (-not $cfg) { throw 'Initialize-FakeSign must run first.' }
+    $trustOut = Join-Path $cfg.PackageDir 'trust'
+    New-Item -ItemType Directory -Force $trustOut | Out-Null
+
+    $entries = @()
+    foreach ($f in $cfg.TrustCerts) {
+        $name = Split-Path -Leaf $f
+        Copy-Item $f (Join-Path $trustOut $name) -Force
+        $c = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($f)
+        # Only the self-signed OWN root is installed. The TSA responder leaf
+        # travels inside the RFC3161 response and must not be pre-trusted.
+        $entries += [pscustomobject]@{
+            file       = "trust/$name"
+            store      = 'Root'
+            subject    = $c.Subject
+            thumbprint = $c.Thumbprint
+        }
+    }
+    if ($entries.Count -ne 1) { throw 'Exactly one own root certificate must be shipped.' }
+
+    $manifest = [ordered]@{
+        mode                    = 'FakeSign'
+        signTime                = $cfg.SignTime
+        tsaSource               = 'Local'
+        tsa                     = [string]$cfg.UsedTsa
+        testSigningRequired     = $false
+        secureBootMustBeOff     = $true
+        ownCa                   = $true
+        thirdPartyRoots         = @()
+        rootThumbprint          = $cfg.RootThumbprint
+        tsaCertThumbprint       = $cfg.TsaCertThumbprint
+        codeSigningCertificate  = [ordered]@{
+            subject     = $cfg.CertSubject
+            notBefore   = $cfg.CertNotBefore
+            notAfter    = $cfg.CertNotAfter
+            thumbprint  = $cfg.CertThumbprint
+            source      = 'CODESIGN_PFX_B64 GitHub secret (revoked pre-2015-07-29 cross-signed certificate)'
+        }
+        trust                   = @($entries)
+        notes                   = 'Generated by driver-signing\scripts\fakesign.ps1. See driver-signing\README.md.'
+    }
+    $json = $manifest | ConvertTo-Json -Depth 8
+    [System.IO.File]::WriteAllText((Join-Path $cfg.PackageDir 'signing.json'), $json,
+        ([System.Text.UTF8Encoding]::new($false)))
+    Write-Host "== signing.json written (1 own CA certificate, TSA $($cfg.UsedTsa))"
+    Stop-FakeSignTsa
+}

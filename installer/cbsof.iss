@@ -45,10 +45,25 @@ Filename: "{sysnative}\WindowsPowerShell\v1.0\powershell.exe"; \
 
 [UninstallDelete]
 Type: files; Name: "{app}\install-progress.txt"
+Type: files; Name: "{app}\installed-trust.json"
 
 [Code]
 var
   SetupResult: Integer;
+
+// FakeSign packages never change the BCD. If an older release left test
+// signing on, tell the user how to clear the watermark instead.
+function TestSigningEnabled(): Boolean;
+var
+  Ps, Cmd: String;
+  Code: Integer;
+begin
+  Result := False;
+  Ps := ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe');
+  Cmd := '-NoProfile -Command "$b = (bcdedit /enum) | Out-String; if ($b -match ''testsigning\s+Yes'') { exit 1 }; exit 0"';
+  if Exec(Ps, Cmd, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Result := (Code = 1);
+end;
 
 // Check for a supported audio DSP and Secure Boot before copying files.
 function InitializeSetup(): Boolean;
@@ -70,10 +85,16 @@ begin
     end
     else if Code = 3 then
     begin
-      MsgBox('Secure Boot is on. Test-signed drivers cannot load while it is on.' + #13#10#13#10 + 'Turn Secure Boot off in the firmware setup, then run this installer again. Nothing was installed.', mbError, MB_OK);
+      MsgBox('Secure Boot is on. These drivers are not WHQL-signed and cannot load while it is on.' + #13#10#13#10 + 'Turn Secure Boot off in the firmware setup, then run this installer again. Nothing was installed.', mbError, MB_OK);
       Result := False;
     end;
   end;
+  if Result and TestSigningEnabled() then
+    MsgBox('Test signing is still enabled on this PC (probably from an older release of this driver).' + #13#10#13#10 +
+           'This installer does not need it and will not change it. After setup finishes, run' + #13#10 +
+           '    bcdedit /set testsigning off' + #13#10 +
+           'from an administrator prompt, then restart to remove the Test Mode watermark.',
+           mbInformation, MB_OK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -90,7 +111,7 @@ begin
     case SetupResult of
       0: Msg := '';
       2: Msg := 'This computer needs an Intel Gemini Lake (8086:3198) or Comet Lake (8086:02C8) audio DSP. You can uninstall this program.';
-      3: Msg := 'Secure Boot is on. Test-signed drivers cannot load while it is on. Turn Secure Boot off in the firmware setup, then run this installer again.';
+      3: Msg := 'Secure Boot is on. These drivers are not WHQL-signed and cannot load while it is on. Turn Secure Boot off in the firmware setup, then run this installer again.';
     else
       Msg := 'The driver installation did not finish (code ' + IntToStr(SetupResult) + '). See install-progress.txt in ' + ExpandConstant('{app}') + '.';
     end;

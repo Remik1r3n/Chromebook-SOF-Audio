@@ -1,30 +1,90 @@
-# Builds the five drivers (Release|x64), signs them with a local test
-# certificate, and puts one folder per driver into out\package.
+# Builds the five drivers (Release|x64), signs them, and puts one folder per
+# driver into out\package.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\package.ps1
 #
-# The test certificate "Chromebook SOF Audio Test" is created in the
-# CurrentUser\My store on first run and exported to out\package\cbsof-test.cer.
-param([string]$Configuration = "Release")
+# Signing modes (-SignMode):
+#   FakeSign (default) - a pre-2015-07-29 cross-signed (revoked) code-signing
+#                        PFX plus a forged timestamp from OUR OWN local TSA.
+#                        Loads without testsigning, so there is no Test Mode
+#                        watermark. The installer trusts only our own root.
+#   Test               - the original self-signed "Chromebook SOF Audio Test"
+#                        certificate; requires bcdedit /set testsigning on.
+#
+# All public signing assets live in driver-signing\. Private keys are never in
+# the repository: locally they are read from signing-assets\, or from the
+# gitignored private-files-no-upload\signing-assets\ staging folder when that
+# is where the local checkout keeps them. In GitHub Actions
+# driver-signing\scripts\restore-secrets.ps1 reconstructs them from base64
+# secrets outside the workspace. See driver-signing\README.md.
+param(
+    [string]$Configuration = "Release",
+    [ValidateSet("FakeSign", "Test")][string]$SignMode = "FakeSign",
+    [string]$SigningDir = "",
+    [string]$PfxPath = "",
+    [string]$PfxPassword = "",
+    [string]$TsaKeyPath = "",
+    [string]$SignTime = "2015-01-01T00:00:00",
+    [string]$CrossCert = "",
+    [int]$TsaPort = 1003,
+    [switch]$SystemTimeWorkaround
+)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root "out\package"
-$kitVersion = "10.0.26100.0"
-$kit = "C:\Program Files (x86)\Windows Kits\10\bin\$kitVersion\x64"
+$preferredKitVersion = "10.0.26100.0"
+$kitRoot = "C:\Program Files (x86)\Windows Kits\10\bin"
+
+# Prefer the maintainer's pinned WDK, but CI runners may ship a different SDK.
+# Pick the newest installed version that has both tools, and pass THAT version
+# to MSBuild so the build and the signing tools come from the same kit.
+$kitBin = Join-Path $kitRoot "$preferredKitVersion\x64"
+if (-not (Test-Path (Join-Path $kitBin "signtool.exe"))) {
+    $found = Get-ChildItem $kitRoot -Directory -ErrorAction SilentlyContinue |
+             Where-Object { Test-Path (Join-Path $_.FullName "x64\signtool.exe") } |
+             Sort-Object Name -Descending | Select-Object -First 1
+    if ($found) { $kitBin = Join-Path $found.FullName "x64" }
+}
+$kitVersion = Split-Path -Leaf (Split-Path -Parent $kitBin)
+$signtool = Join-Path $kitBin "signtool.exe"
+$inf2cat = Join-Path (Split-Path -Parent $kitBin) "x86\Inf2Cat.exe"
+if (-not (Test-Path $signtool)) { throw "signtool.exe not found (looked under $kitRoot). Install the WDK." }
+if (-not (Test-Path $inf2cat)) { throw "Inf2Cat.exe not found (looked under $kitRoot). Install the WDK." }
+
 $msb = & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -version "[17.0,18.0)" -find "MSBuild\**\Bin\amd64\MSBuild.exe" | Select-Object -First 1
 if (-not $msb) { throw "Visual Studio 2022 x64 MSBuild was not found." }
 
-# ---- test certificate -------------------------------------------------------
-$certName = "Chromebook SOF Audio Test"
-$cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq "CN=$certName" } | Select-Object -First 1
-if (-not $cert) {
-    $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=$certName" `
-        -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable `
-        -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(10)
-}
+. (Join-Path $root "driver-signing\scripts\fakesign.ps1")
+
+$useFake = ($SignMode -eq "FakeSign")
+# Never leave the local TSA process or the staged TSA.key behind, even when
+# the build fails. Stop-FakeSignTsa is a no-op when no TSA was started.
+trap { Stop-FakeSignTsa; throw $_ }
+
 New-Item -ItemType Directory -Force $out | Out-Null
-Export-Certificate -Cert $cert -FilePath (Join-Path $out "cbsof-test.cer") | Out-Null
+$cert = $null
+
+if ($useFake) {
+    $null = Initialize-FakeSign -Root $root -PackageDir $out -SignToolPath $signtool `
+        -SigningDir $SigningDir -PfxPath $PfxPath -PfxPassword $PfxPassword `
+        -TsaKeyPath $TsaKeyPath -SignTime $SignTime -CrossCert $CrossCert `
+        -TsaPort $TsaPort -SystemTimeWorkaround:$SystemTimeWorkaround
+    # A previous Test-mode build may have left this behind; it must not ship.
+    Remove-Item (Join-Path $out "cbsof-test.cer") -ErrorAction SilentlyContinue
+} else {
+    $certName = "Chromebook SOF Audio Test"
+    $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq "CN=$certName" } | Select-Object -First 1
+    if (-not $cert) {
+        $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=$certName" `
+            -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable `
+            -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(10)
+    }
+    Export-Certificate -Cert $cert -FilePath (Join-Path $out "cbsof-test.cer") | Out-Null
+    Remove-Item (Join-Path $out "signing.json") -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $out "trust") -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host "== test-signing mode (requires bcdedit /set testsigning on)"
+}
 
 # ---- build -------------------------------------------------------------------
 $drivers = @(
@@ -47,11 +107,23 @@ function Collect($name, $sysPath, $infPath, $extra) {
     New-Item -ItemType Directory $dir | Out-Null
     Copy-Item $sysPath, $infPath $dir
     foreach ($e in $extra) { Copy-Item $e $dir }
-    & "$kit\..\x86\Inf2Cat.exe" /driver:$dir /os:10_X64 /uselocaltime
+
+    # FakeSign mode dates the signature back into the PFX validity window. The
+    # INF's DriverVer must agree, and Inf2Cat has to run AFTER the rewrite so
+    # the catalog hashes the staged INF, not the source one.
+    if ($useFake) { Set-FakeSignDriverVer (Join-Path $dir "$name.inf") }
+
+    & $inf2cat /driver:$dir /os:10_X64 /uselocaltime
     if ($LASTEXITCODE -ne 0) { throw "Inf2Cat failed for $name" }
-    Get-ChildItem $dir -Include *.sys, *.cat -Recurse | ForEach-Object {
-        & "$kit\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint /s My $_.FullName
-        if ($LASTEXITCODE -ne 0) { throw "signtool failed on $($_.Name)" }
+
+    $toSign = @(Get-ChildItem $dir -Include *.sys, *.cat -Recurse | ForEach-Object { $_.FullName })
+    if ($useFake) {
+        Invoke-FakeSignFiles $toSign
+    } else {
+        foreach ($f in $toSign) {
+            & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint /s My $f
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed on $f" }
+        }
     }
 }
 
@@ -75,6 +147,8 @@ $firmware = "sof-glk.ri", "spk.cbtp", "mic.cbtp", "dmic.cbtp",
             ForEach-Object { Join-Path $firmwareDir $_ }
 Collect "cbsof" (FindSys "cbsof").FullName (FindInf "cbsof") $firmware
 
+if ($useFake) { Complete-FakeSign }
+
 Copy-Item (Join-Path $root "scripts\install-on-chromebook.ps1") $out
 Copy-Item (Join-Path $root "scripts\get-3-logs.ps1") $out
 $lic = Join-Path $out "licenses"
@@ -87,6 +161,15 @@ Copy-Item (Join-Path $root "drivers\rt5682\LICENSE.txt") (Join-Path $lic "LICENS
 Copy-Item (Join-Path $root "drivers\max98357a\LICENSE.txt") (Join-Path $lic "LICENSE-max98357a-Apache2.txt")
 Copy-Item (Join-Path $root "drivers\cbsof\cbsof\pc\LICENSE-MS-PL.txt") (Join-Path $lic "LICENSE-SimpleAudioSample-MS-PL.txt")
 Copy-Item (Join-Path $root "drivers\cbsof\firmware\LICENCE.Intel") (Join-Path $lic "LICENCE-SOF-firmware-Intel.txt")
+if ($useFake) {
+    # Full licence texts for the build-time signing tools, including FakeSign's
+    # upstream disclaimer licence (research / non-commercial use only).
+    $signLic = Join-Path $root "driver-signing\tools\licenses"
+    foreach ($n in "LICENSE-FakeSign-MIT.txt", "DISCLAIMER-FakeSign-EN.txt",
+                    "DISCLAIMER-FakeSign-ZHCN.txt", "LICENSE-FuckCertVerifyTimeValidity-MIT.txt") {
+        Copy-Item (Join-Path $signLic $n) (Join-Path $lic $n)
+    }
+}
 Remove-Item (Join-Path $out "devcon.exe") -ErrorAction SilentlyContinue   # no longer needed (newdev.dll)
 Write-Host "Packages are in $out"
 

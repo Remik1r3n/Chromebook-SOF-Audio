@@ -36,13 +36,21 @@ The installer checks for a Gemini Lake (`8086:3198`) or Comet Lake
    [Releases](https://github.com/ferrellsl/Chromebook-SOF-Audio/releases) and run it.
 3. Restart when asked.
 
-The drivers are **test-signed**, so the installer turns on Windows test
-signing (`bcdedit /set testsigning on`) and trusts this project's test
-certificate. Windows then shows the "Test Mode" watermark on the desktop.  
-If the watermark annoys you as it does me, check out UWD, the Universal
-Watermark Disabler here: https://github.com/pr701/universal-watermark-disabler
-Or, send me some cash and I'll pay Microsoft's fee to get the driver digitally
-signed.
+The drivers use a forged-timestamp signature, so **test signing is not needed**
+and there is no "Test Mode" watermark. The timestamp CA root is **ours** (see
+[driver-signing/README.md](driver-signing/README.md)): the installer adds exactly
+one certificate to the local machine's trusted roots and removes it on
+uninstall. No third-party self-signed CA root is shipped or trusted, and the
+installer never changes your boot configuration. Secure Boot must still be off.
+
+This is **not** a WHQL/attestation signature. It is a community workaround for
+your own machine: Secure Boot must stay off, and HVCI / WDAC / Smart App Control
+or antivirus software may still block the driver. See
+[docs/SIGNING.md](docs/SIGNING.md) for how it works, the security impact of
+trusting a CA, and the distribution caveats.
+
+If you previously installed a release that enabled test signing, clear it
+yourself afterwards with `bcdedit /set testsigning off` and a restart.
 
 If CoolStar's audio driver is installed, the installer takes over the audio
 DSP device from it; uninstalling (Settings > Apps) gives it back. The bus and
@@ -83,6 +91,15 @@ detection comes from the headset codec driver's HID reports. Details are in
 | `drivers/sklhdaudbus`, `drivers/da7219`, `drivers/rt5682`, `drivers/max98357a` | CoolStar's open-source bus and codec drivers |
 | `tools` | `tplg2ipc.py`: turns the SOF topology into the IPC messages the driver sends |
 | `installer`, `scripts` | installer, install script, packaging |
+| `driver-signing` | all **public** signing material: our own CA certificates, local timestamp server, signing scripts and secret setup |
+| `docs/SIGNING.md` | how the no-test-signing release is built and what it changes on the PC |
+| `driver-signing/tools/licenses` | full MIT / disclaimer licence texts for the vendored build-time signing tools |
+
+The upstream `FakeSign` / `FuckCertVerifyTime` checkouts, the original
+`MyCerts` certificates and the local private keys are **not** part of this
+repository. They are kept outside git (`private-files-no-upload/`, also listed
+in `.gitignore`); only the public binaries, certificates and licence texts
+needed to reproduce a signed build live in `driver-signing/`.
 
 ## Building
 
@@ -93,14 +110,25 @@ installer:
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1
 ```
 
-builds all five drivers (Release|x64), test-signs them with a local
-certificate (created on first run), and writes the installer and zip to
-`out\release`.
+builds all five drivers (Release|x64), fake-signs them with a forged timestamp
+from the **local** timestamp server in `driver-signing\` (no network needed),
+and writes the installer and zip to `out\release`. Private keys are read from
+`signing-assets\`, or from `private-files-no-upload\signing-assets\` when the
+local checkout keeps them there (both gitignored); the first-time setup and the
+base64 GitHub secrets are described in
+[driver-signing/SECRETS.md](driver-signing/SECRETS.md).
+
+If `signtool` refuses the expired code-signing certificate, add
+`-SystemTimeWorkaround`. Pass `-SignMode Test` to fall back to the old
+self-signed test certificate (which does need `bcdedit /set testsigning on`).
+Details and troubleshooting: [docs/SIGNING.md](docs/SIGNING.md).
 
 Run **Build driver release** from the repository's Actions tab to download
-the test-signed installer and ZIP as a workflow artifact. Pushing a tag such
-as `v0.7.0` also creates a draft GitHub Release with both files attached.
-The tag must match the release version in `cbsof.inf`.
+the signed installer, ZIP and a separate signed-drivers artifact. GitHub Actions
+reconstructs the private keys from three base64 repository secrets and never
+commits or uploads them. Pushing a tag such as `v0.7.0` also creates a draft
+GitHub Release with the installer and ZIP attached. The tag must match the
+release version in `cbsof.inf`.
 
 ## License
 

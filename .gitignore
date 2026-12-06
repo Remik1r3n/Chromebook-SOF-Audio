@@ -8,3 +8,23 @@ Release/
 *.aps
 out/
 build/
+
+# Local WorkBuddy workspace data (notes/memory), not part of the project.
+.workbuddy/
+
+# Private signing material. NEVER commit these.
+*.pfx
+*.p12
+*.pvk
+*.key
+*.pem
+# The staged responder key must never appear in the public signing folder.
+driver-signing/**/TSA.key
+
+# Local-only material. Everything below lives in private-files-no-upload/
+# today, but keep the explicit rules in case a folder is ever moved back to
+# the repository root: MyCerts/ also holds 1111.txt (a PFX password) and .cer
+# files, which the extension rules above would NOT catch.
+private-files-no-upload/
+signing-assets/
+MyCerts/
