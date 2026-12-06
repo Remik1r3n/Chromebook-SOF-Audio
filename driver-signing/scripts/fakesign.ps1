@@ -383,8 +383,14 @@ function Set-FakeSignDriverVer {
     if (-not $cfg) { throw 'Initialize-FakeSign must run first.' }
     $date = $cfg.SignDate.ToString('MM/dd/yyyy', [System.Globalization.CultureInfo]::InvariantCulture)
     $text = [System.IO.File]::ReadAllText($InfPath, [System.Text.Encoding]::UTF8)
-    $m = [regex]::Match($text, '(?m)^(\s*DriverVer\s*=\s*)([^,\r\n]+)(,[^\r\n]*)$')
-    if (-not $m.Success) { throw "No DriverVer line in $InfPath" }
+    # No end-of-line anchor: Windows runners check these INF files out with
+    # CRLF, and .NET's (?m)$ does not let [^\r\n]* consume the trailing CR.
+    # Replacing just the matched span also preserves the file's line endings.
+    $m = [regex]::Match($text, '(?m)^(\s*DriverVer\s*=\s*)([^,\r\n]+)(,[^\r\n]*)')
+    if (-not $m.Success) {
+        $preview = $text.Substring(0, [Math]::Min(200, $text.Length)) -replace '\s+', ' '
+        throw "No DriverVer line in $InfPath (head: [$preview])"
+    }
     $replacement = $m.Groups[1].Value + $date + $m.Groups[3].Value
     $new = $text.Substring(0, $m.Index) + $replacement + $text.Substring($m.Index + $m.Length)
     [System.IO.File]::WriteAllText($InfPath, $new, ([System.Text.UTF8Encoding]::new($false)))
