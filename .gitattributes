@@ -1,0 +1,6 @@
+# PEM certificates are byte-sensitive. Windows GitHub Actions runners check
+# out text files with CRLF by default, which breaks PEM parsing on .NET
+# Framework and can leave X509Certificate2.EnhancedKeyUsageList empty.
+# Keep the signing certificates byte-for-byte on every platform.
+driver-signing/certs/*.cer -text
+driver-signing/certs/*.crt -text

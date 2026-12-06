@@ -30,6 +30,32 @@ $script:FakeSignConfig  = $null
 $script:LocalTsaProcess = $null
 $script:LocalTsaWorkDir = $null
 
+function Import-FakeSignPemCert {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    # Windows PowerShell 5.1 / .NET Framework does not reliably parse a PEM
+    # file that Git checked out with CRLF endings: EnhancedKeyUsageList can
+    # come back empty even though the extension is present. Decode the base64
+    # block ourselves and hand the DER bytes to X509Certificate2 instead.
+    $text = [System.IO.File]::ReadAllText($Path)
+    $body = $text -replace '-----BEGIN CERTIFICATE-----', ''
+    $body = $body -replace '-----END CERTIFICATE-----', ''
+    $body = $body -replace '\s', ''
+    try { $der = [System.Convert]::FromBase64String($body) }
+    catch { throw "Not a single-certificate PEM file: $Path" }
+    return [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($der)
+}
+
+function Write-FakeSignLfPem {
+    param([Parameter(Mandatory = $true)][string]$Source,
+          [Parameter(Mandatory = $true)][string]$Destination)
+    # Stage an LF-only copy for TimeStamping.exe, independent of the runner's
+    # core.autocrlf setting. CR inside a base64 PEM block breaks some readers.
+    $text = [System.IO.File]::ReadAllText($Source)
+    $text = $text.Replace("`r`n", "`n").Replace("`r", "`n")
+    [System.IO.File]::WriteAllText($Destination, $text,
+        ([System.Text.UTF8Encoding]::new($false)))
+}
+
 function Get-FakeSignEnv {
     param([string]$Name, [string]$Default = '')
     $v = [Environment]::GetEnvironmentVariable($Name)
@@ -85,8 +111,8 @@ function Start-LocalFakeSignTsa {
         $src = Join-Path $tools $n
         if (Test-Path $src) { Copy-Item $src $work -Force }
     }
-    Copy-Item (Join-Path $certs 'tsa.crt') (Join-Path $work 'TSA.crt') -Force
-    Copy-Item $TsaKeyPath (Join-Path $work 'TSA.key') -Force
+    Write-FakeSignLfPem -Source (Join-Path $certs 'tsa.crt') -Destination (Join-Path $work 'TSA.crt')
+    Write-FakeSignLfPem -Source $TsaKeyPath -Destination (Join-Path $work 'TSA.key')
 
     $cfg = Get-Content $cfgTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
     $cfg.listen_port = [string]$Port
@@ -200,8 +226,8 @@ function Initialize-FakeSign {
     if (-not (Test-Path $rootPath) -or -not (Test-Path $tsaPath)) {
         throw "Own CA certificates are missing from $SigningDir\certs. Run driver-signing\scripts\make-ca.ps1."
     }
-    $rootCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($rootPath)
-    $tsaCert  = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($tsaPath)
+    $rootCert = Import-FakeSignPemCert $rootPath
+    $tsaCert  = Import-FakeSignPemCert $tsaPath
     if ($rootCert.Subject -ne $rootCert.Issuer) {
         throw "certs\root-ca.cer is not self-signed. Refusing to trust a third-party root."
     }
@@ -213,9 +239,34 @@ function Initialize-FakeSign {
         $signUtc -lt $tsaCert.NotBefore.ToUniversalTime()  -or $signUtc -gt $tsaCert.NotAfter.ToUniversalTime()) {
         throw "The own CA / TSA certificate is not valid at the forged time $SignTime. Re-run make-ca.ps1 (needs a backdated 2000..2099 window)."
     }
-    $eku = @($tsaCert.EnhancedKeyUsageList | ForEach-Object { $_.Value })
-    if ($eku -notcontains '1.3.6.1.5.5.7.3.8') {
-        throw 'certs\tsa.crt lacks the timeStamping EKU (1.3.6.1.5.5.7.3.8).'
+    # EnhancedKeyUsageList is empty on Windows PowerShell 5.1 for PEM files
+    # loaded from disk, so inspect the raw EKU extension (2.5.29.37) instead.
+    # The check below looks for the DER encoding of OID 1.3.6.1.5.5.7.3.8.
+    $ekuExt = $null
+    foreach ($e in $tsaCert.Extensions) {
+        if ($e.Oid.Value -eq '2.5.29.37') { $ekuExt = $e; break }
+    }
+    $tsaOid = [byte[]]@(0x06, 0x08, 0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x08)
+    $hasTsaEku = $false
+    if ($null -ne $ekuExt) {
+        $raw = $ekuExt.RawData
+        for ($i = 0; $i -le ($raw.Length - $tsaOid.Length); $i++) {
+            $hit = $true
+            for ($j = 0; $j -lt $tsaOid.Length; $j++) {
+                if ($raw[$i + $j] -ne $tsaOid[$j]) { $hit = $false; break }
+            }
+            if ($hit) { $hasTsaEku = $true; break }
+        }
+    }
+    if (-not $hasTsaEku) {
+        $ekuList = @($tsaCert.EnhancedKeyUsageList | ForEach-Object { $_.Value })
+        if ($ekuList -contains '1.3.6.1.5.5.7.3.8') { $hasTsaEku = $true }
+    }
+    if (-not $hasTsaEku) {
+        $seen = @($tsaCert.Extensions | ForEach-Object { $_.Oid.Value }) -join ','
+        $hex = 'none'
+        if ($null -ne $ekuExt) { $hex = [BitConverter]::ToString($ekuExt.RawData) }
+        throw "certs\tsa.crt lacks the timeStamping EKU (1.3.6.1.5.5.7.3.8). PowerShell $($PSVersionTable.PSVersion); extensions [$seen]; EKU raw [$hex]."
     }
     Write-Host ("== own timestamp root: {0}" -f $rootCert.Subject)
     Write-Host ("   root thumbprint {0}; TSA thumbprint {1}" -f $rootCert.Thumbprint, $tsaCert.Thumbprint)
