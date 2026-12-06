@@ -447,11 +447,30 @@ function Invoke-FakeSignFiles {
             Write-Warning "Temporarily setting the system clock to $($cfg.SignTime)."
             $utcBefore = [datetime]::UtcNow
             $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            $timeSvcWasRunning = $false
             try {
+                # Windows Time can restore the clock within a second, making
+                # signtool see the real (2026) date again. Stop it for the few
+                # seconds the signing attempt takes.
+                try {
+                    $svc = Get-Service -Name 'W32Time' -ErrorAction SilentlyContinue
+                    if ($svc -and $svc.Status -eq 'Running') {
+                        Stop-Service -Name 'W32Time' -Force -ErrorAction Stop
+                        $timeSvcWasRunning = $true
+                        Write-Host '   stopped W32Time (clock will not be synced back)'
+                    } else {
+                        $svcStatus = 'not installed'
+                        if ($svc) { $svcStatus = [string]$svc.Status }
+                        Write-Host "   W32Time status: $svcStatus"
+                    }
+                } catch {
+                    Write-Warning "Could not stop W32Time: $($_.Exception.Message)"
+                }
                 Set-Date -Date $cfg.SignDate.ToLocalTime() | Out-Null
+                Write-Host "   clock now: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz'))"
                 foreach ($tsa in $cfg.TsaUrls) {
                     $url = $tsa.TrimEnd('/') + '/' + $cfg.SignTime
-                    $shiftedArgs = @('sign', '/f', $cfg.Pfx, '/p', $cfg.Password, '/fd', 'sha256') + $ac +
+                    $shiftedArgs = @('sign', '/v', '/f', $cfg.Pfx, '/p', $cfg.Password, '/fd', 'sha256') + $ac +
                                    @('/tr', $url, '/td', 'sha256', $path)
                     $r = Invoke-FakeSignTool $shiftedArgs
                     if ($r.Ok) { $cfg.UsedTsa = $tsa; $done = $true; break }
@@ -460,6 +479,11 @@ function Invoke-FakeSignFiles {
             } finally {
                 $sw.Stop()
                 Set-Date -Date (($utcBefore + $sw.Elapsed).ToLocalTime()) | Out-Null
+                if ($timeSvcWasRunning) {
+                    Start-Service -Name 'W32Time' -ErrorAction SilentlyContinue
+                    Write-Host '   W32Time restarted'
+                }
+                Write-Host "   clock restored: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz'))"
             }
         }
 
