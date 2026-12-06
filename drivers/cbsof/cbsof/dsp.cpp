@@ -1,9 +1,58 @@
-// cbsof: SOF firmware boot and IPC3 for Intel cAVS 1.5 (Gemini Lake).
+// cbsof: SOF firmware boot and IPC3 for Intel cAVS 1.5 (Gemini Lake) and
+// cAVS 1.8 (Comet Lake).
 //
 // The sequence follows the Linux SOF host driver (sound/soc/sof/intel/
-// hda-loader.c, hda-dsp.c, hda-ipc.c and sound/soc/sof/ipc3.c), used under
-// its BSD-3-Clause license. Copyright(c) 2017-2022 Intel Corporation.
+// hda-loader.c, hda-dsp.c, hda-ipc.c, cnl.c, apl.c, hda.h and
+// sound/soc/sof/ipc3.c), used under its BSD-3-Clause license.
+// Copyright(c) 2017-2022 Intel Corporation.
 #include "driver.h"
+
+// ---------------------------------------------------------------------------
+// Hardware descriptions. Both are IPC3 / SOF 2.2 firmware; only the cAVS
+// register generation, core count and topology differ. Linux uses
+// cnl_chip_info for every Comet Lake PCI ID (pci-cnl.c) and apl_chip_info
+// for Gemini Lake (apl.c).
+// ---------------------------------------------------------------------------
+static const CBSOF_PLATFORM_INFO s_Glk = {
+    "Gemini Lake cAVS 1.5", 0x3198,
+    L"\\SystemRoot\\System32\\drivers\\cbsof\\sof-glk.ri",
+    L"\\SystemRoot\\System32\\drivers\\cbsof\\spk.cbtp",
+    L"\\SystemRoot\\System32\\drivers\\cbsof\\mic.cbtp",
+    L"\\SystemRoot\\System32\\drivers\\cbsof\\dmic.cbtp",
+    GLK_CORE_MASK_ALL, GLK_CORE_MASK_INIT,
+    GLK_SSP_BASE_OFFSET, GLK_SSP_COUNT, GLK_ROM_INIT_TIMEOUT_US, TRUE,
+    DSP_REG_HIPCI, HIPCI_BUSY, HIPCI_MSG_MASK,
+    DSP_REG_HIPCIE, HIPCIE_DONE,
+    DSP_REG_HIPCCTL, HIPCCTL_DONE, HIPCCTL_BUSY,
+    DSP_REG_HIPCT, HIPCT_BUSY, HIPCT_MSG_MASK,
+    DSP_REG_HIPCTE, HIPCTE_MSG_MASK,
+    0, 0,                       // no HIPCTDA on cAVS 1.5
+    0, 1, 99, FALSE             // PCM ids and DMIC format in sof-glk-da7219.tplg
+};
+
+static const CBSOF_PLATFORM_INFO s_Cml = {
+    "Comet Lake cAVS 1.8", 0x02C8,
+    L"\\SystemRoot\\System32\\drivers\\cbsof\\sof-cml.ri",
+    L"\\SystemRoot\\System32\\drivers\\cbsof\\cml-spk.cbtp",
+    L"\\SystemRoot\\System32\\drivers\\cbsof\\cml-mic.cbtp",
+    L"\\SystemRoot\\System32\\drivers\\cbsof\\cml-dmic.cbtp",
+    CML_CORE_MASK_ALL, CML_CORE_MASK_INIT,
+    CML_SSP_BASE_OFFSET, CML_SSP_COUNT, CML_ROM_INIT_TIMEOUT_US, FALSE,
+    CNL_REG_HIPCIDR, CNL_HIPCIDR_BUSY, CNL_MSG_MASK,
+    CNL_REG_HIPCIDA, CNL_HIPCIDA_DONE,
+    CNL_REG_HIPCCTL, CNL_HIPCCTL_DONE, CNL_HIPCCTL_BUSY,
+    CNL_REG_HIPCTDR, CNL_HIPCTDR_BUSY, CNL_MSG_MASK,
+    CNL_REG_HIPCTDD, CNL_MSG_MASK,
+    CNL_REG_HIPCTDA, CNL_HIPCTDA_DONE,
+    5, 0, 1, TRUE               // PCM ids and DMIC format in sof-cml-rt5682-max98357a.tplg
+};
+
+const CBSOF_PLATFORM_INFO* CbsofPlatformFromDevId(UINT16 devId)
+{
+    if (devId == s_Cml.DevId) return &s_Cml;
+    if (devId == s_Glk.DevId) return &s_Glk;
+    return NULL;
+}
 
 // ---------------------------------------------------------------------------
 // Register helpers
@@ -163,8 +212,9 @@ static NTSTATUS CoreResetPowerDown(PCBSOF_CONTEXT ctx, ULONG cm)
 
 static void IpcIntEnable(PCBSOF_CONTEXT ctx, BOOLEAN enable)
 {
-    ULONG v = enable ? (HIPCCTL_DONE | HIPCCTL_BUSY) : 0;
-    DspUpdate(ctx, DSP_REG_HIPCCTL, HIPCCTL_DONE | HIPCCTL_BUSY, v);
+    const CBSOF_PLATFORM_INFO* hw = ctx->Hw;
+    ULONG bits = hw->IpcCtlDone | hw->IpcCtlBusy;
+    DspUpdate(ctx, hw->IpcCtl, bits, enable ? bits : 0);
     DspUpdate(ctx, DSP_REG_ADSPIC, ADSPIC_IPC, enable ? ADSPIC_IPC : 0);
 }
 
@@ -175,7 +225,7 @@ static void ParseExtManifest(PCBSOF_CONTEXT ctx, const UCHAR* fw, ULONG fwSize);
 // ---------------------------------------------------------------------------
 static NTSTATUS LoadFirmwareFile(PCBSOF_CONTEXT ctx, PUCHAR* data, ULONG* size)
 {
-    return CbLoadFile(ctx, CBSOF_FW_PATH, data, size);
+    return CbLoadFile(ctx, ctx->Hw->FirmwarePath, data, size);
 }
 
 // Reads a whole file into non-paged pool (passive level). Free with ExFreePoolWithTag.
@@ -228,53 +278,55 @@ NTSTATUS CbLoadFile(PCBSOF_CONTEXT ctx, PCWSTR filePath, PUCHAR* data, ULONG* si
 // ---------------------------------------------------------------------------
 static NTSTATUS ClDspInit(PCBSOF_CONTEXT ctx, UINT8 streamTag)
 {
+    const CBSOF_PLATFORM_INFO* hw = ctx->Hw;
     ULONG v = 0;
 
-    // step 1: power up cores 0 and 1
-    NTSTATUS status = CorePowerUp(ctx, GLK_CORE_MASK_ALL);
+    // step 1: power up every host-managed core (cl_dsp_init in hda-loader.c)
+    NTSTATUS status = CorePowerUp(ctx, hw->CoreMaskAll);
     if (!NT_SUCCESS(status)) {
         CbLog(ctx, "  core power up failed, ADSPCS=0x%08X", DspRead(ctx, DSP_REG_ADSPCS));
         goto err;
     }
 
     // DSP is powered: put every SSP in clock-consumer mode (hda_ssp_set_cbp_cfp)
-    for (ULONG i = 0; i < GLK_SSP_COUNT; i++) {
-        ULONG reg = GLK_SSP_BASE_OFFSET + i * SSP_DEV_MEM_SIZE + SSP_SSC1_OFFSET;
+    for (ULONG i = 0; i < hw->SspCount; i++) {
+        ULONG reg = hw->SspBaseOffset + i * SSP_DEV_MEM_SIZE + SSP_SSC1_OFFSET;
         DspUpdate(ctx, reg, SSP_SET_CBP_CFP, SSP_SET_CBP_CFP);
     }
 
-    // step 2: ROM_CONTROL + purge, with the code loader stream tag
-    DspWrite(ctx, DSP_REG_HIPCI, HIPCI_BUSY | ROM_IPC_CONTROL | ROM_IPC_PURGE_FW |
-                                 ((ULONG)(streamTag - 1) << 9));
+    // step 2: ROM_CONTROL + purge, with the code loader stream tag.
+    // cAVS 1.5 writes HIPCI (0x48), cAVS 1.8 writes HIPCIDR (0xD0).
+    DspWrite(ctx, hw->IpcReq, hw->IpcReqBusy | ROM_IPC_CONTROL | ROM_IPC_PURGE_FW |
+                              ((ULONG)(streamTag - 1) << 9));
 
     // step 3: take core 0 out of reset and run it
-    status = CoreRun(ctx, GLK_CORE_MASK_INIT);
+    status = CoreRun(ctx, hw->CoreMaskInit);
     if (!NT_SUCCESS(status)) {
         CbLog(ctx, "  core 0 run failed, ADSPCS=0x%08X", DspRead(ctx, DSP_REG_ADSPCS));
         goto err;
     }
 
     // step 4: wait for the ROM to acknowledge the IPC
-    status = PollDsp(ctx, DSP_REG_HIPCIE, HIPCIE_DONE, HIPCIE_DONE, DSP_INIT_TIMEOUT_US, &v);
+    status = PollDsp(ctx, hw->IpcAck, hw->IpcAckDone, hw->IpcAckDone, DSP_INIT_TIMEOUT_US, &v);
     if (!NT_SUCCESS(status)) {
-        CbLog(ctx, "  timeout waiting for HIPCIE done (0x%08X), ROM status 0x%08X",
-              v, DspRead(ctx, DSP_SRAM_ROM_STATUS));
+        CbLog(ctx, "  timeout waiting for ROM IPC done (0x%08X at 0x%X), ROM status 0x%08X",
+              v, hw->IpcAck, DspRead(ctx, DSP_SRAM_ROM_STATUS));
         goto err;
     }
-    DspUpdateForced(ctx, DSP_REG_HIPCIE, HIPCIE_DONE, HIPCIE_DONE);
+    DspUpdateForced(ctx, hw->IpcAck, hw->IpcAckDone, hw->IpcAckDone);
 
-    // step 5: core 1 is not needed for boot
-    status = CoreResetPowerDown(ctx, GLK_CORE_MASK_ALL & ~GLK_CORE_MASK_INIT);
+    // step 5: the other cores are not needed for boot
+    status = CoreResetPowerDown(ctx, hw->CoreMaskAll & ~hw->CoreMaskInit);
     if (!NT_SUCCESS(status)) {
-        CbLog(ctx, "  core 1 power down failed");
+        CbLog(ctx, "  secondary core power down failed");
         goto err;
     }
 
     // step 6: enable IPC interrupts
     IpcIntEnable(ctx, TRUE);
 
-    // step 7: wait for ROM init done
-    status = PollRomState(ctx, FSR_STATE_INIT_DONE, DSP_ROM_INIT_TIMEOUT_US, &v);
+    // step 7: wait for ROM init done (CNL/CML allow 300 ms, APL/GLK 150 ms)
+    status = PollRomState(ctx, FSR_STATE_INIT_DONE, hw->RomInitTimeoutUs, &v);
     if (!NT_SUCCESS(status)) {
         CbLog(ctx, "  timeout waiting for ROM init, status 0x%08X error 0x%08X",
               v, DspRead(ctx, DSP_SRAM_ROM_ERROR));
@@ -284,7 +336,7 @@ static NTSTATUS ClDspInit(PCBSOF_CONTEXT ctx, UINT8 streamTag)
 
 err:
     IpcIntEnable(ctx, FALSE);
-    CoreResetPowerDown(ctx, GLK_CORE_MASK_ALL);
+    CoreResetPowerDown(ctx, hw->CoreMaskAll);
     return status;
 }
 
@@ -312,8 +364,8 @@ NTSTATUS DspBoot(PCBSOF_CONTEXT ctx)
     KeClearEvent(&ctx->FwReadyEvent);
     KeClearEvent(&ctx->ReplyEvent);
 
-    CbLogV(ctx, "boot: ADSPCS=0x%08X ROM status=0x%08X PPCTL=0x%08X",
-          DspRead(ctx, DSP_REG_ADSPCS), DspRead(ctx, DSP_SRAM_ROM_STATUS),
+    CbLogV(ctx, "boot: %s, ADSPCS=0x%08X ROM status=0x%08X PPCTL=0x%08X",
+          ctx->Hw->Name, DspRead(ctx, DSP_REG_ADSPCS), DspRead(ctx, DSP_SRAM_ROM_STATUS),
           READ_REGISTER_ULONG((volatile ULONG*)(ctx->PpCap + PP_PPCTL)));
 
     // Enable the DSP and its interrupt in the processing pipe capability.
@@ -322,7 +374,7 @@ NTSTATUS DspBoot(PCBSOF_CONTEXT ctx)
 
     // Start from a known state.
     IpcIntEnable(ctx, FALSE);
-    CoreResetPowerDown(ctx, GLK_CORE_MASK_ALL);
+    CoreResetPowerDown(ctx, ctx->Hw->CoreMaskAll);
 
     status = LoadFirmwareFile(ctx, &fw, &fwSize);
     if (!NT_SUCCESS(status)) {
@@ -428,9 +480,10 @@ NTSTATUS DspBoot(PCBSOF_CONTEXT ctx)
         timeout.QuadPart = -20000000LL; // 2 s
         NTSTATUS wait = KeWaitForSingleObject(&ctx->FwReadyEvent, Executive, KernelMode, FALSE, &timeout);
         if (wait == STATUS_TIMEOUT) {
-            CbLog(ctx, "no FW_READY after 2 s: HIPCT=0x%08X HIPCTE=0x%08X ADSPIS=0x%08X HIPCCTL=0x%08X irqs=%d ROM status 0x%08X",
-                  DspRead(ctx, DSP_REG_HIPCT), DspRead(ctx, DSP_REG_HIPCTE), DspRead(ctx, DSP_REG_ADSPIS),
-                  DspRead(ctx, DSP_REG_HIPCCTL), ctx->IrqCount, DspRead(ctx, DSP_SRAM_ROM_STATUS));
+            CbLog(ctx, "no FW_READY after 2 s: DSPREQ=0x%08X DSPEXT=0x%08X IPCACK=0x%08X ADSPIS=0x%08X HIPCCTL=0x%08X irqs=%d ROM status 0x%08X",
+                  DspRead(ctx, ctx->Hw->DspReq), DspRead(ctx, ctx->Hw->DspExt),
+                  DspRead(ctx, ctx->Hw->IpcAck), DspRead(ctx, DSP_REG_ADSPIS),
+                  DspRead(ctx, ctx->Hw->IpcCtl), ctx->IrqCount, DspRead(ctx, DSP_SRAM_ROM_STATUS));
             status = STATUS_IO_TIMEOUT;
         } else if (ctx->PanicCode) {
             CbLog(ctx, "firmware PANIC 0x%08X", ctx->PanicCode);
@@ -468,7 +521,7 @@ void DspShutdown(PCBSOF_CONTEXT ctx)
         return;
     }
     IpcIntEnable(ctx, FALSE);
-    CoreResetPowerDown(ctx, GLK_CORE_MASK_ALL);
+    CoreResetPowerDown(ctx, ctx->Hw->CoreMaskAll);
     PpUpdate(ctx, PP_PPCTL, PPCTL_PIE, 0);
     PpUpdate(ctx, PP_PPCTL, PPCTL_GPROCEN, 0);
     KeFlushQueuedDpcs();
@@ -520,22 +573,24 @@ BOOL DspInterruptCallback(PVOID callbackContext)
         return FALSE;
     }
 
+    const CBSOF_PLATFORM_INFO* hw = ctx->Hw;
     BOOLEAN queued = FALSE;
-    ULONG hipcie = DspRead(ctx, DSP_REG_HIPCIE);
-    ULONG hipct = DspRead(ctx, DSP_REG_HIPCT);
+    // cAVS 1.5: HIPCIE / HIPCT ; cAVS 1.8: HIPCIDA / HIPCTDR
+    ULONG ack = DspRead(ctx, hw->IpcAck);
+    ULONG req = DspRead(ctx, hw->DspReq);
 
-    if (hipcie & HIPCIE_DONE) {
-        ULONG hipci = DspRead(ctx, DSP_REG_HIPCI);
-        DspUpdate(ctx, DSP_REG_HIPCCTL, HIPCCTL_DONE, 0);
-        InterlockedExchange(&ctx->ReplyMsg, (LONG)(hipci & HIPCI_MSG_MASK));
+    if (ack & hw->IpcAckDone) {
+        ULONG msg = DspRead(ctx, hw->IpcReq);
+        DspUpdate(ctx, hw->IpcCtl, hw->IpcCtlDone, 0);
+        InterlockedExchange(&ctx->ReplyMsg, (LONG)(msg & hw->IpcReqMsgMask));
         InterlockedExchange(&ctx->ReplyLatched, 1);
         queued = TRUE;
     }
-    if (hipct & HIPCT_BUSY) {
-        ULONG hipcte = DspRead(ctx, DSP_REG_HIPCTE);
-        DspUpdate(ctx, DSP_REG_HIPCCTL, HIPCCTL_BUSY, 0);
-        InterlockedExchange(&ctx->HipctMsg, (LONG)(hipct & HIPCT_MSG_MASK));
-        InterlockedExchange(&ctx->HipcteMsg, (LONG)(hipcte & HIPCTE_MSG_MASK));
+    if (req & hw->DspReqBusy) {
+        ULONG ext = DspRead(ctx, hw->DspExt);
+        DspUpdate(ctx, hw->IpcCtl, hw->IpcCtlBusy, 0);
+        InterlockedExchange(&ctx->HipctMsg, (LONG)(req & hw->DspReqMsgMask));
+        InterlockedExchange(&ctx->HipcteMsg, (LONG)(ext & hw->DspExtMsgMask));
         InterlockedExchange(&ctx->HipctLatched, 1);
         queued = TRUE;
     }
@@ -637,18 +692,20 @@ void DspIpcDpc(PKDPC Dpc, PVOID DeferredContext, PVOID Arg1, PVOID Arg2)
             if (len < sizeof(hdr)) len = sizeof(hdr);
             MboxRead(ctx, ctx->HostBoxOffset, ctx->ReplyBuf, len);
         }
-        // Tell the DSP we consumed the reply, then unmask DONE.
-        DspUpdateForced(ctx, DSP_REG_HIPCIE, HIPCIE_DONE, HIPCIE_DONE);
-        DspUpdate(ctx, DSP_REG_HIPCCTL, HIPCCTL_DONE, HIPCCTL_DONE);
+        // Tell the DSP we consumed the reply, then unmask DONE
+        // (cnl_ipc_dsp_done / hda_dsp_ipc_dsp_done in Linux).
+        DspUpdateForced(ctx, ctx->Hw->IpcAck, ctx->Hw->IpcAckDone, ctx->Hw->IpcAckDone);
+        DspUpdate(ctx, ctx->Hw->IpcCtl, ctx->Hw->IpcCtlDone, ctx->Hw->IpcCtlDone);
         KeSetEvent(&ctx->ReplyEvent, IO_NO_INCREMENT, FALSE);
     }
 
     // DSP-initiated message.
     if (InterlockedExchange(&ctx->HipctLatched, 0)) {
+        BOOLEAN bootMessage = FALSE;
         ULONG msg = (ULONG)ctx->HipctMsg;
         if ((msg & SOF_IPC_PANIC_MAGIC_MASK) == SOF_IPC_PANIC_MAGIC) {
             InterlockedExchange(&ctx->PanicCode, (LONG)msg);
-            KeSetEvent(&ctx->FwReadyEvent, IO_NO_INCREMENT, FALSE);
+            bootMessage = TRUE;
         } else {
             ULONG box = ctx->FwReady ? ctx->DspBoxOffset : DSP_MBOX_UPLINK_OFFSET;
             sof_ipc_cmd_hdr hdr;
@@ -656,15 +713,22 @@ void DspIpcDpc(PKDPC Dpc, PVOID DeferredContext, PVOID Arg1, PVOID Arg2)
             if ((hdr.cmd & SOF_GLB_TYPE_MASK) == SOF_IPC_FW_READY && !ctx->FwReady) {
                 ParseFwReady(ctx);
                 ctx->FwReady = (ctx->HostBoxSize != 0 && ctx->DspBoxSize != 0);
-                KeSetEvent(&ctx->FwReadyEvent, IO_NO_INCREMENT, FALSE);
+                bootMessage = TRUE;
             } else {
                 DbgPrintEx(DPFLTR_IHVAUDIO_ID, DPFLTR_ERROR_LEVEL,
                            "cbsof: DSP message cmd 0x%08X size %u\n", hdr.cmd, hdr.size);
             }
         }
-        // Clear BUSY (write 1) to acknowledge, then unmask.
-        DspUpdateForced(ctx, DSP_REG_HIPCT, HIPCT_BUSY, HIPCT_BUSY);
-        DspUpdate(ctx, DSP_REG_HIPCCTL, HIPCCTL_BUSY, HIPCCTL_BUSY);
+        // Clear BUSY (write 1), then unmask. cAVS 1.8 additionally sets the
+        // HIPCTDA DONE bit to ack the DSP (cnl_ipc_host_done in cnl.c).
+        DspUpdateForced(ctx, ctx->Hw->DspReq, ctx->Hw->DspReqBusy, ctx->Hw->DspReqBusy);
+        if (ctx->Hw->DspAck) {
+            DspUpdateForced(ctx, ctx->Hw->DspAck, ctx->Hw->DspAckDone, ctx->Hw->DspAckDone);
+        }
+        DspUpdate(ctx, ctx->Hw->IpcCtl, ctx->Hw->IpcCtlBusy, ctx->Hw->IpcCtlBusy);
+        if (bootMessage) {
+            KeSetEvent(&ctx->FwReadyEvent, IO_NO_INCREMENT, FALSE);
+        }
     }
 }
 
@@ -674,20 +738,23 @@ NTSTATUS IpcTx(PCBSOF_CONTEXT ctx, const void* msg, ULONG len, ULONG timeoutMs)
     if (!ctx->FwReady || len > ctx->HostBoxSize || len > SOF_IPC_MSG_MAX_SIZE) {
         return STATUS_DEVICE_NOT_READY;
     }
-    if (DspRead(ctx, DSP_REG_HIPCI) & HIPCI_BUSY) {
+    if (DspRead(ctx, ctx->Hw->IpcReq) & ctx->Hw->IpcReqBusy) {
         return STATUS_DEVICE_BUSY;
     }
     KeClearEvent(&ctx->ReplyEvent);
     RtlZeroMemory(ctx->ReplyBuf, sizeof(ctx->ReplyBuf));
     MboxWrite(ctx, ctx->HostBoxOffset, msg, len);
-    DspWrite(ctx, DSP_REG_HIPCI, HIPCI_BUSY);
+    // cnl_ipc_send_msg writes HIPCIDR with BUSY only; the message stays in
+    // the mailbox. cAVS 1.5 uses HIPCI the same way.
+    DspWrite(ctx, ctx->Hw->IpcReq, ctx->Hw->IpcReqBusy);
 
     LARGE_INTEGER timeout;
     timeout.QuadPart = -(LONGLONG)timeoutMs * 10000;
     NTSTATUS wait = KeWaitForSingleObject(&ctx->ReplyEvent, Executive, KernelMode, FALSE, &timeout);
     if (wait == STATUS_TIMEOUT) {
-        CbLog(ctx, "IPC 0x%08X: no reply (HIPCI=0x%08X HIPCIE=0x%08X)",
-              ((const sof_ipc_cmd_hdr*)msg)->cmd, DspRead(ctx, DSP_REG_HIPCI), DspRead(ctx, DSP_REG_HIPCIE));
+        CbLog(ctx, "IPC 0x%08X: no reply (IPCREQ=0x%08X IPCACK=0x%08X)",
+              ((const sof_ipc_cmd_hdr*)msg)->cmd, DspRead(ctx, ctx->Hw->IpcReq),
+              DspRead(ctx, ctx->Hw->IpcAck));
         return STATUS_IO_TIMEOUT;
     }
     return STATUS_SUCCESS;

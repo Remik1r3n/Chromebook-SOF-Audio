@@ -1,6 +1,10 @@
-// Intel cAVS 1.5 (Apollo Lake / Gemini Lake) audio DSP registers.
-// Offsets and bit meanings follow the Linux SOF driver (sound/soc/sof/intel/hda.h),
-// used under its BSD-3-Clause license. Copyright(c) 2017 Intel Corporation.
+// Intel cAVS audio DSP registers: cAVS 1.5 (Apollo Lake / Gemini Lake) and
+// cAVS 1.8 (Cannon Lake / Comet Lake). Offsets and bit meanings follow the
+// Linux SOF driver (sound/soc/sof/intel/hda.h), used under its BSD-3-Clause
+// license. Copyright(c) 2017 Intel Corporation.
+//
+// Which register set is used is chosen at runtime by CBSOF_PLATFORM_INFO
+// (driver.h / dsp.cpp), from the controller's PCI device ID.
 #pragma once
 
 // ---- Processing pipe capability (PPCAP), offsets from the ppcap pointer ----
@@ -68,10 +72,39 @@
 // Gemini Lake has 2 DSP cores; core 0 boots the firmware.
 #define GLK_CORE_MASK_ALL       0x3
 #define GLK_CORE_MASK_INIT      0x1
-
-// SSP ports inside BAR4 (APL/GLK)
 #define GLK_SSP_BASE_OFFSET     0x2000
 #define GLK_SSP_COUNT           6
+#define GLK_ROM_INIT_TIMEOUT_US 150000
+
+// ---- cAVS 1.8 (Cannon Lake / Comet Lake / Ice Lake) ----------------------
+// The sideband IPC moved from the 0x40 register group to the 0xC0 group and
+// DONE moved from bit 30 to bit 31. Linux: hda.h CNL_DSP_REG_*, cnl.c
+// cnl_chip_info (used unchanged by all Comet Lake PCI IDs in pci-cnl.c).
+#define CNL_IPC_BASE            0xC0
+#define CNL_REG_HIPCTDR         (CNL_IPC_BASE + 0x00)   // DSP -> host doorbell
+#define CNL_REG_HIPCTDA         (CNL_IPC_BASE + 0x04)   // host ack (write 1)
+#define CNL_REG_HIPCTDD         (CNL_IPC_BASE + 0x08)   // DSP -> host extension
+#define CNL_REG_HIPCIDR         (CNL_IPC_BASE + 0x10)   // host -> DSP doorbell
+#define CNL_REG_HIPCIDA         (CNL_IPC_BASE + 0x14)   // DSP -> host done
+#define CNL_REG_HIPCIDD         (CNL_IPC_BASE + 0x18)
+#define CNL_REG_HIPCCTL         (CNL_IPC_BASE + 0x28)
+
+#define CNL_HIPCIDR_BUSY        (1u << 31)
+#define CNL_HIPCIDA_DONE        (1u << 31)
+#define CNL_HIPCTDR_BUSY        (1u << 31)
+#define CNL_HIPCTDA_DONE        (1u << 31)
+#define CNL_MSG_MASK            0x7FFFFFFF
+#define CNL_HIPCCTL_DONE        (1u << 1)
+#define CNL_HIPCCTL_BUSY        (1u << 0)
+
+// Comet Lake has 4 DSP cores and 3 SSP ports at a different BAR4 offset.
+#define CML_CORE_MASK_ALL       0xF
+#define CML_CORE_MASK_INIT      0x1
+#define CML_SSP_BASE_OFFSET     0x10000
+#define CML_SSP_COUNT           3
+#define CML_ROM_INIT_TIMEOUT_US 300000
+
+// Common SSP port layout (both generations)
 #define SSP_DEV_MEM_SIZE        0x1000
 #define SSP_SSC1_OFFSET         0x4
 #define SSP_SET_CBP_CFP         ((1u << 25) | (1u << 24))   // SCLK + SFRM consumer

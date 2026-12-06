@@ -4,10 +4,20 @@
 
 typedef struct _CBSOF_CONTEXT CBSOF_CONTEXT, *PCBSOF_CONTEXT;
 
-// SOF PCM ids from the topology (sof-glk-da7219.tplg)
-#define SOF_PCM_SPEAKERS    0
-#define SOF_PCM_HEADSET     1
-#define SOF_PCM_DMIC        99
+// SOF PCM ids are topology-specific, so they are resolved at runtime from the
+// controller's platform description (sof-glk-da7219.tplg: 0/1/99;
+// sof-cml-rt5682-max98357a.tplg: 5/0/1). Before the DSP device starts these
+// return the Gemini Lake defaults, which is also the fallback for the
+// PortCls side if no DSP is present.
+ULONG SofPcmIdSpeakers(void);
+ULONG SofPcmIdHeadset(void);
+ULONG SofPcmIdDmic(void);
+BOOLEAN SofDmicFourChannels(void);
+#define SOF_DMIC_CML_CHANNELS 4u
+#define SOF_DMIC_CML_BITS     32u
+#define SOF_PCM_SPEAKERS    SofPcmIdSpeakers()
+#define SOF_PCM_HEADSET     SofPcmIdHeadset()
+#define SOF_PCM_DMIC        SofPcmIdDmic()
 
 // One host stream through a SOF pipeline.
 typedef struct _SOF_PCM {
@@ -31,7 +41,7 @@ typedef struct _SOF_PCM {
     BOOLEAN Paused;
     BOOLEAN AmpOn;
     // capture level meter (diagnostic, logged when the stream closes)
-    PSHORT BufVa;
+    PVOID BufVa;
     ULONG ScanPos;
     ULONG Peak[4];
 } SOF_PCM, *PSOF_PCM;
@@ -45,7 +55,8 @@ void SofDeviceStop(void);
 void SofDevicePowerDown(void);
 NTSTATUS SofDevicePowerUp(void);
 
-// sofjack.cpp: headphone jack state from the DA7219 driver's HID reports.
+// sofjack.cpp: headphone jack state from the codec driver's HID reports
+// (DA7219 on Gemini Lake, RT5682 on Comet Lake).
 // The callback runs at PASSIVE_LEVEL on the listener thread when the state changes.
 typedef VOID (*SOF_JACK_CALLBACK)(PVOID Context, BOOLEAN Connected);
 NTSTATUS SofJackStart(PDRIVER_OBJECT DriverObject);

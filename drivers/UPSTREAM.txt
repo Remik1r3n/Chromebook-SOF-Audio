@@ -1,3 +1,4 @@
 sklhdaudbus upstream: https://github.com/coolstar/sklhdaudbus @ 5477b93
 da7219 upstream: https://github.com/coolstar/da7219 @ cea666b
+rt5682 upstream: https://github.com/coolstar/rt5682 @ ce887ad66249571a9ed4bcde6918bf7ac76a83a8
 max98357a upstream: https://github.com/coolstar/max98357a @ 4691d68

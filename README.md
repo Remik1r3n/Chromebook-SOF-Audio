@@ -1,6 +1,6 @@
 # Chromebook SOF Audio for Windows
 
-Open Windows 10/11 audio drivers for Intel **Gemini Lake** Chromebooks running
+Open Windows 10/11 audio drivers for Intel **Gemini Lake** and **Comet Lake** Chromebooks running
 [MrChromebox](https://mrchromebox.tech) UEFI firmware. No license key, no
 per-device activation: the whole stack is open source.
 
@@ -13,20 +13,21 @@ alongside these drivers.
 
 ## Supported hardware
 
-Google **Octopus** boards with the DA7219 headset codec and MAX98357A speaker
-amp, for example:
+The driver targets Google **Octopus** boards with DA7219 and Google **Hatch**
+boards with RT5682. Both configurations use a MAX98357A speaker amp.
 
 | Board | Chromebook | Status |
 |---|---|---|
 | Bobba | Acer Chromebook 311 (C733) | tested (all features) |
 | Dorp | HP Chromebook 14 G6 | tested (all features) |
 | Fleex | Dell Chromebook 3100 | works (all features), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/2) |
+| Jinlon | HP Chromebook x360 13c | Comet Lake port, Windows hardware testing pending |
 
 Other Gemini Lake Chromebooks (Celeron N4000/N4020/N4100/N4120, Pentium
 Silver N5000/N5030) with the same codec and amp should work too, but are
 untested. If yours works, please open an issue with the board name and model so it can be added here.
-The installer refuses to run on hardware without the Gemini Lake
-audio DSP (PCI `8086:3198`).
+The installer checks for a Gemini Lake (`8086:3198`) or Comet Lake
+(`8086:02C8`) audio DSP.
 
 ## Install
 
@@ -72,14 +73,14 @@ Please attach them to an issue.
 device. It boots Intel's Sound Open Firmware (SOF v2.2, community-signed, as
 used by Linux) on the DSP, sets up the same pipelines Linux uses for this
 hardware, and presents them to Windows as PortCls WaveRT endpoints. Jack
-detection comes from the DA7219 driver's HID reports. Details are in
+detection comes from the headset codec driver's HID reports. Details are in
 [docs/DESIGN.md](docs/DESIGN.md).
 
 | Folder | What it is |
 |---|---|
 | `drivers/cbsof` | the SOF DSP driver (this project) |
 | `drivers/cbsof/firmware` | Intel SOF firmware + topology, and the pipeline files generated from it |
-| `drivers/sklhdaudbus`, `drivers/da7219`, `drivers/max98357a` | CoolStar's open-source bus and codec drivers, unchanged |
+| `drivers/sklhdaudbus`, `drivers/da7219`, `drivers/rt5682`, `drivers/max98357a` | CoolStar's open-source bus and codec drivers |
 | `tools` | `tplg2ipc.py`: turns the SOF topology into the IPC messages the driver sends |
 | `installer`, `scripts` | installer, install script, packaging |
 
@@ -92,9 +93,14 @@ installer:
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1
 ```
 
-builds all four drivers (Release|x64), test-signs them with a local
+builds all five drivers (Release|x64), test-signs them with a local
 certificate (created on first run), and writes the installer and zip to
 `out\release`.
+
+Run **Build driver release** from the repository's Actions tab to download
+the test-signed installer and ZIP as a workflow artifact. Pushing a tag such
+as `v0.7.0` also creates a draft GitHub Release with both files attached.
+The tag must match the release version in `cbsof.inf`.
 
 ## License
 

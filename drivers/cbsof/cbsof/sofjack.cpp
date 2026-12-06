@@ -1,10 +1,13 @@
 // cbsof: headphone jack detection.
 //
-// Coolstar's DA7219 driver (coolstar/da7219, Apache-2.0) reports the jack as
-// a HID device (HID\DLGS7219&COL01/COL02 on Bobba). Its second (vendor, usage page 0xFF00)
-// collection carries input report 2 = { 2, ControlCode, ControlValue } with
-// ControlCode 1 = jack type (0 = nothing, bit 0 = headphone, bit 1 = mic),
-// and writing output report { 2, x } makes it re-send the current state.
+// Both of Coolstar's codec drivers report the jack the same way through a
+// HID device: da7219 (ACPI\DLGS7219, Gemini Lake) exposes HID\DLGS7219&COL02
+// and rt5682 (ACPI\10EC5682, Comet Lake) exposes HID\VID_10EC&PID_5682&COL02.
+// The vendor collection (usage page 0xFF00) carries input report 2 =
+// { 2, ControlCode, ControlValue } with ControlCode 1 = jack type
+// (0 = nothing, bit 0 = headphone, bit 1 = mic); writing output report
+// { 2, x } makes the driver re-send the current state. Both use the
+// CsAudioSpecialKeyReport layout from coolstar's hidcommon.h.
 //
 // A PnP notification finds that collection; a system thread opens it and
 // reads reports; changes go to the headphone topology miniport, which raises
@@ -25,22 +28,22 @@ NTSYSAPI NTSTATUS NTAPI ZwClearEvent(HANDLE EventHandle);
 NTSYSAPI NTSTATUS NTAPI ZwWaitForSingleObject(HANDLE Handle, BOOLEAN Alertable, PLARGE_INTEGER Timeout);
 }
 
-#define DA7219_REPORTID_SPECKEYS   0x02
-#define DA7219_CONTROL_JACK_TYPE   0x01
-#define DA7219_JACK_HEADPHONE      0x01
-#define DA7219_JACK_MIC            0x02
-#define DA7219_IN_REPORT_BYTES     3
-#define DA7219_OUT_REPORT_BYTES    2
+#define JACK_REPORTID_SPECKEYS   0x02
+#define JACK_CONTROL_JACK_TYPE   0x01
+#define JACK_HEADPHONE      0x01
+#define JACK_MIC            0x02
+#define JACK_IN_REPORT_BYTES     3
+#define JACK_OUT_REPORT_BYTES    2
 
 static PVOID g_NotifyHandle = NULL;
 static KGUARDED_MUTEX g_JackLock;            // callback, thread handle, file handle
 static BOOLEAN g_LockInit = FALSE;
 static SOF_JACK_CALLBACK g_Callback[SOF_JACK_SLOTS] = {};
 static PVOID g_CallbackContext[SOF_JACK_SLOTS] = {};
-// Until the DA7219 tells us otherwise, report "connected", so headphones
-// still work (as in 0.5.0) if the jack device is never found.
+// Until the codec driver tells us otherwise, report "connected", so
+// headphones still work (as in 0.5.0) if the jack device is never found.
 static volatile LONG g_Connected = 1;
-static volatile LONG g_MicConnected = 0;    // headset mic; built-in mics win until the DA7219 reports
+static volatile LONG g_MicConnected = 0;    // headset mic; built-in mics win until the codec reports
 static volatile LONG g_KnownState = 0;
 static HANDLE g_ThreadHandle = NULL;
 static PKTHREAD g_Thread = NULL;
@@ -70,7 +73,7 @@ void SofTrace(const char* fmt, ...)
     CbLog(g_Cbsof, "%s", line);
 }
 
-// Until the DA7219 has reported (or if it never does) both outputs count as
+// Until the codec has reported (or if it never does) both outputs count as
 // connected, so neither becomes unusable.
 BOOLEAN SofHeadphoneConnected(void)
 {
@@ -175,7 +178,7 @@ static NTSTATUS ReadReport(PDEVICE_OBJECT dev, PFILE_OBJECT fo, PUCHAR buf, ULON
     NTSTATUS status = IoCallDriver(dev, irp);
     if (status == STATUS_PENDING) {
         if (writeHandle) {
-            UCHAR req[DA7219_OUT_REPORT_BYTES] = { DA7219_REPORTID_SPECKEYS, 0 };
+            UCHAR req[JACK_OUT_REPORT_BYTES] = { JACK_REPORTID_SPECKEYS, 0 };
             IO_STATUS_BLOCK wiosb = {};
             LARGE_INTEGER woff = {};
             ZwClearEvent(writeEvent);
@@ -222,13 +225,13 @@ static VOID JackThread(PVOID StartContext)
     NTSTATUS status = ZwCreateFile(&file, GENERIC_READ | GENERIC_WRITE | SYNCHRONIZE, &oa, &iosb, NULL, 0,
                                    FILE_SHARE_READ | FILE_SHARE_WRITE, FILE_OPEN, FILE_NON_DIRECTORY_FILE, NULL, 0);
     if (!NT_SUCCESS(status)) {
-        JackLog("cannot open the DA7219 jack device (0x%08X)", status);
+        JackLog("cannot open the codec jack device (0x%08X)", status);
         goto out;
     }
     KeAcquireGuardedMutex(&g_JackLock);
     g_FileHandle = file;
     KeReleaseGuardedMutex(&g_JackLock);
-    JackLog("listening to the DA7219 jack device");
+    JackLog("listening to the codec jack device");
 
     {
         // Reads use our own IRP so a stop can cancel them (0.5.2 hung the
@@ -255,7 +258,7 @@ static VOID JackThread(PVOID StartContext)
         while (!g_Stopping) {
             RtlZeroMemory(report, 16);
             ULONG got = 0;
-            status = ReadReport(dev, fo, report, DA7219_IN_REPORT_BYTES, &got,
+            status = ReadReport(dev, fo, report, JACK_IN_REPORT_BYTES, &got,
                                 asked ? NULL : file, asked ? NULL : writeEvent);
             asked = TRUE;
             if (status == STATUS_CANCELLED && g_Stopping) {
@@ -266,9 +269,9 @@ static VOID JackThread(PVOID StartContext)
                 break;
             }
             JackLog("report %02X %02X %02X (%u bytes)", report[0], report[1], report[2], got);
-            if (got >= DA7219_IN_REPORT_BYTES &&
-                report[0] == DA7219_REPORTID_SPECKEYS && report[1] == DA7219_CONTROL_JACK_TYPE) {
-                SetJackState((report[2] & DA7219_JACK_HEADPHONE) != 0, (report[2] & DA7219_JACK_MIC) != 0);
+            if (got >= JACK_IN_REPORT_BYTES &&
+                report[0] == JACK_REPORTID_SPECKEYS && report[1] == JACK_CONTROL_JACK_TYPE) {
+                SetJackState((report[2] & JACK_HEADPHONE) != 0, (report[2] & JACK_MIC) != 0);
             }
         }
         ZwClose(writeEvent);
@@ -324,21 +327,25 @@ static NTSTATUS JackPnpCallback(PVOID NotificationStructure, PVOID Context)
     }
     BOOLEAN related = ContainsNoCase(n->SymbolicLinkName, L"2DCF") ||
                       ContainsNoCase(n->SymbolicLinkName, L"7219") ||
-                      ContainsNoCase(n->SymbolicLinkName, L"DLGS");
+                      ContainsNoCase(n->SymbolicLinkName, L"DLGS") ||
+                      ContainsNoCase(n->SymbolicLinkName, L"10EC") ||
+                      ContainsNoCase(n->SymbolicLinkName, L"5682");
     if (related) {
         CHAR name[200];
         RtlStringCbPrintfA(name, sizeof(name), "%wZ", n->SymbolicLinkName);
         JackLog("HID interface seen: %s", name);
     }
-    // The vendor collection of the DA7219 HID device is its second one. On
-    // Bobba it is named after the ACPI ID: HID\DLGS7219&COL02 (seen
-    // 2026-11-14); VID_2DCF&PID_7219 is accepted too in case another build names it that way.
-    if (!(ContainsNoCase(n->SymbolicLinkName, L"DLGS7219") ||
-          ContainsNoCase(n->SymbolicLinkName, L"VID_2DCF&PID_7219")) ||
-        !ContainsNoCase(n->SymbolicLinkName, L"COL02")) {
+    // The vendor collection of both codec HID devices is their second one.
+    // DA7219 on Bobba: HID\DLGS7219&COL02 (VID_2DCF&PID_7219 also seen).
+    // RT5682 on Jinlon: HID\VID_10EC&PID_5682&COL02 (10EC5682 by ACPI ID).
+    BOOLEAN codec = ContainsNoCase(n->SymbolicLinkName, L"DLGS7219") ||
+                    ContainsNoCase(n->SymbolicLinkName, L"VID_2DCF&PID_7219") ||
+                    ContainsNoCase(n->SymbolicLinkName, L"10EC5682") ||
+                    ContainsNoCase(n->SymbolicLinkName, L"VID_10EC&PID_5682");
+    if (!codec || !ContainsNoCase(n->SymbolicLinkName, L"COL02")) {
         return STATUS_SUCCESS;
     }
-    JackLog("matched the DA7219 vendor collection");
+    JackLog("matched the codec jack vendor collection");
     if (n->SymbolicLinkName->Length >= sizeof(g_LinkName)) {
         return STATUS_SUCCESS;
     }
@@ -375,7 +382,7 @@ NTSTATUS SofJackStart(PDRIVER_OBJECT DriverObject)
         JackLog("IoRegisterPlugPlayNotification failed 0x%08X; no jack detection", status);
         g_NotifyHandle = NULL;
     } else if (!g_ThreadHandle) {
-        JackLog("watching for the DA7219 jack device (not present yet)");
+        JackLog("watching for the codec jack device (not present yet)");
     }
     return status;
 }

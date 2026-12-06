@@ -1,0 +1,77 @@
+name: Build driver release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check release version
+        id: version
+        shell: pwsh
+        run: |
+          $line = Select-String -Path drivers/cbsof/cbsof/cbsof.inf -Pattern '^DriverVer\s*=\s*[^,]+,(\d+\.\d+\.\d+)\.\d+\s*$'
+          if (-not $line) { throw 'Could not read the release version from cbsof.inf.' }
+          $version = $line.Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") {
+              throw "Tag $env:GITHUB_REF_NAME must match the cbsof.inf release version v$version."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build and test-sign driver packages
+        shell: powershell
+        run: .\scripts\package.ps1
+
+      - name: Verify release files
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $files = Get-Item "out/release/cbsof-$env:VERSION.zip", "out/release/Chromebook-SOF-Audio-Setup-$env:VERSION.exe"
+          foreach ($file in $files) {
+              if ($file.Length -eq 0) { throw "$($file.Name) is empty." }
+          }
+
+      - name: Upload installer and ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbsof-${{ steps.version.outputs.version }}-x64
+          path: |
+            out/release/cbsof-${{ steps.version.outputs.version }}.zip
+            out/release/Chromebook-SOF-Audio-Setup-${{ steps.version.outputs.version }}.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cbsof-${{ needs.build.outputs.version }}-x64
+
+      - name: Create draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
+            "cbsof-$VERSION.zip" "Chromebook-SOF-Audio-Setup-$VERSION.exe"

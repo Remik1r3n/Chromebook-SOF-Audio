@@ -7,11 +7,9 @@
 #include "driver.h"
 #include <ntstrsafe.h>
 
-// Outputs first (required); the mics are loaded after them, so a problem
-// there never costs the speakers and headphones.
-#define CBSOF_TPLG_PATH     L"\\SystemRoot\\System32\\drivers\\cbsof\\spk.cbtp"
-#define CBSOF_TPLG_MIC_PATH  L"\\SystemRoot\\System32\\drivers\\cbsof\\mic.cbtp"
-#define CBSOF_TPLG_DMIC_PATH L"\\SystemRoot\\System32\\drivers\\cbsof\\dmic.cbtp"
+// Topology blob paths come from CBSOF_PLATFORM_INFO (Gemini Lake and Comet
+// Lake use different topologies). Outputs first (required); the mics are
+// loaded after them, so a problem there never costs speakers or headphones.
 
 // ---------------------------------------------------------------------------
 // CsAudio callback API (\Callback\CsAudioCallbackAPI)
@@ -183,10 +181,33 @@ static NTSTATUS LoadTopology(PCBSOF_CONTEXT ctx, PCWSTR path, const char* label)
 }
 
 // ---------------------------------------------------------------------------
+// Runtime PCM ids for the PortCls endpoints
+// ---------------------------------------------------------------------------
+static ULONG PcmId(ULONG which)
+{
+    const CBSOF_PLATFORM_INFO* hw = g_Cbsof ? g_Cbsof->Hw : NULL;
+    switch (which) {
+    case 0: return hw ? hw->PcmSpeakers : 0;
+    case 1: return hw ? hw->PcmHeadset : 1;
+    default: return hw ? hw->PcmDmic : 99;
+    }
+}
+
+ULONG SofPcmIdSpeakers(void) { return PcmId(0); }
+ULONG SofPcmIdHeadset(void)  { return PcmId(1); }
+ULONG SofPcmIdDmic(void)     { return PcmId(2); }
+
+BOOLEAN SofDmicFourChannels(void)
+{
+    return g_Cbsof && g_Cbsof->Hw && g_Cbsof->Hw->DmicFourChannels;
+}
+
+// ---------------------------------------------------------------------------
 // HDA helpers
 // ---------------------------------------------------------------------------
 // Apollo/Gemini Lake: write SDxFMT with the stream coupled (PROCEN = 0),
 // then decouple again (SOF_INTEL_PROCEN_FMT_QUIRK in Linux hda-stream.c).
+// Comet Lake / cAVS 1.8 has no such quirk: cnl_chip_info sets no quirks.
 static void ApplyProcenFormatQuirk(PCBSOF_CONTEXT ctx, UINT8 tag, BOOLEAN playback)
 {
     USHORT gcap = READ_REGISTER_USHORT((volatile USHORT*)(ctx->HdaBar + HDA_REG_GCAP));
@@ -196,6 +217,11 @@ static void ApplyProcenFormatQuirk(PCBSOF_CONTEXT ctx, UINT8 tag, BOOLEAN playba
     volatile ULONG* ppctl = (volatile ULONG*)(ctx->PpCap + PP_PPCTL);
 
     USHORT fmt = READ_REGISTER_USHORT(fmtReg);
+    if (!ctx->Hw->ProcenFormatQuirk) {
+        CbLogV(ctx, "stream tag %u -> SD index %u (GCAP 0x%04X), format 0x%04X, no PROCEN quirk",
+              tag, idx, gcap, fmt);
+        return;
+    }
     WRITE_REGISTER_ULONG(ppctl, READ_REGISTER_ULONG(ppctl) & ~PPCTL_PROCEN(idx));
     WRITE_REGISTER_USHORT(fmtReg, fmt);
     WRITE_REGISTER_ULONG(ppctl, READ_REGISTER_ULONG(ppctl) | PPCTL_PROCEN(idx));
@@ -223,18 +249,18 @@ NTSTATUS SofLoadTopology(PCBSOF_CONTEXT ctx)
     CbLogV(ctx, "codec endpoints registered: mask 0x%X (bit1 = speaker amp)", ctx->CodecEndpoints);
 
     ctx->NumPcms = 0;
-    NTSTATUS status = LoadTopology(ctx, CBSOF_TPLG_PATH, "outputs");
-    ctx->TopologyLoaded = NT_SUCCESS(status) && FindHostComp(ctx, SOF_PCM_SPEAKERS, FALSE) != MAXULONG;
+    NTSTATUS status = LoadTopology(ctx, ctx->Hw->TplgSpk, "outputs");
+    ctx->TopologyLoaded = NT_SUCCESS(status) && FindHostComp(ctx, ctx->Hw->PcmSpeakers, FALSE) != MAXULONG;
     if (!ctx->TopologyLoaded) {
         CbLog(ctx, "topology load failed 0x%08X", status);
         return NT_SUCCESS(status) ? STATUS_NOT_FOUND : status;
     }
     // Each mic on its own, so one failing never costs the other (or the outputs)
-    NTSTATUS micStatus = LoadTopology(ctx, CBSOF_TPLG_MIC_PATH, "headset mic");
+    NTSTATUS micStatus = LoadTopology(ctx, ctx->Hw->TplgMic, "headset mic");
     if (!NT_SUCCESS(micStatus)) {
         CbLog(ctx, "headset mic pipeline not loaded (0x%08X)", micStatus);
     }
-    micStatus = LoadTopology(ctx, CBSOF_TPLG_DMIC_PATH, "built-in mics");
+    micStatus = LoadTopology(ctx, ctx->Hw->TplgDmic, "built-in mics");
     if (!NT_SUCCESS(micStatus)) {
         CbLog(ctx, "built-in mic pipeline not loaded (0x%08X)", micStatus);
     }
@@ -279,7 +305,7 @@ static NTSTATUS SendPcmParams(PCBSOF_CONTEXT ctx, PSOF_PCM Pcm)
     pcm.params.buffer.pages = Pcm->BufferBytes / PAGE_SIZE;
     pcm.params.buffer.size = Pcm->BufferBytes;
     pcm.params.direction = Pcm->Capture ? 1 : 0;
-    pcm.params.frame_fmt = 0;            // S16_LE
+    pcm.params.frame_fmt = Pcm->BitsPerSample == 32 ? 2 : 0;  // S32_LE or S16_LE
     pcm.params.buffer_fmt = 0;           // interleaved
     pcm.params.rate = Pcm->Rate;
     pcm.params.stream_tag = Pcm->StreamTag;
@@ -320,9 +346,10 @@ NTSTATUS SofPcmOpen(PSOF_PCM Pcm, ULONG PcmId, BOOLEAN Capture, PMDL Mdl, ULONG 
         CbLog(ctx, "SofPcmOpen: no %s pipeline for PCM %u", Capture ? "capture" : "playback", PcmId);
         return STATUS_NOT_SUPPORTED;
     }
-    // All PCMs are 48 kHz stereo (DMIC: PDM0's two mics only, see dmic.cbtp)
+    const BOOLEAN fourChannelDmic = Capture && PcmId == ctx->Hw->PcmDmic && ctx->Hw->DmicFourChannels;
     if (!Mdl || BufferBytes == 0 || (BufferBytes & (PAGE_SIZE - 1)) ||
-        BitsPerSample != 16 || Channels != 2 || Rate != 48000) {
+        BitsPerSample != (fourChannelDmic ? SOF_DMIC_CML_BITS : 16u) ||
+        Channels != (fourChannelDmic ? SOF_DMIC_CML_CHANNELS : 2u) || Rate != 48000) {
         CbLog(ctx, "SofPcmOpen: unsupported buffer/format (%u bytes, %u ch, %u Hz, %u bits)",
               BufferBytes, Channels, Rate, BitsPerSample);
         return STATUS_INVALID_PARAMETER;
@@ -388,7 +415,7 @@ NTSTATUS SofPcmOpen(PSOF_PCM Pcm, ULONG PcmId, BOOLEAN Capture, PMDL Mdl, ULONG 
     Pcm->Rate = Rate;
     Pcm->BitsPerSample = BitsPerSample;
     if (Capture) {
-        Pcm->BufVa = (PSHORT)MmGetSystemAddressForMdlSafe(Mdl, NormalPagePriority | MdlMappingNoExecute);
+        Pcm->BufVa = MmGetSystemAddressForMdlSafe(Mdl, NormalPagePriority | MdlMappingNoExecute);
     }
 
     status = SendPcmParams(ctx, Pcm);
@@ -423,9 +450,9 @@ NTSTATUS SofPcmRun(PSOF_PCM Pcm)
             return st;
         }
     }
-    // The MAX98357A speaker amp is switched by the CsAudio API; the DA7219
-    // headphone path is configured by its own driver and needs no call.
-    if (!Pcm->AmpOn && Pcm->PcmId == SOF_PCM_SPEAKERS) {
+    // The MAX98357A speaker amp is switched by the CsAudio API; the headset
+    // codec (DA7219 or RT5682) configures itself and needs no call.
+    if (!Pcm->AmpOn && Pcm->PcmId == ctx->Hw->PcmSpeakers) {
         CsAudioNotify(ctx, CSAudioEndpointTypeSpeaker, CSAudioEndpointStart);
         Pcm->AmpOn = TRUE;
     }
@@ -520,14 +547,16 @@ ULONG SofPcmPosition(PSOF_PCM Pcm)
     ULONG pos = ctx->Bus.StreamPosition(ctx->Bus.Context, Pcm->Stream) % Pcm->BufferBytes;
     if (Pcm->Capture && Pcm->BufVa && Pcm->DmaRunning && Pcm->Channels <= 4) {
         // Track the peak of everything captured since the last call
-        ULONG frame = Pcm->Channels * sizeof(SHORT);
+        const BOOLEAN wide = Pcm->BitsPerSample == 32;
+        ULONG frame = Pcm->Channels * (Pcm->BitsPerSample / 8);
         ULONG end = pos - pos % frame;
         ULONG i = Pcm->ScanPos;
         ULONG budget = Pcm->BufferBytes / frame;
         while (i != end && budget--) {
-            PSHORT f = (PSHORT)((PUCHAR)Pcm->BufVa + i);
+            const UCHAR* f = (const UCHAR*)Pcm->BufVa + i;
             for (ULONG c = 0; c < Pcm->Channels; c++) {
-                LONG v = f[c];
+                // Express both formats in 16-bit units for the peak log.
+                LONG v = wide ? ((const LONG*)f)[c] >> 16 : ((const SHORT*)f)[c];
                 ULONG a = (ULONG)(v < 0 ? -v : v);
                 if (a > Pcm->Peak[c]) Pcm->Peak[c] = a;
             }

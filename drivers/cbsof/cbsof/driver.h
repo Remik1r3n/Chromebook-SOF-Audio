@@ -1,4 +1,4 @@
-// cbsof: open SOF audio DSP driver for Gemini Lake Chromebooks.
+// cbsof: open SOF audio DSP driver for Gemini Lake and Comet Lake Chromebooks.
 // Internal header for the DSP side (boot, IPC, pipelines). The PortCls side
 // only sees sofapi.h.
 #pragma once
@@ -14,7 +14,57 @@
 typedef int BOOL; // the bus interface uses a Win32 BOOL (int)
 
 #define CBSOF_POOL_TAG 'fSbC'
-#define CBSOF_FW_PATH  L"\\SystemRoot\\System32\\drivers\\cbsof\\sof-glk.ri"
+
+// ---------------------------------------------------------------------------
+// Per-controller hardware description. cAVS 1.5 (Gemini Lake) and cAVS 1.8
+// (Comet Lake) use the same IPC3 firmware ABI and the same boot sequence, but
+// different doorbell registers, core masks and SSP windows. Everything the
+// DSP code needs to know about the generation lives here; see dsp.cpp for the
+// two instances and the Linux references they mirror.
+// ---------------------------------------------------------------------------
+typedef struct _CBSOF_PLATFORM_INFO {
+    const char* Name;
+    UINT16 DevId;
+
+    PCWSTR FirmwarePath;
+    PCWSTR TplgSpk;
+    PCWSTR TplgMic;
+    PCWSTR TplgDmic;
+
+    ULONG CoreMaskAll;
+    ULONG CoreMaskInit;
+    ULONG SspBaseOffset;
+    ULONG SspCount;
+    ULONG RomInitTimeoutUs;
+    BOOLEAN ProcenFormatQuirk;   // APL/GLK only: couple link DMA while writing SDxFMT
+
+    // Host -> DSP doorbell and its reply (HIPCI/HIPCIE or HIPCIDR/HIPCIDA)
+    ULONG IpcReq;
+    ULONG IpcReqBusy;
+    ULONG IpcReqMsgMask;
+    ULONG IpcAck;
+    ULONG IpcAckDone;
+    // Interrupt control
+    ULONG IpcCtl;
+    ULONG IpcCtlDone;
+    ULONG IpcCtlBusy;
+    // DSP -> host doorbell, extension and (cAVS 1.8 only) host ack
+    ULONG DspReq;
+    ULONG DspReqBusy;
+    ULONG DspReqMsgMask;
+    ULONG DspExt;
+    ULONG DspExtMsgMask;
+    ULONG DspAck;                // 0 on cAVS 1.5 (no HIPCTDA register)
+    ULONG DspAckDone;
+
+    // PCM ids in the topology blob
+    ULONG PcmSpeakers;
+    ULONG PcmHeadset;
+    ULONG PcmDmic;
+    BOOLEAN DmicFourChannels;
+} CBSOF_PLATFORM_INFO;
+
+const CBSOF_PLATFORM_INFO* CbsofPlatformFromDevId(UINT16 devId);
 
 // ---------------------------------------------------------------------------
 // ADSP bus interface exported by sklhdaudbus (adsp.h in coolstar/sklhdaudbus,
@@ -81,6 +131,7 @@ typedef struct _CBSOF_CONTEXT {
     PDEVICE_OBJECT Fdo;
     PDEVICE_OBJECT Pdo;
     ADSP_BUS_INTERFACE Bus;
+    const CBSOF_PLATFORM_INFO* Hw;  // selected in SofDeviceStart from Bus.CtlrDevId
     BOOLEAN BusValid;
     BOOLEAN InterruptRegistered;
 

@@ -23,6 +23,7 @@ Abstract:
 
 #include "captopo.h"
 #include "captoptable.h"
+#include "sofapi.h"
 #include "capwavtable.h"
 
 
@@ -104,8 +105,8 @@ ENDPOINT_MINIPAIR SpeakerMiniports =
 /*********************************************************************
 * cbsof: capture endpoints. Topo (mic elements -> bridge) feeds Wave  *
 * (bridge -> host pin):                                               *
-*   Microphone          built-in DMIC, SOF PCM 99, 2 ch (PDM0)       *
-*   Headset Microphone  DA7219 on SSP2, SOF PCM 1 capture, 2 ch      *
+*   Microphone          built-in DMIC                               *
+*   Headset Microphone  headset codec capture                       *
 *********************************************************************/
 static
 PHYSICALCONNECTIONTABLE CaptureTopologyPhysicalConnections[] =
@@ -135,6 +136,29 @@ ENDPOINT_MINIPAIR DmicMiniports =
     DMIC_CHANNELS,
     DmicPinDeviceFormatsAndModes,
     SIZEOF_ARRAY(DmicPinDeviceFormatsAndModes),
+    CaptureTopologyPhysicalConnections,
+    SIZEOF_ARRAY(CaptureTopologyPhysicalConnections),
+    ENDPOINT_NO_FLAGS,
+};
+
+static
+ENDPOINT_MINIPAIR DmicCmlMiniports =
+{
+    eMicArrayDevice1,
+    L"TopologyDmic",
+    NULL,
+    CreateMiniportTopologySimpleAudioSample,
+    &DmicTopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveDmic",
+    NULL,
+    CreateMiniportWaveRTSimpleAudioSample,
+    &DmicCmlWaveMiniportFilterDescriptor,
+    0,
+    NULL,
+    SOF_DMIC_CML_CHANNELS,
+    DmicCmlPinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(DmicCmlPinDeviceFormatsAndModes),
     CaptureTopologyPhysicalConnections,
     SIZEOF_ARRAY(CaptureTopologyPhysicalConnections),
     ENDPOINT_NO_FLAGS,
@@ -215,14 +239,7 @@ PENDPOINT_MINIPAIR  g_RenderEndpoints[] =
 // Capture miniport pairs. NOTE: the split of render and capture is arbitrary and
 // unnessary, this array could contain render endpoints.
 //
-static
-PENDPOINT_MINIPAIR  g_CaptureEndpoints[] =
-{
-    &DmicMiniports,
-    &MicInMiniports,
-};
-
-#define g_cCaptureEndpoints (SIZEOF_ARRAY(g_CaptureEndpoints))
+#define g_cCaptureEndpoints 2
 
 //=============================================================================
 //

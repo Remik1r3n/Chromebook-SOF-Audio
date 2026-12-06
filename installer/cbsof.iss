@@ -50,7 +50,7 @@ Type: files; Name: "{app}\install-progress.txt"
 var
   SetupResult: Integer;
 
-// Before anything is copied: Gemini Lake audio DSP present, Secure Boot off.
+// Check for a supported audio DSP and Secure Boot before copying files.
 function InitializeSetup(): Boolean;
 var
   Ps, Check: String;
@@ -58,14 +58,14 @@ var
 begin
   Result := True;
   Ps := ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe');
-  Check := '-NoProfile -Command "if (-not (Get-PnpDevice -ErrorAction SilentlyContinue | ' +
-           'Where-Object { $_.InstanceId -like ''PCI\VEN_8086&DEV_3198*'' })) { exit 2 }; ' +
+  Check := '-NoProfile -Command "if (-not (Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | ' +
+           'Where-Object { $_.InstanceId -match ''^PCI\\VEN_8086&DEV_(3198|02C8)[&\\]'' })) { exit 2 }; ' +
            '$sb = $false; try { $sb = Confirm-SecureBootUEFI } catch {}; if ($sb) { exit 3 }; exit 0"';
   if Exec(Ps, Check, '', SW_HIDE, ewWaitUntilTerminated, Code) then
   begin
     if Code = 2 then
     begin
-      MsgBox('This computer is not a supported Gemini Lake Chromebook: its audio DSP (Intel 8086:3198) was not found.' + #13#10#13#10 + 'Nothing was installed.', mbError, MB_OK);
+      MsgBox('This computer needs an Intel Gemini Lake (8086:3198) or Comet Lake (8086:02C8) audio DSP.' + #13#10#13#10 + 'Nothing was installed.', mbError, MB_OK);
       Result := False;
     end
     else if Code = 3 then
@@ -89,7 +89,7 @@ begin
       SetupResult := -1;
     case SetupResult of
       0: Msg := '';
-      2: Msg := 'This computer is not a supported Gemini Lake Chromebook (no Intel audio DSP 8086:3198 was found). Nothing was changed. You can uninstall this program.';
+      2: Msg := 'This computer needs an Intel Gemini Lake (8086:3198) or Comet Lake (8086:02C8) audio DSP. You can uninstall this program.';
       3: Msg := 'Secure Boot is on. Test-signed drivers cannot load while it is on. Turn Secure Boot off in the firmware setup, then run this installer again.';
     else
       Msg := 'The driver installation did not finish (code ' + IntToStr(SetupResult) + '). See install-progress.txt in ' + ExpandConstant('{app}') + '.';

@@ -2,23 +2,21 @@
 
 cbsof: capture wave filters (built-in DMIC, headset mic).
 
-Derived from Microsoft SimpleAudioSample micarraywavtable.h (MS-PL). Each
-endpoint has exactly the format its SOF capture PCM delivers:
-  built-in mics  SOF PCM 99 (DMIC0, PDM0 = two mics)     2 ch, 48 kHz, 16-bit
-  headset mic    SOF PCM 1 capture (DA7219 on SSP2)      2 ch, 48 kHz, 16-bit
+Derived from Microsoft SimpleAudioSample micarraywavtable.h (MS-PL).
+At 48 kHz, the Jinlon mic array uses four channels at 32 bits. The
+Gemini Lake mic array and the headset mics use stereo at 16 bits.
 --*/
 
 #ifndef _CBSOF_CAPWAVTABLE_H_
 #define _CBSOF_CAPWAVTABLE_H_
 
 #define CBSOF_CAPTURE_RATE          48000
-#define CBSOF_CAPTURE_BITS          16
 #define DMIC_CHANNELS               2
 #define MICIN_CHANNELS              2
 #define CBSOF_CAPTURE_MAX_STREAMS   1
 
 // One capture wave filter: bridge pin from the topology filter + host pin.
-#define CBSOF_CAPTURE_WAVE(N, CH, MASK)                                                         \
+#define CBSOF_CAPTURE_WAVE(N, CH, BITS, MASK)                                                   \
 static KSDATAFORMAT_WAVEFORMATEXTENSIBLE N##PinSupportedDeviceFormats[] =                     \
 {                                                                                               \
     {                                                                                           \
@@ -33,12 +31,12 @@ static KSDATAFORMAT_WAVEFORMATEXTENSIBLE N##PinSupportedDeviceFormats[] =       
                 WAVE_FORMAT_EXTENSIBLE,                                                         \
                 CH,                                                                             \
                 CBSOF_CAPTURE_RATE,                                                             \
-                CBSOF_CAPTURE_RATE * CH * (CBSOF_CAPTURE_BITS / 8),                             \
-                CH * (CBSOF_CAPTURE_BITS / 8),                                                  \
-                CBSOF_CAPTURE_BITS,                                                             \
+                CBSOF_CAPTURE_RATE * CH * (BITS / 8),                                           \
+                CH * (BITS / 8),                                                                \
+                BITS,                                                                           \
                 sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX)                             \
             },                                                                                  \
-            CBSOF_CAPTURE_BITS,                                                                 \
+            BITS,                                                                               \
             MASK,                                                                               \
             STATICGUIDOF(KSDATAFORMAT_SUBTYPE_PCM)                                              \
         }                                                                                       \
@@ -63,7 +61,7 @@ static KSDATARANGE_AUDIO N##PinDataRangesStream[] =                             
             STATICGUIDOF(KSDATAFORMAT_SUBTYPE_PCM),                                             \
             STATICGUIDOF(KSDATAFORMAT_SPECIFIER_WAVEFORMATEX)                                   \
         },                                                                                      \
-        CH, CBSOF_CAPTURE_BITS, CBSOF_CAPTURE_BITS, CBSOF_CAPTURE_RATE, CBSOF_CAPTURE_RATE      \
+        CH, BITS, BITS, CBSOF_CAPTURE_RATE, CBSOF_CAPTURE_RATE                                   \
     },                                                                                          \
 };                                                                                              \
 static PKSDATARANGE N##PinDataRangePointersStream[] =                                          \
@@ -129,8 +127,8 @@ static PCFILTER_DESCRIPTOR N##WaveMiniportFilterDescriptor =                    
 };
 
 // Built-in mics: the two mics on PDM0 as left/right.
-CBSOF_CAPTURE_WAVE(Dmic, DMIC_CHANNELS, KSAUDIO_SPEAKER_STEREO)
-// Headset mic: the DA7219 sends the mic on the left I2S slot.
-CBSOF_CAPTURE_WAVE(MicIn, MICIN_CHANNELS, KSAUDIO_SPEAKER_STEREO)
+CBSOF_CAPTURE_WAVE(Dmic, DMIC_CHANNELS, 16, KSAUDIO_SPEAKER_STEREO)
+CBSOF_CAPTURE_WAVE(DmicCml, SOF_DMIC_CML_CHANNELS, SOF_DMIC_CML_BITS, KSAUDIO_SPEAKER_DIRECTOUT)
+CBSOF_CAPTURE_WAVE(MicIn, MICIN_CHANNELS, 16, KSAUDIO_SPEAKER_STEREO)
 
 #endif // _CBSOF_CAPWAVTABLE_H_

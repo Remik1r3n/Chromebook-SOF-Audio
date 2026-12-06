@@ -20,7 +20,13 @@ param([switch]$Restore, [switch]$ShowLog, [switch]$ClearGuard, [switch]$Setup, [
 
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
-$hwid = "CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_3198"
+
+# The DSP device's hardware ID encodes the controller (CTLR_DEV_3198 on
+# Gemini Lake, CTLR_DEV_02C8 on Comet Lake). Derive it from the enumerated
+# device instead of assuming a generation, so -Setup/-Restore work on both.
+function Get-DspHardwareId($dsp) {
+    return ($dsp.InstanceId -split '\\', 3)[0..1] -join '\'
+}
 
 function Show-Log {
     $keys = Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\CSAUDIO" -ErrorAction SilentlyContinue |
@@ -79,7 +85,9 @@ function Step($msg) {
 }
 
 function Get-DspDevice {
-    Get-PnpDevice | Where-Object { $_.InstanceId -like "CSAUDIO\ADSP*" } | Select-Object -First 1
+    Get-PnpDevice -PresentOnly | Where-Object {
+        $_.InstanceId -match '^CSAUDIO\\ADSP&CTLR_VEN_8086&CTLR_DEV_(3198|02C8)\\'
+    } | Select-Object -First 1
 }
 
 # Remove all cbsof packages. Only call this while the DSP device is DISABLED:
@@ -125,10 +133,14 @@ function Update-DriverForced($inf, $id) {
     [pscustomobject]@{ Ok = ($err -eq 0); Error = ('0x{0:X8}' -f $err); Reboot = $reboot }
 }
 
-# Only for Gemini Lake Chromebooks: the audio DSP PCI device must be present.
-if (-not (Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like "PCI\VEN_8086&DEV_3198*" })) {
-    "This is not a Gemini Lake (Celeron N4000/N4020/N4100/N4120, Pentium N5000/N5030) Chromebook:"
-    "its audio DSP (PCI 8086:3198) was not found. Nothing was changed."
+# Supported: Gemini Lake (8086:3198) and Comet Lake / Hatch (8086:02C8).
+# The audio DSP PCI device must be present.
+if (-not (Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object {
+        $_.InstanceId -match '^PCI\\VEN_8086&DEV_(3198|02C8)[&\\]'
+    })) {
+    "This is not a supported Chromebook:"
+    "no Gemini Lake audio DSP (PCI 8086:3198) or Comet Lake audio DSP (PCI 8086:02C8) was found."
+    "Nothing was changed."
     exit 2
 }
 
@@ -173,7 +185,9 @@ if ($Setup) {
     Step "test certificate trusted"
     # The bus and codec drivers (Coolstar's open-source drivers, built from
     # source). Where Coolstar's own signed copies are installed, Windows keeps those.
-    foreach ($n in "sklhdaudbus", "da7219", "max98357a") {
+    # Both codec drivers are added: Windows binds the one whose ACPI device
+    # exists (DLGS7219 on Gemini Lake, 10EC5682 on Comet Lake).
+    foreach ($n in "sklhdaudbus", "da7219", "rt5682", "max98357a") {
         $inf = Join-Path $here "$n\$n.inf"
         pnputil /add-driver $inf /install 2>&1 | Out-Null
         Step "$n driver added (pnputil exit $LASTEXITCODE)"
@@ -227,6 +241,8 @@ if (-not $dsp) {
     Step "cbsof added; the DSP device appears after the restart and will use it"
     exit 0
 }
+
+$hwid = Get-DspHardwareId $dsp
 
 if ($Uninstall) {
     Remove-FinishTask

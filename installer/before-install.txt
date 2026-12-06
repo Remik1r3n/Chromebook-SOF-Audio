@@ -1,14 +1,14 @@
 Chromebook SOF Audio (open)
 ===========================
 
-Open Windows 10/11 audio drivers for Intel Gemini Lake Chromebooks
-(Celeron N4000/N4020/N4100/N4120, Pentium Silver N5000/N5030) running
-MrChromebox UEFI firmware, with the DA7219 headset codec and MAX98357A
-speaker amp (Google "Octopus" boards, e.g. Acer Chromebook 311 "Bobba",
-HP Chromebook 14 G6 "Dorp").
+Open Windows 10/11 audio drivers for Chromebooks running MrChromebox
+UEFI firmware. The package supports Gemini Lake Octopus boards with
+DA7219 and includes a Comet Lake port for the HP Chromebook x360 13c
+(Jinlon) with RT5682. Both configurations use a MAX98357A speaker amp.
 
-Speakers, headphones, the headset mic and the built-in mics work, with
-automatic switching when a headset is plugged in or out.
+The package provides speaker, headphone, headset mic and built-in mic
+endpoints with automatic headset switching. Windows hardware testing
+on Jinlon is pending.
 
 Before you continue:
 

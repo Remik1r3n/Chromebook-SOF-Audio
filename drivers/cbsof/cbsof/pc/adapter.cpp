@@ -652,13 +652,16 @@ InstallAllCaptureFilters(
 )
 {
     NTSTATUS            ntStatus;
-    PENDPOINT_MINIPAIR* ppAeMiniports = g_CaptureEndpoints;
+    PENDPOINT_MINIPAIR captureEndpoints[g_cCaptureEndpoints] = {
+        SofDmicFourChannels() ? &DmicCmlMiniports : &DmicMiniports,
+        &MicInMiniports,
+    };
 
     PAGED_CODE();
 
-    for (ULONG i = 0; i < g_cCaptureEndpoints; ++i, ++ppAeMiniports)
+    for (ULONG i = 0; i < ARRAYSIZE(captureEndpoints); ++i)
     {
-        ntStatus = InstallEndpointCaptureFilters(_pDeviceObject, _pIrp, _pAdapterCommon, *ppAeMiniports);
+        ntStatus = InstallEndpointCaptureFilters(_pDeviceObject, _pIrp, _pAdapterCommon, captureEndpoints[i]);
         IF_FAILED_JUMP(ntStatus, Exit);
     }
 
@@ -748,7 +751,6 @@ Return Value:
     //
     // Install wave+topology filters for capture devices
     //
-    // cbsof milestone 4a: no capture pipelines yet (headset mic + DMIC come next)
     ntStatus = InstallAllCaptureFilters(DeviceObject, Irp, pAdapterCommon);
     IF_FAILED_JUMP(ntStatus, Exit);
 

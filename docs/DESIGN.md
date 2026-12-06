@@ -1,13 +1,14 @@
 # Chromebook SOF Audio for Windows: design notes
 
-Target: Gemini Lake Chromebooks on MrChromebox UEFI firmware. The first three
-devices are Octopus boards: Bobba (x2) and Dorp.
+The driver targets Gemini Lake Octopus boards and the Comet Lake Jinlon
+board on MrChromebox UEFI firmware.
 
 | Part | Hardware ID | Driver |
 |---|---|---|
-| HDA controller + ADSP | `PCI\VEN_8086&DEV_3198` | `sklhdaudbus`, Coolstar, BSD-3, built from source |
-| DSP child device | `CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_3198` | **new: `cbsof.sys`** (this project) |
+| HDA controller + ADSP | `PCI\VEN_8086&DEV_3198` or `PCI\VEN_8086&DEV_02C8` | `sklhdaudbus`, CoolStar, BSD-3, built from source |
+| DSP child device | `CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_3198` or `CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_02C8` | `cbsof.sys` |
 | Headset codec DA7219 | `ACPI\DLGS7219` | `da7219`, Coolstar, Apache-2.0, built from source |
+| Headset codec RT5682 | `ACPI\10EC5682` | `rt5682`, CoolStar, Apache-2.0, built from source |
 | Speaker amp MAX98357A | `ACPI\MX98357A` | `max98357a`, Coolstar, Apache-2.0, built from source |
 | DMIC array | (through the DSP) | handled by the SOF firmware |
 | HDMI audio | `HDAUDIO\FUNC_01&VEN_8086&DEV_280D` | Microsoft inbox driver on top of `sklhdaudbus` |
@@ -19,7 +20,7 @@ The closed binary is never disassembled, patched or copied. Allowed sources:
 
 - the Linux SOF host driver (`sound/soc/sof`, dual BSD-3/GPL-2), used under BSD-3
 - the SOF firmware IPC3 headers (`thesofproject/sof` stable-v2.2, `src/include/ipc`, BSD-3)
-- Coolstar's open-source repos, which have licenses (sklhdaudbus, da7219, max98357a)
+- CoolStar's open-source repos (sklhdaudbus, da7219, rt5682, max98357a)
 - `coolstar/csaudiosstcatpt` has **no license**: read it to learn the shape of the
   interfaces, but don't copy any code from it
 - Microsoft's sysvad / PortCls WaveRT samples (MIT)
@@ -42,6 +43,16 @@ The closed binary is never disassembled, patched or copied. Allowed sources:
 | DMIC0 (`dmic01`) | PCM 99 capture | built-in mic array |
 | HDA3/4/5 (`iDisp1..3`) | PCM 5/6/7 | HDMI/DP, which we can leave to the HDA path |
 
+Jinlon uses the community-signed IPC3 `sof-cml.ri` firmware and the
+`sof-cml-rt5682-max98357a.tplg` topology. See the asset checksums and blob
+generation commands in [SOURCE.txt](../drivers/cbsof/firmware/SOURCE.txt).
+
+| DSP port | Pipeline / PCM | Endpoint |
+|---|---|---|
+| SSP1 (`SSP1.OUT`) | Pipeline 7, PCM 5 playback | MAX98357A speakers |
+| SSP0 (`SSP0.OUT`, `SSP0.IN`) | Pipelines 1 and 2, PCM 0 playback and capture | RT5682 headphones and headset mic |
+| DMIC0 (`DMIC0.IN`) | Pipeline 3, PCM 1 capture | Built-in mic array, four channels at 48 kHz, S32_LE |
+
 ## Interfaces `cbsof.sys` consumes
 
 1. **ADSP bus interface** from `sklhdaudbus` (`GUID_ADSP_BUS_INTERFACE`, `adsp.h`).
@@ -53,18 +64,21 @@ The closed binary is never disassembled, patched or copied. Allowed sources:
    puts there on Octopus.
 3. **CsAudio callback API** (`\Callback\CsAudioCallbackAPI`, `CsAudioArg`): codec
    drivers register endpoints. The DSP driver tells them when to start and stop,
-   and they report jack events through it.
+   and the headset codecs report jack state via their HID vendor collection.
 
-## Boot sequence (from Linux `hda-dsp.c`, `hda-loader.c`, `apl.c`)
+## Boot sequence (from Linux `hda-dsp.c`, `hda-loader.c`, `apl.c`, `cnl.c`)
 
-1. Power up core 0 (ADSPCS), wait for ROM init (HIPCIE / ROM status in the FW regs).
-2. Code loader: allocate a host *playback* stream, copy `sof-glk.ri` minus the
-   manifest into its BDL buffer, send the ROM the purge-FW IPC with the stream
-   tag, run the stream, then poll ROM status until FW_ENTERED.
+1. Select the DSP configuration by controller ID, then prepare a host playback
+   DMA stream with the firmware payload. Power the host-managed cores, set the
+   SSPs to clock consumer mode, send the purge IPC with the stream tag and
+   start core 0. After ROM acknowledgment, power down the other cores.
+2. Run the code loader DMA and poll ROM status until FW_ENTERED. Gemini Lake
+   uses cAVS 1.5 doorbells and two cores. Comet Lake uses cAVS 1.8 doorbells
+   and four cores.
 3. Wait for the `SOF_IPC_FW_READY` message, then read the mailbox layout
    (window regions from the ext data).
 4. Parse the topology, then send IPC3 `TPLG_*_NEW` for each widget/route,
-   pipeline complete, DAI config (SSP for DA7219/MAX98357A, DMIC).
+   pipeline complete and DAI config for the SSP and DMIC paths.
 5. PCM: `STREAM_PCM_PARAMS` with a host stream tag + page table, then
    `STREAM_TRIG_START`, and position from host DMA (or a stream position mailbox).
 

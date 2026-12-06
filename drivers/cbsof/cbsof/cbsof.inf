@@ -1,7 +1,8 @@
 ;
-; cbsof.inf - open SOF audio driver for Gemini Lake Chromebooks
-; Milestone 4a: Windows "Speakers" endpoint on the SOF speaker pipeline.
+; cbsof.inf - open SOF audio driver for Gemini Lake and Comet Lake Chromebooks
 ; Based on Microsoft SimpleAudioSample.inx (MS-PL).
+; One binary, two hardware IDs: the cAVS generation, firmware and topology are
+; selected at runtime from the controller's PCI device ID.
 ;
 
 [Version]
@@ -9,7 +10,7 @@ Signature   = "$Windows NT$"
 Class       = MEDIA
 ClassGuid   = {4d36e96c-e325-11ce-bfc1-08002be10318}
 Provider    = %ProviderName%
-DriverVer   = 11/14/2026,0.6.4.0
+DriverVer   = 12/05/2026,0.7.0.0
 CatalogFile = cbsof.cat
 PnpLockdown = 1
 
@@ -17,11 +18,15 @@ PnpLockdown = 1
 222 = %DiskName%,"",222
 
 [SourceDisksFiles]
-cbsof.sys  = 222
-sof-glk.ri = 222
-spk.cbtp   = 222
-mic.cbtp   = 222
-dmic.cbtp  = 222
+cbsof.sys     = 222
+sof-glk.ri    = 222
+spk.cbtp      = 222
+mic.cbtp      = 222
+dmic.cbtp     = 222
+sof-cml.ri    = 222
+cml-spk.cbtp  = 222
+cml-mic.cbtp  = 222
+cml-dmic.cbtp = 222
 
 [SignatureAttributes]
 cbsof.sys = SignatureAttributes.DRM
@@ -37,6 +42,7 @@ PETrust = true
 
 [CBSOF.NT$ARCH$.10.0...16299]
 %CBSOF.DeviceDesc% = CBSOF_SA, CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_3198
+%CBSOF.DeviceDesc% = CBSOF_SA, CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_02C8
 
 ; cbsof.sys runs from this package's own driver-store folder (DIRID 13), so an
 ; older cbsof package can never overwrite the binary of a newer one (that is
@@ -54,6 +60,10 @@ sof-glk.ri
 spk.cbtp
 mic.cbtp
 dmic.cbtp
+sof-cml.ri
+cml-spk.cbtp
+cml-mic.cbtp
+cml-dmic.cbtp
 
 [CBSOF_SA.AddReg]
 HKR,,AssociatedFilters,,"wdmaud,swmidi,redbook"

@@ -447,7 +447,7 @@ NTSTATUS SofDeviceStart(PDEVICE_OBJECT Fdo)
     ctx->Fdo = Fdo;
     g_Cbsof = ctx;
 
-    CbLog(ctx, "cbsof 0.6.4 (PortCls): starting");
+    CbLog(ctx, "cbsof 0.7.0 (PortCls, Gemini Lake + Comet Lake): starting");
 
     NTSTATUS status = PcGetPhysicalDeviceObject(Fdo, &ctx->Pdo);
     if (!NT_SUCCESS(status)) {
@@ -464,9 +464,15 @@ NTSTATUS SofDeviceStart(PDEVICE_OBJECT Fdo)
         return status;
     }
     ctx->BusValid = TRUE;
-    CbLog(ctx, "ADSP bus interface v%u size %u, controller DEV_%04X",
-          ctx->Bus.Version, ctx->Bus.Size, ctx->Bus.CtlrDevId);
-    if (ctx->Bus.Size < sizeof(ADSP_BUS_INTERFACE) || ctx->Bus.CtlrDevId != 0x3198) {
+    ctx->Hw = CbsofPlatformFromDevId(ctx->Bus.CtlrDevId);
+    if (ctx->Hw) {
+        CbLog(ctx, "ADSP bus interface v%u size %u, controller DEV_%04X (%s)",
+              ctx->Bus.Version, ctx->Bus.Size, ctx->Bus.CtlrDevId, ctx->Hw->Name);
+    } else {
+        CbLog(ctx, "ADSP bus interface v%u size %u, controller DEV_%04X (unsupported)",
+              ctx->Bus.Version, ctx->Bus.Size, ctx->Bus.CtlrDevId);
+    }
+    if (ctx->Bus.Size < sizeof(ADSP_BUS_INTERFACE) || !ctx->Hw) {
         CbLog(ctx, "unsupported bus interface or controller");
         CbFlushLog(ctx);
         return STATUS_NOT_SUPPORTED;
@@ -476,7 +482,8 @@ NTSTATUS SofDeviceStart(PDEVICE_OBJECT Fdo)
 
     CsAudioOpen(ctx);
 
-    // Headphone jack detection from the DA7219 driver (independent of the DSP)
+    // Jack detection from the codec driver's HID reports (DA7219 on Gemini
+    // Lake, RT5682 on Comet Lake); independent of the DSP.
     SofJackStart(Fdo->DriverObject);
 
     // A DSP failure is logged but does not fail the device, so the endpoints

@@ -1,3 +1,10 @@
 sof-glk.ri: SOF v2.2 community-signed image, sof-bin release v2026.09.2 (sof/community/sof-glk.ri), md5 1c991a6c34aa28f9af5cb9a7160e3992
 sof-glk-da7219.tplg: sof-bin v2026.09.2 sof-tplg (topology v2.2.1)
+sof-cml.ri: SOF v2.2 community-signed image, sof-bin v2026.09.2 (sof/community/sof-cml.ri, alias of sof-cnl.ri), md5 e66cd88bdce8aee6d55d493333a2db22
+sof-cml-rt5682-max98357a.tplg: sof-bin v2026.09.2 sof-tplg (IPC3 ABI 3.22.1), md5 970df7a1531290973a36ec9fc5674557
 Redistributed under LICENCE.Intel.
+
+To regenerate the Jinlon blobs, run from the repository root:
+python tools/tplg2ipc.py drivers/cbsof/firmware/sof-cml-rt5682-max98357a.tplg drivers/cbsof/firmware/cml-spk.cbtp --pipes 1,7
+python tools/tplg2ipc.py drivers/cbsof/firmware/sof-cml-rt5682-max98357a.tplg drivers/cbsof/firmware/cml-mic.cbtp --pipes 2
+python tools/tplg2ipc.py drivers/cbsof/firmware/sof-cml-rt5682-max98357a.tplg drivers/cbsof/firmware/cml-dmic.cbtp --pipes 3
