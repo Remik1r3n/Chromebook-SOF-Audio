@@ -309,16 +309,22 @@ function Initialize-FakeSign {
     $signUtc = [datetime]::SpecifyKind($signDate, [System.DateTimeKind]::Utc)
 
     # ---- 2b. Microsoft cross-certificate must be valid at the forged time --
-    $crossCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path $CrossCert).Path)
-    if ($crossCert.Issuer -notmatch 'Microsoft Code Verification Root') {
-        throw "Cross-certificate $CrossCert is not issued by Microsoft Code Verification Root (issuer: $($crossCert.Issuer))."
+    # PowerShell variable names are CASE-INSENSITIVE. Do NOT name this local
+    # "$crossCert": it would overwrite the [string] $CrossCert parameter and
+    # coerce the certificate to its multi-line ToString() dump, making .Issuer
+    # null and the check below fail (CI run #8).
+    $mcvrCross = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path $CrossCert).Path)
+    $mcvrIssuer = $mcvrCross.Issuer
+    if (-not $mcvrIssuer) { $mcvrIssuer = $mcvrCross.IssuerName.Name }
+    if ($mcvrIssuer -notmatch 'Microsoft Code Verification Root') {
+        throw "Cross-certificate $CrossCert is not issued by Microsoft Code Verification Root (issuer: $mcvrIssuer)."
     }
-    if ($signUtc -lt $crossCert.NotBefore.ToUniversalTime() -or
-        $signUtc -gt $crossCert.NotAfter.ToUniversalTime()) {
-        throw "The cross-certificate is not valid at the forged time $SignTime (valid $($crossCert.NotBefore) .. $($crossCert.NotAfter))."
+    if ($signUtc -lt $mcvrCross.NotBefore.ToUniversalTime() -or
+        $signUtc -gt $mcvrCross.NotAfter.ToUniversalTime()) {
+        throw "The cross-certificate is not valid at the forged time $SignTime (valid $($mcvrCross.NotBefore) .. $($mcvrCross.NotAfter))."
     }
-    Write-Host "== Microsoft cross-certificate: $($crossCert.Subject)"
-    Write-Host ("   thumbprint {0}; valid {1:yyyy-MM-dd} .. {2:yyyy-MM-dd}" -f $crossCert.Thumbprint, $crossCert.NotBefore, $crossCert.NotAfter)
+    Write-Host "== Microsoft cross-certificate: $($mcvrCross.Subject)"
+    Write-Host ("   thumbprint {0}; valid {1:yyyy-MM-dd} .. {2:yyyy-MM-dd}" -f $mcvrCross.Thumbprint, $mcvrCross.NotBefore, $mcvrCross.NotAfter)
     $nb = $cert.NotBefore.ToUniversalTime()
     $na = $cert.NotAfter.ToUniversalTime()
     if ($signUtc -lt $nb -or $signUtc -gt $na) {
@@ -392,9 +398,9 @@ function Initialize-FakeSign {
         TsaKey               = (Resolve-Path $TsaKeyPath).Path
         SignTool             = $SignToolPath
         CrossCert            = (Resolve-Path $CrossCert).Path
-        CrossCertThumbprint  = $crossCert.Thumbprint
-        CrossCertSubject     = $crossCert.Subject
-        CrossCertIssuer      = $crossCert.Issuer
+        CrossCertThumbprint  = $mcvrCross.Thumbprint
+        CrossCertSubject     = $mcvrCross.Subject
+        CrossCertIssuer      = $mcvrIssuer
         SignTime             = $SignTime
         SignDate             = $signUtc
         TsaUrls              = $tsaList
