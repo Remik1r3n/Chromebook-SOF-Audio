@@ -63,7 +63,9 @@ CRL/OCSP 吊销记录。
 1. `signtool verify /v /kp out\package\cbsof\cbsof.sys` 出现独立
    `Cross Certificate Chain` 且 `Number of errors: 0`。
 2. 在目标机器跑 `powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1`
-   ，输出 `RESULT: PASS`。**Windows 更新会增长 KMRL，每次装机前都要重跑。**
+   ，输出 `RESULT: PASS`。没有仓库时可直接传 `signing.json` 里的值：
+   `check-kmrl.ps1 -TbsSha1 793928D727D8FA74ACA6405372EE68D378107F91`。
+   **Windows 更新会增长 KMRL，每次装机前都要重跑。**
 3. 实机安装后没有 CodeIntegrity 3004 / 3089、没有 Kernel-PnP 219，
    `Win32_SystemDriver` 显示 `Running`。
 

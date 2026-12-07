@@ -129,6 +129,8 @@ powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.p
 
 # 1) 装机前必做：在目标机器上确认叶证书没被内核 KMRL 拉黑
 powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1
+# 若目标机器没有仓库，直接传 signing.json 里的 tbsSha1：
+# powershell -ExecutionPolicy Bypass -File <path>\check-kmrl.ps1 -TbsSha1 793928D727D8FA74ACA6405372EE68D378107F91
 
 # 2) 构建：默认 FakeSign + 自有 CA + 本地 TSA + MCVR 交叉证书
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -SystemTimeWorkaround

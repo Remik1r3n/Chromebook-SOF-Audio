@@ -17,12 +17,17 @@
 #
 #   powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1
 #   powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1 -LeafCert <path>
+#   powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1 -TbsSha1 <hex>
+#
+# -TbsSha1 lets you check a downloaded artifact without a source checkout: copy
+# codeSigningCertificate.tbsSha1 out of its signing.json.
 #
 # ASCII only: Windows PowerShell 5.1 reads BOM-less .ps1 as ANSI.
 
 param(
     [string]$LeafCert = '',
-    [string]$StlPath = ''
+    [string]$StlPath = '',
+    [string]$TbsSha1 = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -88,11 +93,17 @@ function Find-Bytes {
     return -1
 }
 
-$leaf = Import-CertFile -Path (Resolve-Path $LeafCert).Path
-$tbs = Get-TbsSha1 -RawData $leaf.RawData
+if ($TbsSha1) {
+    $tbs = ($TbsSha1 -replace '[^0-9A-Fa-f]', '').ToUpperInvariant()
+    if ($tbs.Length -ne 40) { throw "-TbsSha1 must be 40 hex characters (got $($tbs.Length))." }
+    Write-Host 'Leaf certificate : (TBS SHA-1 supplied on the command line)'
+} else {
+    $leaf = Import-CertFile -Path (Resolve-Path $LeafCert).Path
+    $tbs = Get-TbsSha1 -RawData $leaf.RawData
+    Write-Host "Leaf certificate : $($leaf.Subject)"
+    Write-Host "Thumbprint       : $($leaf.Thumbprint)"
+}
 $needle = [byte[]]@(0..19 | ForEach-Object { [Convert]::ToByte($tbs.Substring(($_ * 2), 2), 16) })
-Write-Host "Leaf certificate : $($leaf.Subject)"
-Write-Host "Thumbprint       : $($leaf.Thumbprint)"
 Write-Host "TBS SHA-1 (KMRL) : $tbs"
 Write-Host ''
 
