@@ -4,13 +4,17 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\package.ps1
 #
 # Signing modes (-SignMode):
-#   FakeSign (default) - an UNREVOKED pre-2015-07-29 VeriSign code-signing
-#                        leaf, its issuer CA and a Microsoft cross-certificate
-#                        (/ac), plus a forged timestamp from OUR OWN local TSA.
-#                        Loads without testsigning, so there is no Test Mode
-#                        watermark. The installer trusts only our own root.
-#                        A revoked leaf (e.g. the old WoSign one) is rejected
-#                        by fakesign.ps1 before any file is signed.
+#   FakeSign (default) - a pre-2015-07-29 cross-signed code-signing leaf that
+#                        is NOT revoked and NOT listed in the Windows
+#                        kernel-mode revocation list (CodeIntegrity\driver.stl),
+#                        its issuer CA and a Microsoft cross-certificate (/ac),
+#                        plus a forged timestamp from OUR OWN local TSA.
+#                        Designed to load without testsigning (no Test Mode
+#                        watermark). The installer trusts only our own root.
+#                        Known-bad leaves are rejected by fakesign.ps1 before
+#                        any file is signed; run check-kmrl.ps1 on the target
+#                        machine before installing, since driver.stl grows
+#                        with Windows Updates.
 #   Test               - the original self-signed "Chromebook SOF Audio Test"
 #                        certificate; requires bcdedit /set testsigning on.
 #

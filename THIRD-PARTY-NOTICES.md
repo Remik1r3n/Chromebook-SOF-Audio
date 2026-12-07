@@ -14,8 +14,8 @@ This project bundles or derives from the following. Each keeps its own license.
 | FakeSign (PIKACHUIM): local RFC 3161 / Authenticode timestamp responder and the hooked `HookSigntool` signer | `driver-signing/tools` (build-time only) | MIT + the upstream disclaimer licence (research / non-commercial use only) | `driver-signing/tools/licenses/LICENSE-FakeSign-MIT.txt`, `DISCLAIMER-FakeSign-EN.txt`, `DISCLAIMER-FakeSign-ZHCN.txt` |
 | BouncyCastle.Crypto.dll, Newtonsoft.Json.dll (bundled by FakeSign) | `driver-signing/tools` (build-time only) | Bouncy Castle licence / MIT | `driver-signing/tools/licenses/LICENSES.md` |
 | FuckCertVerifyTime (wanttobeno): origin of the code-signing leaves supplied as the `CODESIGN_PFX_B64` secret | not shipped; only the resulting signature is shipped | mixed / per-folder notices | `driver-signing/tools/licenses/LICENSE-FuckCertVerifyTimeValidity-MIT.txt` |
-| Code-signing leaf `DF788AA0…` (Beijing JoinHope Image Technology) and its issuer CA `495847A9…` | public certificate in `driver-signing/certs/`; private key only as a GitHub secret | publicly issued X.509 certificates, no source code | — |
-| Microsoft cross-certificate for VeriSign G5, `57534CCC…` | `driver-signing/certs/cross-mcvr-verisign-g5.cer` | publicly distributed Microsoft cross-signing certificate (Microsoft fwlink 321787); no source code | — |
+| Code-signing leaf `FE6885F6…` (`CN=善君 韦`) and its issuer CA `D00CFDBF…` (thawte SHA256 Code Signing CA) | public certificate in `driver-signing/certs/`; private key only as a GitHub secret | publicly issued X.509 certificates, no source code | — |
+| Microsoft cross-certificate for thawte Primary Root CA, `5538E9FE…` | `driver-signing/certs/cross-mcvr.cer` | publicly distributed Microsoft cross-signing certificate (Microsoft fwlink 321785); no source code | — |
 | Own timestamp root CA (`root-ca.cer`) | `driver-signing/certs`, `out/package/trust`, listed in `out/package/signing.json` | self-generated from the maintainer's own CA key, kept outside git in `private-files-no-upload/MyCerts` | — |
 
 Only the **tools** from those upstream projects are redistributed (MIT / MIT-style

@@ -65,8 +65,9 @@ jobs:
               'driver-signing/certs/root-ca.cer',
               'driver-signing/certs/tsa.crt',
               'driver-signing/certs/codesign-leaf.cer',
-              'driver-signing/certs/cross-mcvr-verisign-g5.cer',
+              'driver-signing/certs/cross-mcvr.cer',
               'driver-signing/certs/codesign-intermediate.cer',
+              'driver-signing/scripts/check-kmrl.ps1',
               'driver-signing/tools/TimeStamping.exe',
               'driver-signing/config/tsa-config.json',
               'driver-signing/scripts/fakesign.ps1',
@@ -136,13 +137,19 @@ jobs:
           if ($unsigned.Count -gt 0) { throw "unsigned drivers: $($unsigned.FullName -join ', ')" }
           $binaries = @($drivers) + @($catalogs)
 
-          # A revoked leaf can never load on real Windows, and a missing
-          # Microsoft cross-certificate makes CI reject the chain root.
-          $revokedLeaf = '6BC9649368643760190234FBB8395F4CACC2C9CB'
-          if ($m.codeSigningCertificate.thumbprint -eq $revokedLeaf) {
-              throw 'the revoked WoSign code-signing certificate is still in use'
+          # A revoked leaf can never load on real Windows, and a leaf listed in
+          # the kernel-mode revocation list (driver.stl) is refused even when
+          # every user-mode check says Valid. A missing Microsoft
+          # cross-certificate makes CI reject the chain root.
+          $blockedLeaves = @(
+              '6BC9649368643760190234FBB8395F4CACC2C9CB',
+              'DF788AA00EB400B552923518108EB1D4F5B7176B',
+              'D715230B535C8937B469632EC6158761FD18AD21'
+          )
+          if ($blockedLeaves -contains $m.codeSigningCertificate.thumbprint.ToUpperInvariant()) {
+              throw "the code-signing leaf $($m.codeSigningCertificate.thumbprint) is revoked or blacklisted by the Windows kernel KMRL"
           }
-          $cross = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path 'driver-signing/certs/cross-mcvr-verisign-g5.cer'))
+          $cross = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path 'driver-signing/certs/cross-mcvr.cer'))
           if ($cross.Issuer -notmatch 'Microsoft Code Verification Root') {
               throw 'the cross-certificate is not issued by Microsoft Code Verification Root'
           }
@@ -150,7 +157,9 @@ jobs:
               throw 'signing.json cross-certificate thumbprint mismatch'
           }
           Write-Host "Code-signing leaf: $($m.codeSigningCertificate.subject) ($($m.codeSigningCertificate.thumbprint))"
+          Write-Host "Leaf TBS SHA-1 (KMRL lookup hash): $($m.codeSigningCertificate.tbsSha1)"
           Write-Host "Cross-certificate: $($cross.Subject) ($($cross.Thumbprint))"
+          Write-Host 'CI green does not prove kernel acceptance: run driver-signing/scripts/check-kmrl.ps1 on the target Windows machine before installing.'
 
           # Import the own root on the ephemeral runner and report what Windows
           # thinks of each signature. Informational only: runners lack the

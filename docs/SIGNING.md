@@ -5,13 +5,15 @@ The operational guide (certificates, secrets, build commands, thumbprints) is
 **[driver-signing/SECRETS.md](../driver-signing/SECRETS.md)**. This page records
 the trust model, what changes on a user's PC, and the limits.
 
-> **Real-machine status (2026-12-07).** Release 0.7.0 was installed on Windows
-> 10 Enterprise LTSC 2021 (19044.7846) with Secure Boot OFF, HVCI OFF and no
-> `testsigning`, and **the drivers were refused** (Kernel-PnP 219, CodeIntegrity
-> 3004/3089). The forged timestamp was fine; the code-signing chain was not.
-> The code-signing material has since been replaced and the build now always
-> adds a Microsoft cross-certificate. The rebuilt package still needs one
-> real-machine install to confirm. See [Why 0.7.0 failed](#why-070-failed).
+> **Real-machine status (2026-12-07).** Two 0.7.0 packages have been installed
+> on Windows 10 Enterprise LTSC 2021 (19044.7846) with Secure Boot OFF, HVCI OFF
+> and no `testsigning`, and **both were refused** (Kernel-PnP 219, CodeIntegrity
+> 3004/3089). The forged timestamp and the own CA chain were fine in both cases;
+> the code-signing chain was not. The current package fixes the second failure
+> (a kernel-only revocation list) but has **not yet been installed on real
+> hardware**. CI green has already failed twice as an acceptance test — see
+> [Why the first two packages failed](#why-the-first-two-packages-failed) and
+> [Acceptance criteria](#acceptance-criteria).
 
 ## The two chains
 
@@ -27,18 +29,19 @@ the usual source of "why can't I just self-sign everything?" questions.
 
 - Windows only accepts kernel-mode driver signatures that chain to the
   Microsoft Code Verification Root (MCVR) through a cross-certificate issued
-  before 2015-07-29. A self-made CA is not in that set. The signing PFX is an
-  **unrevoked** VeriSign-issued code-signing leaf (`DF788AA0…`, Beijing
-  JoinHope Image Technology, valid 2014-05-16 .. 2015-05-16), supplied only as
-  the `CODESIGN_PFX_B64` GitHub secret. The PFX also carries its issuer,
-  `VeriSign Class 3 Code Signing 2010 CA` (`495847A9…`), so `signtool` can embed
-  the whole chain in the Authenticode blob.
-- `driver-signing/certs/cross-mcvr-verisign-g5.cer` (`57534CCC…`) is the
-  **public Microsoft cross-certificate** for the VeriSign G5 root, issued by
-  MCVR in 2011. `signtool /ac` puts it into the signature. It is a signing
-  chain element, **not a trust anchor we install**: MCVR is already trusted by
-  Windows, so the "own CA only" policy is unchanged. `fakesign.ps1` now refuses
-  to build without it.
+  before 2015-07-29. A self-made CA is not in that set. The signing PFX is a
+  pre-2015-07-29 code-signing leaf (`FE6885F6…`, `CN=善君 韦`, valid
+  2014-12-29 .. 2015-12-30) issued by `thawte SHA256 Code Signing CA`, supplied
+  only as the `CODESIGN_PFX_B64` GitHub secret. The PFX also carries that issuer
+  CA (`D00CFDBF…`) so `signtool` can embed the whole chain in the Authenticode
+  blob. The leaf carries `EKU = Code Signing` and `keyUsage = digitalSignature`.
+- `driver-signing/certs/cross-mcvr.cer` (`5538E9FE…`) is the **public Microsoft
+  cross-certificate** for `thawte Primary Root CA`, issued by MCVR in 2011
+  (Microsoft fwlink 321785). `signtool /ac` puts it into the signature. It is a
+  signing-chain element, **not a trust anchor we install**: MCVR is already
+  trusted by Windows, so the "own CA only" policy is unchanged. `fakesign.ps1`
+  refuses to build without it. The filename is deliberately generic — swapping
+  the leaf only requires replacing this one public certificate.
 - The timestamp chain is entirely ours: `driver-signing/certs/root-ca.cer`
   -> `driver-signing/certs/tsa.crt`. The root was re-issued from the maintainer's
   own `private-files-no-upload/MyCerts/LaJCA.pvk` CA key (same subject and
@@ -48,10 +51,11 @@ the usual source of "why can't I just self-sign everything?" questions.
   `EKU = timeStamping`, `keyUsage = digitalSignature`.
   **No third-party self-signed root is shipped, imported or trusted.**
 
-## Why 0.7.0 failed
+## Why the first two packages failed
 
-The first package used the WoSign leaf `6BC96493…` from
-`FuckCertVerifyTime`. Three independent problems showed up on real hardware:
+### Package 1 — revoked WoSign leaf, no cross-certificate
+
+The first package used the WoSign leaf `6BC96493…` from `FuckCertVerifyTime`:
 
 1. **Revocation is not expiry.** That OCSP responder is still online and answers
    `revoked` with `revocationTime` backdated to the certificate's `NotBefore`
@@ -68,14 +72,40 @@ The first package used the WoSign leaf `6BC96493…` from
    certificate"; `setupapi.dev.log` reported `0x800b0109 CERT_E_UNTRUSTEDROOT`.
    This — not the revocation status — is what the kernel rejected directly.
 
+### Package 2 — clean in user mode, blacklisted by the kernel
+
+The second package used `DF788AA0…` (Beijing JoinHope, VeriSign-issued) plus the
+`57534CCC…` MCVR cross-certificate. **Every user-mode check passed**: all ten
+files were `Valid`, `signtool verify /v /kp` produced a complete independent
+`Cross Certificate Chain` with `Number of errors: 0`, and the kernel reported
+`KnownRoot=8` (MCVR 2006) — confirming the root fix had landed. **The drivers
+still failed to load**, with `VerificationError=4` ("Revoked signature").
+
+Root cause: `C:\Windows\System32\CodeIntegrity\driver.stl` (34,515 bytes on the
+test machine, CTL `ThisUpdate=2026-07-11`) is a `szOID_KMOD_REVOCATION_LIST`
+CTL. An extension holds 78 x 32-byte records; the first 20 bytes of each are the
+SHA-1 of a leaf's **TBSCertificate** (not the certificate thumbprint). Machine
+`0308508B5A3FCD330BBF28931F8E1A9C93C3EE69`, exactly the `PublisherTBSHash` from
+CodeIntegrity 3089, is the **first entry**. Kernel CI matches that hash with no
+time dimension: forged timestamps, CRL/OCSP caches, root trust and
+`signtool /kp` can neither see nor override it. 11 of the 14 leaves in the
+source PFX are in this list, including the other "clean" VeriSign candidate.
+
+The current leaf was chosen because its TBS SHA-1
+`793928D727D8FA74ACA6405372EE68D378107F91` was absent from `driver.stl`,
+`driversipolicy.p7b` and `VbsSiPolicy.p7b` on the test machine, with no cached
+CRL/OCSP revocation record, and `X509Chain` built a clean chain at 2015-01-01 in
+NoCheck / Offline / Online modes. **This is machine- and update-specific**: the
+KMRL grows with Windows Updates.
+
 A control experiment on the same machine found four third-party drivers
 (DptfManager, iaLPSSi_GPIO, iaStorAC, VirtualButtons) that still load with a
 real `Cross Certificate Chain`. `iaStorAC.sys` has an expired signing
 certificate, an expired cross-certificate and an expired MCVR, yet loads thanks
 to a 2020 timestamp. That is the proof that **expiry is fixable by timestamp,
-revocation is not**, and it is why the replacement leaf had to be unrevoked.
+revocation is not**.
 
-`fakesign.ps1` now hard-fails if the revoked WoSign thumbprint comes back, and
+`fakesign.ps1` now hard-fails on all three known-bad leaves, and
 `driver-release.yml` asserts the same in CI.
 
 ## What a build does
@@ -87,12 +117,13 @@ revocation is not**, and it is why the replacement leaf had to be unrevoked.
    `private-files-no-upload\signing-assets\` when the private material is
    staged there (both gitignored); in CI they are reconstructed from base64
    secrets into `RUNNER_TEMP` by `restore-secrets.ps1`. The cross-certificate
-   defaults to `driver-signing/certs/cross-mcvr-verisign-g5.cer`.
+   defaults to `driver-signing/certs/cross-mcvr.cer`.
 2. Validate that the forged time lies inside the PFX validity window, that the
-   leaf is not the known-revoked WoSign certificate, that the cross-certificate
-   is MCVR-issued and valid at the forged time, that `root-ca.cer` is
-   self-signed, that `tsa.crt` is issued by it, that both are valid at the
-   forged time, and that `tsa.crt` carries `timeStamping`.
+   leaf is not one of the known revoked / KMRL-blacklisted certificates, that
+   the cross-certificate is MCVR-issued and valid at the forged time, that
+   `root-ca.cer` is self-signed, that `tsa.crt` is issued by it, that both are
+   valid at the forged time, and that `tsa.crt` carries `timeStamping`.
+   It also computes the leaf's **TBS SHA-1** (the KMRL lookup hash).
 3. Stage `TimeStamping.exe` plus `TSA.crt` / `TSA.key` into a temp folder, start
    it on `127.0.0.1:1003`, and stop/delete it at the end (also on failure).
 4. For each driver folder: rewrite `DriverVer` in the staged INF only, run
@@ -101,10 +132,10 @@ revocation is not**, and it is why the replacement leaf had to be unrevoked.
    Fallbacks: sign-then-`signtool timestamp`, then the opt-in
    `-SystemTimeWorkaround` clock shift (stop W32Time, set the clock, sign,
    restore). `-CrossCert <cer>` overrides the default.
-5. Write `out/package/signing.json` (now including `crossCertificate`) and copy
-   **one** certificate — our own root — into `out/package/trust/`. The manifest
-   records `ownCa = true`, `thirdPartyRoots = []`, and the root / TSA / cross
-   certificate thumbprints.
+5. Write `out/package/signing.json` (now including `crossCertificate` and
+   `codeSigningCertificate.tbsSha1`) and copy **one** certificate — our own
+   root — into `out/package/trust/`. The manifest records `ownCa = true`,
+   `thirdPartyRoots = []`, and the root / TSA / cross certificate thumbprints.
 
 GitHub Actions (`driver-release.yml`) checks that no `*.pfx / *.pvk / *.key /
 *.p12` or `MyCerts/` / `signing-assets/` / `private-files-no-upload/` paths
@@ -112,6 +143,23 @@ are tracked, decodes the three secrets into `RUNNER_TEMP`, builds, verifies the
 manifest, the leaf thumbprint and the cross-certificate, uploads the
 installer/ZIP plus a signed-drivers artifact, and always deletes the decoded
 private keys.
+
+## Acceptance criteria
+
+CI success only proves the Authenticode blob was written and the chain material
+is present. **All three** checks below are required before the driver can be
+considered working:
+
+1. On the build machine:
+   `signtool verify /v /kp out\package\cbsof\cbsof.sys` prints an independent
+   `Cross Certificate Chain` and `Number of errors: 0`.
+2. On the **target Windows machine**, before installing:
+   `powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1`
+   prints `RESULT: PASS` — the leaf's TBS SHA-1 is absent from that machine's
+   `driver.stl` and SI policy files. This check is invisible to `signtool` and
+   must be repeated after Windows Updates.
+3. After installing: no CodeIntegrity 3004 / 3089 and no Kernel-PnP 219 events,
+   and the drivers show `State=Running` in `Win32_SystemDriver`.
 
 ## What the installer does
 
@@ -143,6 +191,9 @@ private keys.
   `driver-signing/tools/licenses/DISCLAIMER-FakeSign-EN.txt` and the ZHCN
   version). Get a proper EV certificate and WHQL/attestation signing for real
   distribution.
+- **The kernel revocation list grows.** A Windows Update can add the current
+  leaf's TBS SHA-1 to `driver.stl` at any time, with no user-mode symptom.
+  Re-run `check-kmrl.ps1` before every install.
 - **Cross-signed drivers have a limited future.** Microsoft's 2026-04
   "Windows Driver Policy" stops trusting cross-signed drivers by default, with
   rollout starting on Windows 11 24H2/25H2/26H1 and Server 2025. The LTSC 2021
@@ -153,11 +204,12 @@ private keys.
   root, and the uninstaller removes it. FakeSign's `CA-INSTALL.reg` also sets
   `HKLM\SOFTWARE\Policies\Microsoft\SystemCertificates\AuthRoot\DisableRootAutoUpdate=1`;
   we deliberately do **not** do that, because it disables the system's root
-  certificate updates. If a Windows update ever drops the root and the driver
-  stops loading, that registry value is a manual, reversible workaround.
+  certificate updates.
 - **Regenerating the CA changes the root thumbprint.** Update `TSA_KEY_B64` and
   re-install on machines that trusted the previous root (see
   `driver-signing/SECRETS.md`).
+- **Fallback.** If this route stops working: `-SignMode Test` plus a manual
+  `bcdedit /set testsigning on`, or EV + WHQL/attestation signing.
 
 ## Files
 
@@ -167,8 +219,9 @@ private keys.
 | `driver-signing/SECRETS.md` | the three GitHub secrets, certificate rotation, lifecycle |
 | `driver-signing/certs/root-ca.cer`, `tsa.crt` | public own timestamp root and TSA responder |
 | `driver-signing/certs/codesign-leaf.cer` | public part of the current code-signing leaf |
-| `driver-signing/certs/codesign-intermediate.cer` | VeriSign Class 3 Code Signing 2010 CA (chain element) |
-| `driver-signing/certs/cross-mcvr-verisign-g5.cer` | MCVR cross-certificate passed to `signtool /ac` |
+| `driver-signing/certs/codesign-intermediate.cer` | thawte SHA256 Code Signing CA (chain element) |
+| `driver-signing/certs/cross-mcvr.cer` | MCVR cross-certificate passed to `signtool /ac` |
+| `driver-signing/scripts/check-kmrl.ps1` | target-machine KMRL check; run before every install |
 | `driver-signing/scripts/export-secrets.ps1`, `restore-secrets.ps1` | base64 secret export / CI restore |
 | `driver-signing/scripts/fakesign.ps1` | checks, `DriverVer` rewrite, signing, manifest |
 | `scripts/package.ps1` | `-SignMode FakeSign|Test`, `-SystemTimeWorkaround`, `-CrossCert` |

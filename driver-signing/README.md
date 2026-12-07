@@ -6,12 +6,15 @@ checkout 出来，就能直接产出**已签名、不需要 testsigning** 的驱
 私钥不在这里。私钥以 base64 存进 GitHub Actions Secret，构建时由
 `scripts/restore-secrets.ps1` 还原到 runner 的临时目录，构建结束后删除。
 
-> **2026-12-07 实机结论与换证书**：0.7.0 在 Win10 LTSC 2021（Secure Boot / HVCI
-> 关闭、无 testsigning）上安装后驱动被拒绝加载（Kernel-PnP 219、
-> CodeIntegrity 3004/3089）。原因不是伪造时间戳，而是代码签名链：旧 WoSign
-> 证书**已被吊销且吊销时间倒填到 NotBefore**、根被 Windows 显式拉黑、且签名里
-> **没有微软交叉证书**。现在已换成未吊销的 VeriSign 叶证书 + 中间 CA +
-> MCVR 交叉证书，脚本会在签名前强制校验。新包仍需再装一次实机确认。
+> **2026-12-07 第二轮实机结论**：前一个包（Beijing JoinHope 叶证书 + VeriSign G5
+> 交叉证书）在用户态 **100% 全绿**（`signtool verify /v /kp` 出现完整
+> `Cross Certificate Chain`、0 errors，内核 `KnownRoot=8` 证明交叉证书已生效），
+> 但驱动**依然被拒绝加载**（CodeIntegrity 3089 `VerificationError=4`）。原因是
+> Windows 内核专用的吊销列表 `CodeIntegrity\driver.stl`（KMRL）按叶证书
+> **TBSCertificate 的 SHA-1** 精确匹配，与时间、CRL/OCSP、根信任、`signtool /kp`
+> 全部无关。上一次选的叶证书恰好是列表第一条。现在已换成该列表里没有的
+> thawte 叶证书，并新增 `scripts/check-kmrl.ps1` 供装机前自查。
+> **新包还没实机验证过。**
 
 ## 信任模型（重要）
 
@@ -25,16 +28,16 @@ checkout 出来，就能直接产出**已签名、不需要 testsigning** 的驱
 | 私钥位置 | `CODESIGN_PFX_B64` secret | `TSA_KEY_B64` secret |
 
 - 内核只认 **2015-07-29 之前签发、能经交叉证书链到 Microsoft Code Verification
-  Root** 的代码签名证书。自签 CA 签出来的驱动一律退回 testsigning。当前用的是
-  `certs/codesign-leaf.cer`（`DF788AA0…`，Beijing JoinHope Image Technology，
-  2014-05-16..2015-05-16），**未被吊销**；PFX 里同时带它的签发者
-  `VeriSign Class 3 Code Signing 2010 CA`（`495847A9…`），让 signtool 能把整条链
-  写进 Authenticode blob。
-- `certs/cross-mcvr-verisign-g5.cer`（`57534CCC…`）是微软 2011 年签发给 VeriSign
-  G5 根的**公开交叉证书**，`signtool /ac` 会把它放进签名。它是签名链的一环，
-  **不是我们安装/信任的根**：MCVR 本来就在 Windows 内核信任列表里，因此「只信任
-  自有 CA」的策略没有变。`fakesign.ps1` 现在**缺少它会直接报错**，不再产出
-  注定加载不了的包。
+  Root** 的代码签名证书。当前用的是 `certs/codesign-leaf.cer`（`FE6885F6…`，
+  `CN=善君 韦`，2014-12-29..2015-12-30，EKU = Code Signing），由
+  `thawte SHA256 Code Signing CA`（`D00CFDBF…`）签发；PFX 里同时带这张中间 CA，
+  让 signtool 能把整条链写进 Authenticode blob。
+- `certs/cross-mcvr.cer`（`5538E9FE…`）是微软 2011 年签发给
+  `thawte Primary Root CA` 的**公开交叉证书**（官方 fwlink 321785），
+  `signtool /ac` 会把它放进签名。它是签名链的一环，**不是我们安装/信任的根**：
+  MCVR 本来就在 Windows 内核信任列表里，因此「只信任自有 CA」的策略没有变。
+  文件名故意不带 CA 名字，以后换叶子证书只需替换这一个公开文件。
+  `fakesign.ps1` **缺少它会直接报错**。
 - 时间戳链完全是自己的：`certs/root-ca.cer` ← `certs/tsa.crt`。仓库里**没有**
   Pikachu / JemmyLoveJenny 或任何第三方自签根证书，`signing.json` 里的
   `trust` 数组恒定只有 1 张，就是自己的根。安装程序只导入这一张，卸载时按指纹
@@ -42,19 +45,28 @@ checkout 出来，就能直接产出**已签名、不需要 testsigning** 的驱
 - 本地 TSA（`tools/TimeStamping.exe`）只在构建时监听 `127.0.0.1`，把签名时间伪造成
   `2015-01-01T00:00:00`，正好落在代码签名证书有效期内。构建结束立即关闭。
 
-### 为什么换掉了 WoSign 证书
+### 为什么连续换了两次证书
 
-| 问题 | 伪造时间戳能否解决 |
-|---|---|
-| 证书已过期 | **能**（伪造时间落回有效期） |
-| 证书被吊销，且吊销时间倒填到 NotBefore | **不能**，任何签名时间都在吊销之后 |
-| 根被 Windows CTL 显式不信任 | **不能**，手工导入根也压不过 |
-| 签名里没有微软交叉证书 | **不能**，内核链到不了 MCVR（`VerificationError=7`） |
+| 失败原因 | 伪造时间戳能否解决 | 用户态 `signtool /kp` 能否发现 |
+|---|---|---|
+| 证书已过期 | **能**（伪造时间落回有效期） | 会报，但时间戳能修 |
+| 证书被吊销，且吊销时间倒填到 NotBefore | **不能** | 会报 `CERT_E_REVOKED` |
+| 根被 Windows CTL 显式不信任 | **不能** | 会报 |
+| 签名里没有微软交叉证书 | **不能**（内核 `VerificationError=7` 无效根） | 会报，且 `/kp` 无 `Cross Certificate Chain` |
+| **叶证书命中内核 KMRL（`driver.stl`）** | **不能**（匹配无时间维度） | **完全看不出来，`/kp` 显示 Valid / 0 errors** |
+
+最后一行是第二次实机失败的根因，也是最容易踩的坑：
+`C:\Windows\System32\CodeIntegrity\driver.stl` 是一个
+`szOID_KMOD_REVOCATION_LIST` CTL，扩展里每条 32 字节记录的前 20 字节是叶证书
+**TBSCertificate 的 SHA-1**（不是证书指纹）。上一个叶证书的
+`0308508B5A3FCD330BBF28931F8E1A9C93C3EE69` 就是列表第一条，正好等于 3089 事件的
+`PublisherTBSHash`。大 PFX 里 14 张证书有 11 张在这份列表里（2026-07-11 版），
+只有 4 张没命中，其中仅 `FE6885F6…` 同时满足「伪造时间在有效期内、未被 OCSP 吊销、
+未进 KMRL、未进 SI policy」。
 
 同一台机器上的对照组（DptfManager / iaLPSSi_GPIO / iaStorAC / VirtualButtons）
-都带真正的 `Cross Certificate Chain` 且 `signtool verify /kp` 通过；其中
-iaStorAC 的签名证书、交叉证书、MCVR 全都过期，仍靠时间戳正常加载。这就是
-「过期可救、吊销不可救」的直接证据。所以换叶子证书的同时必须补 `/ac`。
+都带真正的 `Cross Certificate Chain` 且 `/kp` 通过；其中 iaStorAC 的签名证书、
+交叉证书、MCVR 全都过期，仍靠时间戳正常加载 → **过期可救、吊销不可救**。
 
 ### 为什么要「重签」自己的根证书
 
@@ -78,8 +90,9 @@ Windows 是按**伪造出来的签名时间**（2015）去校验时间戳证书�
 | `certs/root-ca.cer` | 自己的自签时间戳根，装机时导入 | ✅ |
 | `certs/tsa.crt` | 自己的 TSA 响应证书，EKU = timeStamping | ✅ |
 | `certs/codesign-leaf.cer` | 当前代码签名证书的**公开部分**（无私钥） | ✅ |
-| `certs/codesign-intermediate.cer` | VeriSign Class 3 Code Signing 2010 CA（链中间证书） | ✅ |
-| `certs/cross-mcvr-verisign-g5.cer` | 微软 MCVR 签发的公开交叉证书，传给 `signtool /ac` | ✅ |
+| `certs/codesign-intermediate.cer` | thawte SHA256 Code Signing CA（链中间证书） | ✅ |
+| `certs/cross-mcvr.cer` | 微软 MCVR 签发的公开交叉证书，传给 `signtool /ac` | ✅ |
+| `scripts/check-kmrl.ps1` | 在目标 Windows 机器上检查叶证书 TBS SHA-1 是否命中内核 KMRL | ✅ |
 | `tools/TimeStamping.exe` + 依赖 DLL | FakeSign 的本地 RFC3161 服务器（MIT） | ✅ |
 | `tools/hooked/` | 手工兜底用的 HookSigntool GUI 签名器（MIT） | ✅ |
 | `tools/licenses/` | MIT 全文 + FakeSign 中英免责许可 + FuckCertVerifyTimeValidity MIT | ✅ |
@@ -98,14 +111,15 @@ Windows 是按**伪造出来的签名时间**（2015）去校验时间戳证书�
 |---|---|
 | `root-ca.cer` | `AC:3D:39:45:81:9B:E3:04:0B:B9:DE:47:D7:57:14:DB:9E:61:4D:9C` |
 | `tsa.crt` | `75:23:6E:91:20:7B:44:8E:51:EE:A0:98:43:04:F2:7D:BC:A1:D0:9A` |
-| `codesign-leaf.cer` | `DF:78:8A:A0:0E:B4:00:B5:52:92:35:18:10:8E:B1:D4:F5:B7:17:6B` |
-| `codesign-intermediate.cer` | `49:58:47:A9:31:87:CF:B8:C7:1F:84:0C:B7:B4:14:97:AD:95:C6:4F` |
-| `cross-mcvr-verisign-g5.cer` | `57:53:4C:CC:33:91:4C:41:F7:0E:2C:BB:21:03:A1:DB:18:81:7D:8B` |
-| 旧 WoSign 叶证书（**已弃用/被吊销**） | `6B:C9:64:93:68:64:37:60:19:02:34:FB:B8:39:5F:4C:AC:C2:C9:CB` |
+| `codesign-leaf.cer` | `FE:68:85:F6:29:D9:20:DC:E9:0F:B0:3F:0D:B7:B9:57:09:81:1C:0D` |
+| `codesign-leaf.cer` 的 **TBS SHA-1（KMRL 查找键）** | `79:39:28:D7:27:D8:FA:74:AC:A6:40:53:72:EE:68:D3:78:10:7F:91` |
+| `codesign-intermediate.cer` | `D0:0C:FD:BF:46:C9:8A:83:8B:C1:0D:C4:E0:97:AE:01:52:C4:61:BC` |
+| `cross-mcvr.cer` | `55:38:E9:FE:C1:40:30:B7:40:15:23:49:E1:15:A1:16:5D:29:07:4A` |
+| 旧 WoSign 叶证书（已弃用/被吊销） | `6B:C9:64:93:68:64:37:60:19:02:34:FB:B8:39:5F:4C:AC:C2:C9:CB` |
+| 旧 Beijing JoinHope 叶证书（命中内核 KMRL） | `DF:78:8A:A0:0E:B4:00:B5:52:92:35:18:10:8E:B1:D4:F5:B7:17:6B` |
 
-交叉证书来自微软官方 fwlink 321787 的 ZIP，与公开的
-`kxproject/kx-audio-driver` 镜像 SHA-256 完全一致（`26a11c6f…`）；中间 CA 来自
-叶证书 AIA 指向的公开地址。两者都是公开证书、不含私钥，也不作为信任锚导入。
+交叉证书来自微软官方 fwlink 321785 的 ZIP；中间 CA 来自叶证书 AIA 指向的公开地址
+`http://tl.symcb.com/tl.crt`。两者都是公开证书、不含私钥，也不作为信任锚导入。
 
 ## 本地构建（Windows + VS2022 + WDK 10.0.26100 + Inno Setup 6）
 
@@ -113,10 +127,13 @@ Windows 是按**伪造出来的签名时间**（2015）去校验时间戳证书�
 # 0) 只需一次：生成 base64 secret 文本（值写进 private-files-no-upload\signing-assets\secrets\，不打印）
 powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.ps1
 
-# 1) 日常构建：默认 FakeSign + 自有 CA + 本地 TSA + MCVR 交叉证书
+# 1) 装机前必做：在目标机器上确认叶证书没被内核 KMRL 拉黑
+powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1
+
+# 2) 构建：默认 FakeSign + 自有 CA + 本地 TSA + MCVR 交叉证书
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -SystemTimeWorkaround
 
-# 2) 验收签名链（关键）：必须出现独立的 Cross Certificate Chain 且 Number of errors: 0
+# 3) 验收签名链：必须出现独立的 Cross Certificate Chain 且 Number of errors: 0
 signtool verify /v /kp out\package\cbsof\cbsof.sys
 
 # 回到旧的测试签名（需要 testsigning）
@@ -129,8 +146,11 @@ powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -SignMode Test
 powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.ps1 `
     -SourcePfxPath "private-files-no-upload\FuckCertVerifyTime\代码签名数字证书\代码签名数字证书（含私钥）.pfx" `
     -SourcePfxPassword "bbs.kafan.cn" `
-    -SourceThumbprint "DF788AA00EB400B552923518108EB1D4F5B7176B"
+    -SourceThumbprint "FE6885F629D920DCE90FB03F0DB7B95709811C0D"
 ```
+
+脚本会对已知被吊销 / 命中 KMRL 的指纹发出警告。挑新证书时先在目标机器跑一遍
+`check-kmrl.ps1 -LeafCert <候选.cer>`，Windows 更新随时可能把新 hash 加进列表。
 
 私钥默认从 `signing-assets\ca\` 读取；若本地把私有材料收进了
 `private-files-no-upload\`，脚本会自动回退到
@@ -144,15 +164,26 @@ powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.p
 1. checkout（**不再需要** `FakeSign/` 和 `FuckCertVerifyTime/` 这两个带嵌套
    `.git` 的上游 checkout；所需二进制已作为普通文件收进 `driver-signing/tools/`）。
 2. `No private keys in the repository`：扫描 `git ls-files`，并检查交叉证书、
-   中间 CA、叶证书等公开资产齐全。
+   中间 CA、叶证书、`check-kmrl.ps1` 等公开资产齐全。
 3. `Restore signing secrets`：解码到 `$RUNNER_TEMP\cbsof-signing\`。
 4. `Build and sign driver packages`：`scripts\package.ps1 -SystemTimeWorkaround`。
 5. `Check signing manifest and signatures`：校验 `signing.json`（`ownCa=true`、
-   `trust` 恰好 1 张且与 `root-ca.cer` 指纹一致）、**代码签名叶证书不是被吊销的
-   WoSign 指纹**、交叉证书确由 MCVR 签发且指纹与 manifest 一致、每个
-   `.sys` / `.cat` 都有签名。
+   `trust` 恰好 1 张且与 `root-ca.cer` 指纹一致）、**代码签名叶证书不是被吊销或
+   命中 KMRL 的指纹**、交叉证书确由 MCVR 签发且指纹与 manifest 一致、每个
+   `.sys` / `.cat` 都有签名；同时打印叶证书的 TBS SHA-1。
 6. `Cleanup signing secrets`：`if: always()`，删除临时私钥目录。
 7. 上传安装包 / ZIP，以及单独的「已签名驱动」artifact。
+
+## 验收标准（三条都要过）
+
+1. `signtool verify /v /kp` 出现独立 `Cross Certificate Chain` 且
+   `Number of errors: 0`。
+2. 在**目标机器**上 `check-kmrl.ps1` 输出 `RESULT: PASS`（叶证书 TBS SHA-1 不在
+   `driver.stl` / SI policy 里）。这一步 `signtool` 看不见，且 Windows 更新后要重跑。
+3. 实机安装后没有 CodeIntegrity 3004 / 3089、没有 Kernel-PnP 219，
+   `Win32_SystemDriver` 显示 `Running`。
+
+**CI 成功 ≠ 内核接受**，这句话已经应验过两次。
 
 ## 限制与风险
 
@@ -161,6 +192,8 @@ powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.p
 - **代码签名证书是第三方泄露证书**。整套方案属于社区研究性质的本机绕行手段，
   不要用于生产、商用分发或受管设备。FakeSign 的免责许可限制在安全研究 /
   非商业技术探索；正式分发请走 EV + WHQL/attestation。
+- **内核 KMRL 会随 Windows 更新增长**。2026-07-11 版已经拉黑 14 张候选里的 11 张；
+  当前叶证书随时可能被加进去，且用户态完全无症状。每次装机前重跑 `check-kmrl.ps1`。
 - **交叉签名的窗口在收窄**。微软 2026-04「Windows Driver Policy」默认不再信任
   交叉签名驱动，rollout 从 Win11 24H2/25H2/26H1 + Server 2025 开始。测试机
   LTSC 2021 目前策略未激活（`VerifiedAndReputablePolicyState=0`、`CiPolicies` 空），
@@ -168,7 +201,5 @@ powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.p
 - **导入根证书是系统级信任变更**。现在导入的只有自己那一把钥匙对应的根，
   卸载时按指纹移除。FakeSign 官方脚本里的
   `DisableRootAutoUpdate=1` 会禁用系统根证书自动更新，本流程**不会**自动设置。
-- **CI 成功 ≠ 内核接受**。CI 只能证明签名 blob 写进去了、链材料齐了；
-  `signtool verify /v /kp` 输出 `Cross Certificate Chain` 且无错误，以及实机
-  安装后没有 3004 / 219 事件，才是真正的验收标准。runner 缺少目标机器上的
-  缓存 CRL，吊销状态可能与实机不同。
+- **都不行时的退路**：`-SignMode Test` + 手动 `bcdedit /set testsigning on`，
+  或 EV + WHQL/attestation 正式签名。
