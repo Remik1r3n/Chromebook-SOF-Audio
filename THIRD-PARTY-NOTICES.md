@@ -13,22 +13,26 @@ This project bundles or derives from the following. Each keeps its own license.
 | Linux SOF host driver (`sound/soc/sof`) and SOF IPC3 headers: the DSP boot, IPC and topology logic follows them | `drivers/cbsof/cbsof`, `tools` | BSD-3-Clause (dual BSD/GPL-2.0, used under BSD-3) | — |
 | FakeSign (PIKACHUIM): local RFC 3161 / Authenticode timestamp responder and the hooked `HookSigntool` signer | `driver-signing/tools` (build-time only) | MIT + the upstream disclaimer licence (research / non-commercial use only) | `driver-signing/tools/licenses/LICENSE-FakeSign-MIT.txt`, `DISCLAIMER-FakeSign-EN.txt`, `DISCLAIMER-FakeSign-ZHCN.txt` |
 | BouncyCastle.Crypto.dll, Newtonsoft.Json.dll (bundled by FakeSign) | `driver-signing/tools` (build-time only) | Bouncy Castle licence / MIT | `driver-signing/tools/licenses/LICENSES.md` |
-| FuckCertVerifyTime (wanttobeno): origin of the long-revoked code-signing certificate supplied as the `CODESIGN_PFX_B64` secret | not shipped; only the resulting signature is shipped | mixed / per-folder notices | `driver-signing/tools/licenses/LICENSE-FuckCertVerifyTimeValidity-MIT.txt` |
+| FuckCertVerifyTime (wanttobeno): origin of the code-signing leaves supplied as the `CODESIGN_PFX_B64` secret | not shipped; only the resulting signature is shipped | mixed / per-folder notices | `driver-signing/tools/licenses/LICENSE-FuckCertVerifyTimeValidity-MIT.txt` |
+| Code-signing leaf `DF788AA0…` (Beijing JoinHope Image Technology) and its issuer CA `495847A9…` | public certificate in `driver-signing/certs/`; private key only as a GitHub secret | publicly issued X.509 certificates, no source code | — |
+| Microsoft cross-certificate for VeriSign G5, `57534CCC…` | `driver-signing/certs/cross-mcvr-verisign-g5.cer` | publicly distributed Microsoft cross-signing certificate (Microsoft fwlink 321787); no source code | — |
 | Own timestamp root CA (`root-ca.cer`) | `driver-signing/certs`, `out/package/trust`, listed in `out/package/signing.json` | self-generated from the maintainer's own CA key, kept outside git in `private-files-no-upload/MyCerts` | — |
 
 Only the **tools** from those upstream projects are redistributed (MIT / MIT-style
 licences, full texts under `driver-signing/tools/licenses/`). FakeSign additionally
 imposes a disclaimer licence limiting the technique to security research and
 non-commercial technical exploration; both language versions are shipped in that
-folder. **No third-party
-CA root or timestamp certificate is shipped or trusted**: the single root in
-`out/package/trust/` was re-issued from the maintainer's own CA private key.
-The code-signing certificate is a long-revoked third-party certificate supplied
-only as a private GitHub secret; it chains to a root Windows already trusts and
-is not installed on the user's machine. The release drivers use a forged
-timestamp and are **not** Microsoft WHQL / attestation signed. See
-`driver-signing/README.md` for the trust model and `docs/SIGNING.md` for the
-limits and distribution caveats.
+folder. **No third-party CA root or timestamp certificate is shipped or trusted
+as a trust anchor**: the single root in `out/package/trust/` was re-issued from
+the maintainer's own CA private key. The public certificates in
+`driver-signing/certs/` are signing-chain elements (leaf, issuer CA, and the
+Microsoft cross-certificate that links them to the built-in Microsoft Code
+Verification Root); they contain no private keys and are never imported into the
+user's certificate store. The code-signing private key is supplied only as a
+private GitHub secret. The release drivers use a forged timestamp and are
+**not** Microsoft WHQL / attestation signed. See `driver-signing/README.md`
+for the trust model and `docs/SIGNING.md` for the limits and distribution
+caveats.
 
 Upstream revisions are listed in `drivers/UPSTREAM.txt` and
 `drivers/cbsof/firmware/SOURCE.txt`.

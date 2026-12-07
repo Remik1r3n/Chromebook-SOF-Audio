@@ -277,17 +277,48 @@ function Initialize-FakeSign {
     if (-not $PfxPassword) {
         throw "No PFX password. Set CBSOF_SIGNING_PFX_PASSWORD (from the CODESIGN_PFX_PASSWORD secret) or pass -PfxPassword."
     }
-    if ($CrossCert -and -not (Test-Path $CrossCert)) { throw "Cross-certificate not found: $CrossCert" }
+    # A Microsoft cross-certificate is REQUIRED for kernel-mode code integrity.
+    # Without /ac the chain never reaches the built-in Microsoft Code
+    # Verification Root and Windows rejects the driver with VerificationError=7
+    # ("invalid root certificate"), regardless of the forged timestamp.
+    if (-not $CrossCert) {
+        $defaultCross = Join-Path $Root 'driver-signing\certs\cross-mcvr-verisign-g5.cer'
+        if (Test-Path $defaultCross) { $CrossCert = $defaultCross }
+    }
+    if (-not $CrossCert) {
+        throw "No Microsoft cross-certificate. Put one in driver-signing\certs\ or pass -CrossCert (signtool /ac)."
+    }
+    if (-not (Test-Path $CrossCert)) { throw "Cross-certificate not found: $CrossCert" }
 
     # ---- 1. code-signing PFX ------------------------------------------------
     $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]'Exportable, PersistKeySet'
     $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($PfxPath, $PfxPassword, $flags)
     if (-not $cert.HasPrivateKey) { throw "PFX has no private key: $PfxPath" }
 
+    # The original WoSign leaf is revoked with revocationTime backdated to its
+    # own NotBefore, so no forged signing time can ever precede revocation.
+    # Every file signed with it fails with CERT_E_REVOKED (0x800B010C).
+    $revokedLeaf = '6BC9649368643760190234FBB8395F4CACC2C9CB'
+    if ($cert.Thumbprint.ToUpperInvariant() -eq $revokedLeaf) {
+        throw "The code-signing certificate $revokedLeaf is the revoked WoSign leaf (revocationTime = NotBefore). Refusing to sign. Rebuild CODESIGN_PFX_B64 from an unrevoked leaf; see driver-signing\SECRETS.md."
+    }
+
     # ---- 2. forged time must sit inside the PFX validity window ------------
     $signDate = [datetime]::ParseExact($SignTime, 'yyyy-MM-ddTHH:mm:ss',
                     [System.Globalization.CultureInfo]::InvariantCulture)
     $signUtc = [datetime]::SpecifyKind($signDate, [System.DateTimeKind]::Utc)
+
+    # ---- 2b. Microsoft cross-certificate must be valid at the forged time --
+    $crossCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path $CrossCert).Path)
+    if ($crossCert.Issuer -notmatch 'Microsoft Code Verification Root') {
+        throw "Cross-certificate $CrossCert is not issued by Microsoft Code Verification Root (issuer: $($crossCert.Issuer))."
+    }
+    if ($signUtc -lt $crossCert.NotBefore.ToUniversalTime() -or
+        $signUtc -gt $crossCert.NotAfter.ToUniversalTime()) {
+        throw "The cross-certificate is not valid at the forged time $SignTime (valid $($crossCert.NotBefore) .. $($crossCert.NotAfter))."
+    }
+    Write-Host "== Microsoft cross-certificate: $($crossCert.Subject)"
+    Write-Host ("   thumbprint {0}; valid {1:yyyy-MM-dd} .. {2:yyyy-MM-dd}" -f $crossCert.Thumbprint, $crossCert.NotBefore, $crossCert.NotAfter)
     $nb = $cert.NotBefore.ToUniversalTime()
     $na = $cert.NotAfter.ToUniversalTime()
     if ($signUtc -lt $nb -or $signUtc -gt $na) {
@@ -360,7 +391,10 @@ function Initialize-FakeSign {
         Password             = $PfxPassword
         TsaKey               = (Resolve-Path $TsaKeyPath).Path
         SignTool             = $SignToolPath
-        CrossCert            = $CrossCert
+        CrossCert            = (Resolve-Path $CrossCert).Path
+        CrossCertThumbprint  = $crossCert.Thumbprint
+        CrossCertSubject     = $crossCert.Subject
+        CrossCertIssuer      = $crossCert.Issuer
         SignTime             = $SignTime
         SignDate             = $signUtc
         TsaUrls              = $tsaList
@@ -491,7 +525,7 @@ function Invoke-FakeSignFiles {
             $msg = "Could not fake-sign $path with the own local TSA.`n" + ($errors -join "`n")
             $msg += "`n`nThe PFX is expired. If signtool refuses it, either rerun package.ps1 with -SystemTimeWorkaround or use the hooked GUI signer:"
             $msg += "`n  driver-signing\tools\hooked\CSignTool.exe (HookSigntool.dll + hook.ini, set [TimeStamp] to $($cfg.SignTime))"
-            $msg += "`nA Microsoft cross-certificate for the PFX issuer can be supplied with -CrossCert (passed to signtool as /ac)."
+            $msg += "`nMicrosoft cross-certificate in use: $($cfg.CrossCert) (signtool /ac)."
             throw $msg
         }
         Write-Host "   signed $(Split-Path -Leaf $path)"
@@ -536,7 +570,13 @@ function Complete-FakeSign {
             notBefore   = $cfg.CertNotBefore
             notAfter    = $cfg.CertNotAfter
             thumbprint  = $cfg.CertThumbprint
-            source      = 'CODESIGN_PFX_B64 GitHub secret (revoked pre-2015-07-29 cross-signed certificate)'
+            source      = 'CODESIGN_PFX_B64 GitHub secret (unrevoked pre-2015-07-29 VeriSign leaf; PFX also carries the issuer CA)'
+        }
+        crossCertificate        = [ordered]@{
+            subject     = $cfg.CrossCertSubject
+            issuer      = $cfg.CrossCertIssuer
+            thumbprint  = $cfg.CrossCertThumbprint
+            role        = 'signtool /ac: links the signing chain to the built-in Microsoft Code Verification Root'
         }
         trust                   = @($entries)
         notes                   = 'Generated by driver-signing\scripts\fakesign.ps1. See driver-signing\README.md.'

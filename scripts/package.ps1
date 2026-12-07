@@ -4,10 +4,13 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\package.ps1
 #
 # Signing modes (-SignMode):
-#   FakeSign (default) - a pre-2015-07-29 cross-signed (revoked) code-signing
-#                        PFX plus a forged timestamp from OUR OWN local TSA.
+#   FakeSign (default) - an UNREVOKED pre-2015-07-29 VeriSign code-signing
+#                        leaf, its issuer CA and a Microsoft cross-certificate
+#                        (/ac), plus a forged timestamp from OUR OWN local TSA.
 #                        Loads without testsigning, so there is no Test Mode
 #                        watermark. The installer trusts only our own root.
+#                        A revoked leaf (e.g. the old WoSign one) is rejected
+#                        by fakesign.ps1 before any file is signed.
 #   Test               - the original self-signed "Chromebook SOF Audio Test"
 #                        certificate; requires bcdedit /set testsigning on.
 #

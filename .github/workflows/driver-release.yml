@@ -65,6 +65,8 @@ jobs:
               'driver-signing/certs/root-ca.cer',
               'driver-signing/certs/tsa.crt',
               'driver-signing/certs/codesign-leaf.cer',
+              'driver-signing/certs/cross-mcvr-verisign-g5.cer',
+              'driver-signing/certs/codesign-intermediate.cer',
               'driver-signing/tools/TimeStamping.exe',
               'driver-signing/config/tsa-config.json',
               'driver-signing/scripts/fakesign.ps1',
@@ -134,9 +136,26 @@ jobs:
           if ($unsigned.Count -gt 0) { throw "unsigned drivers: $($unsigned.FullName -join ', ')" }
           $binaries = @($drivers) + @($catalogs)
 
+          # A revoked leaf can never load on real Windows, and a missing
+          # Microsoft cross-certificate makes CI reject the chain root.
+          $revokedLeaf = '6BC9649368643760190234FBB8395F4CACC2C9CB'
+          if ($m.codeSigningCertificate.thumbprint -eq $revokedLeaf) {
+              throw 'the revoked WoSign code-signing certificate is still in use'
+          }
+          $cross = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path 'driver-signing/certs/cross-mcvr-verisign-g5.cer'))
+          if ($cross.Issuer -notmatch 'Microsoft Code Verification Root') {
+              throw 'the cross-certificate is not issued by Microsoft Code Verification Root'
+          }
+          if ($m.crossCertificate.thumbprint -ne $cross.Thumbprint) {
+              throw 'signing.json cross-certificate thumbprint mismatch'
+          }
+          Write-Host "Code-signing leaf: $($m.codeSigningCertificate.subject) ($($m.codeSigningCertificate.thumbprint))"
+          Write-Host "Cross-certificate: $($cross.Subject) ($($cross.Thumbprint))"
+
           # Import the own root on the ephemeral runner and report what Windows
-          # thinks of each signature. Informational only: the code-signing chain
-          # still depends on Microsoft cross-certificates that are not in this repo.
+          # thinks of each signature. Informational only: runners lack the
+          # cached CRLs that the target machine has, so revocation status can
+          # differ from a real installation.
           try {
               Import-Certificate -FilePath 'driver-signing/certs/root-ca.cer' -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
           } catch {

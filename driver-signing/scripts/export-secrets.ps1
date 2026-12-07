@@ -8,9 +8,13 @@
 #   powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.ps1
 #
 # To rebuild the clean PFX from a bulky source PFX (e.g. the one vendored in
-# FuckCertVerifyTime), pass -SourcePfxPath / -SourcePfxPassword. The helper
-# keeps only the certificate that owns the private key, which cuts the base64
-# secret from ~55 KB to ~4 KB.
+# FuckCertVerifyTime), pass -SourcePfxPath / -SourcePfxPassword and ALWAYS pass
+# -SourceThumbprint (or -SourceIndex). That PFX holds many certificates that
+# all carry a private key; picking the first one blindly selects an expired and
+# revoked leaf (the WoSign certificate), which Windows will never load.
+# -SourceChainPath bundles the issuer CA certificate into the exported PFX so
+# signtool can put the whole signing chain into the Authenticode blob. When
+# omitted, certs\codesign-intermediate.cer is used if it exists.
 #
 # NOTE: keep this file ASCII-only (Windows PowerShell 5.1 reads BOM-less .ps1
 # as ANSI).
@@ -21,7 +25,10 @@ param(
     [string]$Password = '',
     [string]$OutDir = '',
     [string]$SourcePfxPath = '',
-    [string]$SourcePfxPassword = ''
+    [string]$SourcePfxPassword = '',
+    [string]$SourceThumbprint = '',
+    [int]$SourceIndex = -1,
+    [string]$SourceChainPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,12 +57,49 @@ if (-not $Password) {
 
 if ($SourcePfxPath) {
     if (-not (Test-Path $SourcePfxPath)) { throw "Source PFX not found: $SourcePfxPath" }
+    if (-not $SourceThumbprint -and $SourceIndex -lt 0) {
+        throw "A bulky source PFX contains several certificates with private keys. Pass -SourceThumbprint <SHA1> or -SourceIndex <n>; refusing to pick one blindly."
+    }
     $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]'Exportable, PersistKeySet'
     $bag = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
     $bag.Import($SourcePfxPath, $SourcePfxPassword, $flags)
-    $leaf = @($bag | Where-Object { $_.HasPrivateKey }) | Select-Object -First 1
-    if (-not $leaf) { throw "No certificate with a private key in $SourcePfxPath" }
-    $pfxBytes = $leaf.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pkcs12, $Password)
+    $candidates = @($bag | Where-Object { $_.HasPrivateKey })
+    if ($candidates.Count -eq 0) { throw "No certificate with a private key in $SourcePfxPath" }
+
+    if ($SourceThumbprint) {
+        $wanted = ($SourceThumbprint -replace '[^0-9A-Fa-f]', '').ToUpperInvariant()
+        $hits = @($candidates | Where-Object { $_.Thumbprint.ToUpperInvariant() -eq $wanted })
+        if ($hits.Count -ne 1) {
+            $seen = (@($candidates | ForEach-Object { "$($_.Thumbprint)  $($_.Subject)" }) -join "`n")
+            throw "No unique certificate with thumbprint $wanted in $SourcePfxPath. Available:`n$seen"
+        }
+        $leaf = $hits[0]
+    } else {
+        if ($SourceIndex -ge $candidates.Count) {
+            throw "SourceIndex $SourceIndex is out of range (0..$($candidates.Count - 1))."
+        }
+        $leaf = $candidates[$SourceIndex]
+    }
+
+    $exportBag = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
+    $exportBag.Add($leaf) | Out-Null
+    if (-not $SourceChainPath) {
+        $defaultChain = Join-Path (Split-Path -Parent $PSScriptRoot) 'certs\codesign-intermediate.cer'
+        if (Test-Path $defaultChain) { $SourceChainPath = $defaultChain }
+    }
+    if ($SourceChainPath) {
+        if (-not (Test-Path $SourceChainPath)) { throw "Chain certificate not found: $SourceChainPath" }
+        $extra = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
+        $extra.Import($SourceChainPath)
+        foreach ($c in $extra) { $exportBag.Add($c) | Out-Null }
+        Write-Host "Bundled $($extra.Count) issuer certificate(s) from $SourceChainPath"
+    }
+    try {
+        $pfxBytes = $exportBag.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pkcs12, $Password)
+    } catch {
+        Write-Warning "Could not bundle the issuer CA ($($_.Exception.Message)); exporting the leaf only. The signing machine must then already have the intermediate CA."
+        $pfxBytes = $leaf.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pkcs12, $Password)
+    }
     [System.IO.File]::WriteAllBytes($PfxPath, $pfxBytes)
     $der = $leaf.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
     $b64der = [Convert]::ToBase64String($der, [Base64FormattingOptions]::InsertLineBreaks)
@@ -64,7 +108,7 @@ if ($SourcePfxPath) {
         "-----BEGIN CERTIFICATE-----`n$b64der`n-----END CERTIFICATE-----`n",
         ([System.Text.UTF8Encoding]::new($false)))
     Write-Host "Repacked PFX ($($pfxBytes.Length) bytes) and refreshed certs\codesign-leaf.cer"
-    Write-Host "Leaf: $($leaf.Subject)"
+    Write-Host "Leaf: $($leaf.Subject) [$($leaf.Thumbprint)]"
 }
 
 if (-not (Test-Path $PfxPath))   { throw "PFX not found: $PfxPath" }

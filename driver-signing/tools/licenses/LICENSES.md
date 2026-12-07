@@ -1,8 +1,12 @@
 # Licenses for the vendored signing tools
 
 Only the *tools* in `driver-signing/tools/` come from third parties. **No
-certificate, root, timestamp or trust anchor from those projects is shipped or
-trusted.** The timestamp CA in `driver-signing/certs/` is ours.
+third-party CA root or timestamp trust anchor is shipped or trusted.** The
+timestamp CA in `driver-signing/certs/` is ours. The other public certificates
+in that folder (code-signing leaf, issuer CA, Microsoft cross-certificate) are
+signing-chain elements: they contain no private keys, are never imported into
+the user's machine, and the cross-certificate chains to the Microsoft Code
+Verification Root that Windows already trusts.
 
 | File | Upstream | License |
 |---|---|---|
@@ -17,7 +21,7 @@ trusted.** The timestamp CA in `driver-signing/certs/` is ours.
 |---|---|---|
 | `DISCLAIMER-FakeSign-EN.txt` | FakeSign `LICENSE-ENUS`, verbatim | Upstream's **disclaimer licence**: the technique may only be used for security research / non-commercial technical exploration. It applies in addition to the MIT code licence and is referenced by `docs/SIGNING.md`. |
 | `DISCLAIMER-FakeSign-ZHCN.txt` | FakeSign `LICENSE-ZHCN`, verbatim | Chinese original of the same disclaimer licence. |
-| `LICENSE-FuckCertVerifyTimeValidity-MIT.txt` | `FuckCertVerifyTime/FuckCertVerifyTimeValidity/FuckCertVerifyTimeValidity/LICENSE`, verbatim | MIT text for the project the revoked code-signing certificate came from; cited by `THIRD-PARTY-NOTICES.md`. |
+| `LICENSE-FuckCertVerifyTimeValidity-MIT.txt` | `FuckCertVerifyTime/FuckCertVerifyTimeValidity/FuckCertVerifyTimeValidity/LICENSE`, verbatim | MIT text for the project the code-signing leaves came from; cited by `THIRD-PARTY-NOTICES.md`. |
 
 These files are pure licence text and contain no keys, certificates or secrets.
 The upstream directories they came from are **not** part of this repository;
