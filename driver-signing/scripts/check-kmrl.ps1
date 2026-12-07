@@ -39,8 +39,14 @@ $ciDir = Join-Path $env:windir 'System32\CodeIntegrity'
 function Import-CertFile {
     param([Parameter(Mandatory = $true)][string]$Path)
     $bytes = [System.IO.File]::ReadAllBytes($Path)
-    if ($bytes.Length -gt 2 -and $bytes[0] -eq 0x30 -and $bytes[1] -eq 0x82) {
-        return [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($bytes)
+    # A DER certificate starts with a SEQUENCE tag. The length octet can be
+    # short form, 0x81 or 0x82, so do not assume any particular value.
+    if ($bytes.Length -gt 2 -and $bytes[0] -eq 0x30) {
+        try {
+            return [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($bytes)
+        } catch {
+            # Not a parseable DER certificate - fall through to PEM.
+        }
     }
     $text = [System.Text.Encoding]::ASCII.GetString($bytes)
     $body = $text -replace '-----BEGIN CERTIFICATE-----', ''
