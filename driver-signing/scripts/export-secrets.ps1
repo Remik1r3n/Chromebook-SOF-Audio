@@ -92,7 +92,8 @@ if ($SourcePfxPath) {
     $blockedLeaves = @(
         '6BC9649368643760190234FBB8395F4CACC2C9CB',
         'DF788AA00EB400B552923518108EB1D4F5B7176B',
-        'D715230B535C8937B469632EC6158761FD18AD21'
+        'D715230B535C8937B469632EC6158761FD18AD21',
+        'FE6885F629D920DCE90FB03F0DB7B95709811C0D'
     )
     if ($blockedLeaves -contains $leaf.Thumbprint.ToUpperInvariant()) {
         Write-Warning "Leaf $($leaf.Thumbprint) is revoked or blacklisted by the Windows kernel KMRL. Drivers signed with it will not load. Run driver-signing\scripts\check-kmrl.ps1 on the target machine and pick a different thumbprint."

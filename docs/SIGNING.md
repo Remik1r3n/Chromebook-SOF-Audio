@@ -5,14 +5,17 @@ The operational guide (certificates, secrets, build commands, thumbprints) is
 **[driver-signing/SECRETS.md](../driver-signing/SECRETS.md)**. This page records
 the trust model, what changes on a user's PC, and the limits.
 
-> **Real-machine status (2026-12-07).** Two 0.7.0 packages have been installed
-> on Windows 10 Enterprise LTSC 2021 (19044.7846) with Secure Boot OFF, HVCI OFF
-> and no `testsigning`, and **both were refused** (Kernel-PnP 219, CodeIntegrity
-> 3004/3089). The forged timestamp and the own CA chain were fine in both cases;
-> the code-signing chain was not. The current package fixes the second failure
-> (a kernel-only revocation list) but has **not yet been installed on real
-> hardware**. CI green has already failed twice as an acceptance test — see
-> [Why the first two packages failed](#why-the-first-two-packages-failed) and
+> **Real-machine status (2026-12-08).** Three 0.7.0 packages have been installed
+> on Windows 10 Enterprise LTSC 2021 (19044.7846) and **all three were refused**
+> (Kernel-PnP 219, CodeIntegrity 3004/3089). All three CI builds were green.
+> Package 1 failed because the chain had no `/ac` cross-certificate
+> (`VerificationError=7`), package 2 because the leaf is in the kernel-mode
+> revocation list (`VerificationError=4`), and package 3 (the thawte leaf that is
+> *absent* from `driver.stl`) failed for a reason that was **not recorded** — the
+> event log was not read. The leaf, the timestamp chain, Secure Boot and the
+> 2026-04 policy are all still candidates. **Do not swap the certificate a fourth
+> time without reading 3089.** See
+> [Decide before swapping](#decide-before-swapping-the-certificate-again) and
 > [Acceptance criteria](#acceptance-criteria).
 
 ## The two chains
@@ -108,6 +111,53 @@ revocation is not**.
 `fakesign.ps1` now hard-fails on all three known-bad leaves, and
 `driver-release.yml` asserts the same in CI.
 
+## Decide before swapping the certificate again
+
+Package 3 used a leaf that was **not** in the KMRL and still failed, so the leaf
+is no longer the only suspect. Three inputs never changed across the three
+failed builds: the own timestamp CA, the forged signing time, and the machine's
+firmware / policy state. Before picking another leaf, run this **elevated on the
+machine that just failed**:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File diagnostics\screen-candidates.ps1 -ShowEvents
+```
+
+`diagnostics\` ships inside the release ZIP (and is installed under `{app}`).
+The script finds `candidates.json` beside itself and `signing.json` one folder
+up, then reports, in one pass:
+
+| Check | Why it decides the next step |
+|---|---|
+| `Confirm-SecureBootUEFI` | On Windows 10 1607+ a cross-signed driver is only permitted when Secure Boot is OFF, the PC was upgraded from an older release, or the leaf predates 2015-07-29. If Secure Boot is actually ON, **no** leaf will ever load. |
+| `VerifiedAndReputablePolicyState` | A non-zero 2026-04 Windows Driver Policy blocks cross-signed drivers regardless of the leaf. |
+| Last CodeIntegrity 3089 | `4` = KMRL hit (a new leaf can help); `7` = `/ac` chain broken (a new leaf will not help); `9` = timestamp chain untrusted (a new leaf will not help). |
+| `signing.json` leaf TBS SHA-1 | Says directly whether the previous failure was even a KMRL problem. |
+| All 14 candidates vs `driver.stl` | The KMRL is machine- and update-specific; analysis done on a different machine is not evidence. |
+
+If the newest `VerificationError` is 7 or 9, or Secure Boot / the 2026-04 policy
+is active, the script stops with exit code 3: fix that blocker instead of
+rotating certificates again. Only `VerificationError=4` plus a CLEAN candidate
+justifies a fourth leaf swap. With no readable 3089 event it exits 4 and prints
+a conditional pick — still not permission to guess.
+
+`candidates.json` is public metadata (thumbprints, TBS SHA-1, validity, chain,
+forged signing times) derived from the 51 source PFXes. It contains **no private
+keys and no PFX passwords**. Each candidate records the MCVR cross-certificate
+it needs:
+
+| Chain | `/ac` file | SHA-1 |
+|---|---|---|
+| thawte / Thawte-G2 | `certs\cross-mcvr.cer` (default) | `5538E9FEC14030B740152349E115A1165D29074A` |
+| VeriSign G5 | `certs\cross-mcvr-verisign-g5.cer` | `57534CCC33914C41F70E2CBB2103A1DB18817D8B` |
+
+Two build inputs must follow the chosen leaf: `-SignTime` (many 2015-issued
+leaves only cover `2016-01-31T00:00:00`) and `-CrossCert`. Both are exposed as
+`sign_time` / `cross_cert` on the manual `workflow_dispatch`, and CI now asserts
+that `signing.json` agrees with them. The own TSA and root are valid 2000–2099,
+so either forged time is inside their window; Microsoft's policy keys off the
+leaf's **issue date** (before 2015-07-29), not the timestamp year.
+
 ## What a build does
 
 `scripts\package.ps1` dot-sources `driver-signing/scripts/fakesign.ps1`:
@@ -147,9 +197,13 @@ private keys.
 ## Acceptance criteria
 
 CI success only proves the Authenticode blob was written and the chain material
-is present. **All three** checks below are required before the driver can be
-considered working:
+is present. **All four** checks below are required before the driver can be
+considered working. Three green builds have already failed these tests:
 
+0. On the **target machine**, **first**:
+   `diagnostics\screen-candidates.ps1 -ShowEvents` (elevated) reports Secure
+   Boot OFF, the 2026-04 policy inactive, and the last 3089 `VerificationError`.
+   If that code is 7 or 9, stop — this is not a certificate problem.
 1. On the build machine:
    `signtool verify /v /kp out\package\cbsof\cbsof.sys` prints an independent
    `Cross Certificate Chain` and `Number of errors: 0`.
@@ -219,11 +273,15 @@ considered working:
 | `driver-signing/SECRETS.md` | the three GitHub secrets, certificate rotation, lifecycle |
 | `driver-signing/certs/root-ca.cer`, `tsa.crt` | public own timestamp root and TSA responder |
 | `driver-signing/certs/codesign-leaf.cer` | public part of the current code-signing leaf |
-| `driver-signing/certs/codesign-intermediate.cer` | thawte SHA256 Code Signing CA (chain element) |
-| `driver-signing/certs/cross-mcvr.cer` | MCVR cross-certificate passed to `signtool /ac` |
-| `driver-signing/scripts/check-kmrl.ps1` | target-machine KMRL check; run before every install |
+| `driver-signing/certs/codesign-intermediate.cer` | thawte SHA256 Code Signing CA (default chain element) |
+| `driver-signing/certs/codesign-intermediate-verisign-g5.cer` | VeriSign Class 3 Code Signing 2010 CA, for VeriSign-G5 leaves |
+| `driver-signing/certs/cross-mcvr.cer` | thawte Primary Root CA cross-certificate (default `signtool /ac`) |
+| `driver-signing/certs/cross-mcvr-verisign-g5.cer` | VeriSign G5 cross-certificate, for VeriSign-G5 leaves |
+| `driver-signing/candidates.json` | public metadata for 14 candidate leaves; no keys, no passwords |
+| `driver-signing/scripts/screen-candidates.ps1` | one-shot 3089 + Secure Boot + KMRL diagnosis on the target machine |
+| `driver-signing/scripts/check-kmrl.ps1` | single-leaf KMRL check; run before every install |
 | `driver-signing/scripts/export-secrets.ps1`, `restore-secrets.ps1` | base64 secret export / CI restore |
 | `driver-signing/scripts/fakesign.ps1` | checks, `DriverVer` rewrite, signing, manifest |
-| `scripts/package.ps1` | `-SignMode FakeSign|Test`, `-SystemTimeWorkaround`, `-CrossCert` |
+| `scripts/package.ps1` | `-SignMode FakeSign\|Test`, `-SystemTimeWorkaround`, `-SignTime`, `-CrossCert`; ships `out/package/diagnostics/` |
 | `scripts/install-on-chromebook.ps1` | imports/removes the own root; no BCD changes |
 | `out/package/signing.json`, `out/package/trust/` | build-time manifest and the one root shipped |

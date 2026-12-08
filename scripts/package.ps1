@@ -178,6 +178,17 @@ if ($useFake) {
     }
 }
 Remove-Item (Join-Path $out "devcon.exe") -ErrorAction SilentlyContinue   # no longer needed (newdev.dll)
+
+# Ship the pre-install kernel diagnostics inside the release zip. On the target
+# machine, run diagnostics\screen-candidates.ps1 ELEVATED: it finds candidates.json
+# beside itself and signing.json one folder up, then reports the last CodeIntegrity
+# 3089 error and which leaves are clean on THIS machine's driver.stl.
+$diag = Join-Path $out "diagnostics"
+New-Item -ItemType Directory -Force $diag | Out-Null
+Copy-Item (Join-Path $root "driver-signing\candidates.json") $diag
+Copy-Item (Join-Path $root "driver-signing\scripts\screen-candidates.ps1") $diag
+Copy-Item (Join-Path $root "driver-signing\scripts\check-kmrl.ps1") $diag
+
 Write-Host "Packages are in $out"
 
 # ---- installer and zip (version from the source INF's DriverVer) -------------

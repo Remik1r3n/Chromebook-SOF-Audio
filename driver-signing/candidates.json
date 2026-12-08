@@ -1,0 +1,300 @@
+{
+  "note": "Public metadata only: no private keys and no PFX passwords. Run driver-signing/scripts/screen-candidates.ps1 ELEVATED ON THE TARGET WINDOWS BOX before picking a leaf. A green CI build is NOT kernel acceptance: three green builds have already been rejected by a real kernel.",
+  "kernelRule": "Secure Boot must be OFF (or the PC upgraded from a pre-1607 release). The leaf must be issued before 2015-07-29, chain to Microsoft Code Verification Root via /ac, and its TBSCertificate SHA-1 must be absent from CodeIntegrity\\driver.stl (KMRL). A forged signing time only has to fall inside the leaf and TSA validity windows; 2016-01-31 is usable on this basis.",
+  "forgedTimes": [
+    "2015-01-01T00:00:00",
+    "2016-01-31T00:00:00"
+  ],
+  "candidates": [
+    {
+      "id": "tw-a7dc8c",
+      "thumbprint": "A7DC8CB973EF5F54AF0889549D84DEE51A7DB839",
+      "tbsSha1": "28F9CCE316782477686FC5DB8D1E5CBBAEDA9DDA",
+      "subject": "C=TW, ST=TAIWAN, L=HSINCHU, O=MEDIATEK INC., CN=MEDIATEK INC.",
+      "issuer": "C=US, O=VeriSign, Inc., OU=VeriSign Trust Network, OU=Terms of use at https://www.verisign.com/rpa (c)10, CN=VeriSign Cl",
+      "notBefore": "May 26 00:00:00 2014 GMT",
+      "notAfter": "Jun 24 23:59:59 2017 GMT",
+      "chain": "VeriSign-G5",
+      "crossCert": "cross-mcvr-verisign-g5.cer",
+      "validSignTimes": [
+        "2015-01-01T00:00:00",
+        "2016-01-31T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "MediatekInc-www.mediatek.com.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate-verisign-g5.cer"
+    },
+    {
+      "id": "cn-07e871",
+      "thumbprint": "07E871B66C69F35AE4A3C7D3AD5C44F3497807A1",
+      "tbsSha1": "C7ACFDFC234A3BB37535CBE2785D9202B4B0A10C",
+      "subject": "C=CN, ST=Shandong, L=Binzhou, O=Binzhoushi Yongyu Feed Co.,LTd., CN=Binzhoushi Yongyu Feed Co.,LTd.",
+      "issuer": "C=US, O=Thawte, Inc., CN=Thawte Code Signing CA - G2",
+      "notBefore": "Jan 17 00:00:00 2014 GMT",
+      "notAfter": "Jan 17 23:59:59 2016 GMT",
+      "chain": "Thawte-G2",
+      "crossCert": "cross-mcvr.cer",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "440.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate.cer"
+    },
+    {
+      "id": "cn-2b17a4",
+      "thumbprint": "2B17A497615DE5585FB5427A6452F2A5C8C03FF4",
+      "tbsSha1": "889B01D77A969FE7C53A0DA516B055C102A7912A",
+      "subject": "C=CN, ST=Beijing, L=Beijing, O=GigaDevice Semiconductor (Beijing) Inc., CN=GigaDevice Semiconductor (Beijing) Inc.",
+      "issuer": "C=US, O=VeriSign, Inc., OU=VeriSign Trust Network, OU=Terms of use at https://www.verisign.com/rpa (c)10, CN=VeriSign Cl",
+      "notBefore": "Jun 15 00:00:00 2015 GMT",
+      "notAfter": "Jun  9 23:59:59 2018 GMT",
+      "chain": "VeriSign-G5",
+      "crossCert": "cross-mcvr-verisign-g5.cer",
+      "validSignTimes": [
+        "2016-01-31T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "GigaDevice_Abc123456.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate-verisign-g5.cer"
+    },
+    {
+      "id": "cn-1f3328",
+      "thumbprint": "1F33285626E81F4845936C7A2A55A46F6DADA651",
+      "tbsSha1": "FA06367E250EED1F9C5C2BB81487C3F47EB0FE7D",
+      "subject": "C=CN, ST=Guangdong, L=Guangzhou, O=Guangzhou Kingteller Technology Co.,Ltd., OU=Digital ID Class 3 - Microsoft Software ",
+      "issuer": "C=US, O=VeriSign, Inc., OU=VeriSign Trust Network, OU=Terms of use at https://www.verisign.com/rpa (c)10, CN=VeriSign Cl",
+      "notBefore": "Aug 27 00:00:00 2012 GMT",
+      "notAfter": "Aug 27 23:59:59 2015 GMT",
+      "chain": "VeriSign-G5",
+      "crossCert": "cross-mcvr-verisign-g5.cer",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "Guangzhou_Kingteller-Abc123456.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate-verisign-g5.cer"
+    },
+    {
+      "id": "kr-041ec2",
+      "thumbprint": "041EC263745C4FE176C09E874DF81F26A1A33354",
+      "tbsSha1": "4144662FF092EDC9B4C47202BE08270DD6848635",
+      "subject": "C=KR, ST=Seoul, L=Geumcheon-gu, O=IZEX, OU=Digital ID Class 3 - Microsoft Software Validation v2, CN=IZEX",
+      "issuer": "C=US, O=VeriSign, Inc., OU=VeriSign Trust Network, OU=Terms of use at https://www.verisign.com/rpa (c)10, CN=VeriSign Cl",
+      "notBefore": "Feb 27 00:00:00 2012 GMT",
+      "notAfter": "Feb 26 23:59:59 2015 GMT",
+      "chain": "VeriSign-G5",
+      "crossCert": "cross-mcvr-verisign-g5.cer",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "IZexCert-izex1588.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate-verisign-g5.cer"
+    },
+    {
+      "id": "us-30632e",
+      "thumbprint": "30632EA310114105969D0BDA28FDCE267104754F",
+      "tbsSha1": "F049A238763D4A90B148AB10A500F96EBF1DC436",
+      "subject": "C=US, ST=California, L=SANTA CLARA, O=NVIDIA Corporation, CN=NVIDIA Corporation",
+      "issuer": "C=US, O=VeriSign, Inc., OU=VeriSign Trust Network, OU=Terms of use at https://www.verisign.com/rpa (c)10, CN=VeriSign Cl",
+      "notBefore": "Jul 28 00:00:00 2015 GMT",
+      "notAfter": "Jul 26 23:59:59 2018 GMT",
+      "chain": "VeriSign-G5",
+      "crossCert": "cross-mcvr-verisign-g5.cer",
+      "validSignTimes": [
+        "2016-01-31T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "NVIDIA-Newer-nv1d1aRules.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate-verisign-g5.cer"
+    },
+    {
+      "id": "cn-00d426",
+      "thumbprint": "00D4265D065A40675F8B8127354A9FF9CF5653DA",
+      "tbsSha1": "D0EECDA8F516855B24AD21DD3A0784B7C5D38853",
+      "subject": "C=CN, ST=山东省, L=济南市, O=山东爱书人现代教育科技有限公司, CN=山东爱书人现代教育科技有限公司",
+      "issuer": "C=US, O=Thawte, Inc., CN=Thawte Code Signing CA - G2",
+      "notBefore": "Apr  7 00:00:00 2015 GMT",
+      "notAfter": "Apr  6 23:59:59 2017 GMT",
+      "chain": "Thawte-G2",
+      "crossCert": "cross-mcvr.cer",
+      "validSignTimes": [
+        "2016-01-31T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "山东爱书人现代教育科技有限公司（2015-2017）.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate.cer"
+    },
+    {
+      "id": "cn-dc24dc",
+      "thumbprint": "DC24DCCD1D6ABC20A1A3AFEB0D919E3C6F565F18",
+      "tbsSha1": "D4E5F9BA9C14AF22E8B023E8634374228DACA745",
+      "subject": "C=CN, ST=上海市, L=上海市, O=科云（上海）信息技术有限公司, CN=科云（上海）信息技术有限公司",
+      "issuer": "C=US, O=VeriSign, Inc., OU=VeriSign Trust Network, OU=Terms of use at https://www.verisign.com/rpa (c)10, CN=VeriSign Cl",
+      "notBefore": "Apr  2 00:00:00 2015 GMT",
+      "notAfter": "Apr  1 23:59:59 2018 GMT",
+      "chain": "VeriSign-G5",
+      "crossCert": "cross-mcvr-verisign-g5.cer",
+      "validSignTimes": [
+        "2016-01-31T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "科云（上海）信息技术有限公司（2015-2018）密码：没有密码.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate-verisign-g5.cer"
+    },
+    {
+      "id": "cn-fe6885",
+      "thumbprint": "FE6885F629D920DCE90FB03F0DB7B95709811C0D",
+      "tbsSha1": "793928D727D8FA74ACA6405372EE68D378107F91",
+      "subject": "C=CN, ST=广西, L=崇左市, O=No Organization Affiliation, OU=Individual Developer, CN=善君 韦",
+      "issuer": "C=US, O=thawte, Inc., CN=thawte SHA256 Code Signing CA",
+      "notBefore": "Dec 29 00:00:00 2014 GMT",
+      "notAfter": "Dec 29 23:59:59 2015 GMT",
+      "chain": "Thawte-SHA256",
+      "crossCert": "cross-mcvr.cer",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": true,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "Certs-Password--bbs.kafan.cn.pfx",
+      "previouslyFailedOnTarget": true,
+      "intermediateCert": "codesign-intermediate.cer"
+    },
+    {
+      "id": "cn-d71523",
+      "thumbprint": "D715230B535C8937B469632EC6158761FD18AD21",
+      "tbsSha1": "D1FAB71F563191354037FE0BB8BF73718C721E45",
+      "subject": "C=CN, ST=Guangdong, L=Shenzhen, O=Shenzhen Luyoudashi Technology Co., Ltd., OU=Digital ID Class 3 - Microsoft Software V",
+      "issuer": "C=US, O=VeriSign, Inc., OU=VeriSign Trust Network, OU=Terms of use at https://www.verisign.com/rpa (c)10, CN=VeriSign Cl",
+      "notBefore": "May  6 00:00:00 2014 GMT",
+      "notAfter": "May  6 23:59:59 2015 GMT",
+      "chain": "VeriSign-G5",
+      "crossCert": "cross-mcvr-verisign-g5.cer",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": true,
+      "knownKmrlBlocked": true,
+      "sourcePfx": "Certs-Password--bbs.kafan.cn.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": "codesign-intermediate-verisign-g5.cer"
+    },
+    {
+      "id": "cn-df788a",
+      "thumbprint": "DF788AA00EB400B552923518108EB1D4F5B7176B",
+      "tbsSha1": "0308508B5A3FCD330BBF28931F8E1A9C93C3EE69",
+      "subject": "C=CN, ST=Beijing, L=Beijing, O=Beijing JoinHope Image Technology Ltd., CN=Beijing JoinHope Image Technology Ltd.",
+      "issuer": "C=US, O=VeriSign, Inc., OU=VeriSign Trust Network, OU=Terms of use at https://www.verisign.com/rpa (c)10, CN=VeriSign Cl",
+      "notBefore": "May 16 00:00:00 2014 GMT",
+      "notAfter": "May 16 23:59:59 2015 GMT",
+      "chain": "VeriSign-G5",
+      "crossCert": "cross-mcvr-verisign-g5.cer",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": true,
+      "inOld14Bundle": true,
+      "knownKmrlBlocked": true,
+      "sourcePfx": "Certs-Password--bbs.kafan.cn.pfx",
+      "previouslyFailedOnTarget": true,
+      "intermediateCert": "codesign-intermediate-verisign-g5.cer"
+    },
+    {
+      "id": "cn-3d81b6",
+      "thumbprint": "3D81B69EE4A7AAD6B4DF413B016FF2DD75B954FC",
+      "tbsSha1": "A676DD94AA8DC481159358A4396872CAA923B5E1",
+      "subject": "C=CN, ST=广东省, L=深圳市, O=深圳市巨石安全科技有限公司, emailAddress=sales@jvshi.com, CN=深圳市巨石安全科技有限公司",
+      "issuer": "C=CN, O=WoSign CA Limited, CN=WoSign Class 3 Code Signing CA",
+      "notBefore": "Jul  2 01:58:35 2014 GMT",
+      "notAfter": "Jul  2 01:58:35 2015 GMT",
+      "chain": "WoSign",
+      "crossCert": "",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": false,
+      "inOld14Bundle": false,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "深圳市巨石 - vSW.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": ""
+    },
+    {
+      "id": "de-b7c646",
+      "thumbprint": "B7C646E3A433986E165BA45B209DA4A2C4111939",
+      "tbsSha1": "4E0B768445ADEE2E823BB5B412953FDEC411C5DB",
+      "subject": "C=DE, O=Luca Marcone, CN=Luca Marcone, emailAddress=marconeluca@gmail.com",
+      "issuer": "C=PL, O=Unizeto Technologies S.A., OU=Certum Certification Authority, CN=Certum Code Signing CA",
+      "notBefore": "Dec 30 14:06:53 2014 GMT",
+      "notAfter": "Dec 30 14:06:53 2015 GMT",
+      "chain": "Certum",
+      "crossCert": "",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": false,
+      "inOld14Bundle": true,
+      "knownKmrlBlocked": false,
+      "sourcePfx": "Certs-Password--bbs.kafan.cn.pfx",
+      "previouslyFailedOnTarget": false,
+      "intermediateCert": ""
+    },
+    {
+      "id": "cn-6bc964",
+      "thumbprint": "6BC9649368643760190234FBB8395F4CACC2C9CB",
+      "tbsSha1": "5BFDE0C2B5E7D59C90D04C3CE296EB4654B17B2E",
+      "subject": "C=CN, ST=浙江省, L=绍兴市, O=绍兴易游网络科技有限公司, emailAddress=sxyywl@126.com, CN=绍兴易游网络科技有限公司",
+      "issuer": "C=CN, O=WoSign CA Limited, CN=WoSign Class 3 Code Signing CA",
+      "notBefore": "May  5 04:06:20 2014 GMT",
+      "notAfter": "May  6 04:06:20 2015 GMT",
+      "chain": "WoSign",
+      "crossCert": "",
+      "validSignTimes": [
+        "2015-01-01T00:00:00"
+      ],
+      "usable": false,
+      "inOld14Bundle": true,
+      "knownKmrlBlocked": true,
+      "sourcePfx": "Certs-Password--bbs.kafan.cn.pfx",
+      "previouslyFailedOnTarget": true,
+      "intermediateCert": ""
+    }
+  ],
+  "crossCertificates": {
+    "cross-mcvr.cer": "thawte Primary Root CA cross-certificate issued by MCVR (fwlink 321785), SHA1 5538E9FEC14030B740152349E115A1165D29074A; use for Thawte-G2 and thawte SHA256 chains. This is the current default in fakesign.ps1.",
+    "cross-mcvr-verisign-g5.cer": "VeriSign Class 3 Public Primary CA - G5 cross-certificate issued by MCVR (fwlink 321787), SHA1 57534CCC33914C41F70E2CBB2103A1DB18817D8B; use for VeriSign-G5 chains with -CrossCert."
+  },
+  "signTimeRule": "Use the first entry of each candidate validSignTimes with scripts\\package.ps1 -SignTime (or the CI sign_time input). The default is 2015-01-01T00:00:00.",
+  "intermediateCertificates": {
+    "codesign-intermediate.cer": "thawte SHA256 Code Signing CA (current default, SHA1 D00CFDBF46C98A838BC10DC4E097AE0152C461BC).",
+    "codesign-intermediate-verisign-g5.cer": "VeriSign Class 3 Code Signing 2010 CA, SHA1 495847A93187CFB8C71F840CB7B41497AD95C64F; use with -SourceChainPath for VeriSign-G5 leaves."
+  }
+}

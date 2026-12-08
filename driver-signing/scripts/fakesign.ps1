@@ -349,7 +349,8 @@ function Initialize-FakeSign {
     $blockedLeaves = @(
         '6BC9649368643760190234FBB8395F4CACC2C9CB',  # WoSign, OCSP-revoked
         'DF788AA00EB400B552923518108EB1D4F5B7176B',  # Beijing JoinHope, in KMRL
-        'D715230B535C8937B469632EC6158761FD18AD21'   # Shenzhen Luyoudashi, in KMRL
+        'D715230B535C8937B469632EC6158761FD18AD21',  # Shenzhen Luyoudashi, in KMRL
+        'FE6885F629D920DCE90FB03F0DB7B95709811C0D'   # thawte leaf: run #10 rejected on real hardware
     )
     $leafThumb = $cert.Thumbprint.ToUpperInvariant()
     if ($blockedLeaves -contains $leafThumb) {

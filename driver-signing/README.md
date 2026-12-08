@@ -6,15 +6,18 @@ checkout 出来，就能直接产出**已签名、不需要 testsigning** 的驱
 私钥不在这里。私钥以 base64 存进 GitHub Actions Secret，构建时由
 `scripts/restore-secrets.ps1` 还原到 runner 的临时目录，构建结束后删除。
 
-> **2026-12-07 第二轮实机结论**：前一个包（Beijing JoinHope 叶证书 + VeriSign G5
-> 交叉证书）在用户态 **100% 全绿**（`signtool verify /v /kp` 出现完整
-> `Cross Certificate Chain`、0 errors，内核 `KnownRoot=8` 证明交叉证书已生效），
-> 但驱动**依然被拒绝加载**（CodeIntegrity 3089 `VerificationError=4`）。原因是
-> Windows 内核专用的吊销列表 `CodeIntegrity\driver.stl`（KMRL）按叶证书
-> **TBSCertificate 的 SHA-1** 精确匹配，与时间、CRL/OCSP、根信任、`signtool /kp`
-> 全部无关。上一次选的叶证书恰好是列表第一条。现在已换成该列表里没有的
-> thawte 叶证书，并新增 `scripts/check-kmrl.ps1` 供装机前自查。
-> **新包还没实机验证过。**
+> **2026-12-08 第三轮实机结论**：已经连续三个包、三次 CI 全绿，但**三次实机
+> 全部被拒绝加载**。第 1 个包缺 `/ac` 交叉证书（`VerificationError=7`），第 2 个包
+> 的叶证书命中内核 KMRL（`VerificationError=4`），第 3 个包用的 thawte 叶证书
+> **并不在 KMRL 里**，却仍然失败——而当时没有读 3089 日志，所以失败原因未知。
+>
+> 因此**不要第四次盲目换证书**。三次构建里始终没变的是：自有时间戳 CA、伪造
+> 签名时间、以及目标机的固件 / 策略状态。请先在目标机上以管理员身份运行
+> `diagnostics\screen-candidates.ps1 -ShowEvents`（发布包内自带）：它会一次读出
+> Secure Boot 状态、2026-04 策略状态、最近一条 3089 的 `VerificationError`、
+> 上一个包的叶证书 TBS SHA-1 是否命中 KMRL，以及 14 张候选证书在本机
+> `driver.stl` 里的黑白名单。只有 `VerificationError=4` 且有 CLEAN 候选时，
+> 换证书才有意义；7 / 9 或 Secure Boot 开着时换任何叶证书都是白费。
 
 ## 信任模型（重要）
 
@@ -43,9 +46,10 @@ checkout 出来，就能直接产出**已签名、不需要 testsigning** 的驱
   `trust` 数组恒定只有 1 张，就是自己的根。安装程序只导入这一张，卸载时按指纹
   精确移除。
 - 本地 TSA（`tools/TimeStamping.exe`）只在构建时监听 `127.0.0.1`，把签名时间伪造成
-  `2015-01-01T00:00:00`，正好落在代码签名证书有效期内。构建结束立即关闭。
+  `-SignTime`（默认 `2015-01-01T00:00:00`，也可设 `2016-01-31T00:00:00`），
+  必须落在代码签名证书和自有 TSA 证书的有效期内。构建结束立即关闭。
 
-### 为什么连续换了两次证书
+### 为什么换了三次证书都没成功
 
 | 失败原因 | 伪造时间戳能否解决 | 用户态 `signtool /kp` 能否发现 |
 |---|---|---|
@@ -54,6 +58,11 @@ checkout 出来，就能直接产出**已签名、不需要 testsigning** 的驱
 | 根被 Windows CTL 显式不信任 | **不能** | 会报 |
 | 签名里没有微软交叉证书 | **不能**（内核 `VerificationError=7` 无效根） | 会报，且 `/kp` 无 `Cross Certificate Chain` |
 | **叶证书命中内核 KMRL（`driver.stl`）** | **不能**（匹配无时间维度） | **完全看不出来，`/kp` 显示 Valid / 0 errors** |
+
+第三次失败用的是 `FE6885F6…`（TBS `793928D7…`），它**不在**这份 KMRL 里，
+用户态链也全绿，却仍然加载不了。由于当时没有读 3089，根因至今未确认——
+可能是 `/ac` 链、时间戳链、Secure Boot 实际状态或 2026-04 策略。这也正是
+`screen-candidates.ps1` 存在的原因：先把错误码拿到手，再决定要不要换证书。
 
 最后一行是第二次实机失败的根因，也是最容易踩的坑：
 `C:\Windows\System32\CodeIntegrity\driver.stl` 是一个
@@ -90,9 +99,13 @@ Windows 是按**伪造出来的签名时间**（2015）去校验时间戳证书�
 | `certs/root-ca.cer` | 自己的自签时间戳根，装机时导入 | ✅ |
 | `certs/tsa.crt` | 自己的 TSA 响应证书，EKU = timeStamping | ✅ |
 | `certs/codesign-leaf.cer` | 当前代码签名证书的**公开部分**（无私钥） | ✅ |
-| `certs/codesign-intermediate.cer` | thawte SHA256 Code Signing CA（链中间证书） | ✅ |
-| `certs/cross-mcvr.cer` | 微软 MCVR 签发的公开交叉证书，传给 `signtool /ac` | ✅ |
-| `scripts/check-kmrl.ps1` | 在目标 Windows 机器上检查叶证书 TBS SHA-1 是否命中内核 KMRL | ✅ |
+| `certs/codesign-intermediate.cer` | thawte SHA256 Code Signing CA（当前默认链中间证书） | ✅ |
+| `certs/codesign-intermediate-verisign-g5.cer` | VeriSign Class 3 Code Signing 2010 CA（VeriSign-G5 候选用） | ✅ |
+| `certs/cross-mcvr.cer` | thawte Primary Root CA 交叉证书（MCVR 签发），默认 `signtool /ac` | ✅ |
+| `certs/cross-mcvr-verisign-g5.cer` | VeriSign G5 交叉证书（MCVR 签发），VeriSign-G5 链专用 | ✅ |
+| `candidates.json` | 51 个源 PFX 里筛出的 14 张候选的**公开元数据**（指纹、TBS SHA-1、有效期、链、可用签名时间）；无私钥、无密码 | ✅ |
+| `scripts/screen-candidates.ps1` | 目标机一次性诊断：3089 错误码 + Secure Boot + 策略 + 全部候选的 KMRL 比对，并给出构建命令 | ✅ |
+| `scripts/check-kmrl.ps1` | 单张叶证书的 TBS SHA-1 是否命中内核 KMRL | ✅ |
 | `tools/TimeStamping.exe` + 依赖 DLL | FakeSign 的本地 RFC3161 服务器（MIT） | ✅ |
 | `tools/hooked/` | 手工兜底用的 HookSigntool GUI 签名器（MIT） | ✅ |
 | `tools/licenses/` | MIT 全文 + FakeSign 中英免责许可 + FuckCertVerifyTimeValidity MIT | ✅ |
@@ -127,13 +140,17 @@ Windows 是按**伪造出来的签名时间**（2015）去校验时间戳证书�
 # 0) 只需一次：生成 base64 secret 文本（值写进 private-files-no-upload\signing-assets\secrets\，不打印）
 powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.ps1
 
-# 1) 装机前必做：在目标机器上确认叶证书没被内核 KMRL 拉黑
-powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1
-# 若目标机器没有仓库，直接传 signing.json 里的 tbsSha1：
-# powershell -ExecutionPolicy Bypass -File <path>\check-kmrl.ps1 -TbsSha1 793928D727D8FA74ACA6405372EE68D378107F91
+# 1) 装机前必做（管理员）：在目标机器上一次性拿全诊断，先看 3089 错误码
+powershell -ExecutionPolicy Bypass -File diagnostics\screen-candidates.ps1 -ShowEvents
+# 发布 ZIP 自带 diagnostics\；脚本会自己找同目录 candidates.json 和上一级 signing.json
+# 只想查单张叶子时仍可用：
+# powershell -ExecutionPolicy Bypass -File <path>\check-kmrl.ps1 -TbsSha1 <signing.json 里的 tbsSha1>
 
 # 2) 构建：默认 FakeSign + 自有 CA + 本地 TSA + MCVR 交叉证书
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -SystemTimeWorkaround
+# 换候选后必须同时给出签名时间和匹配的交叉证书，例如 MEDIATEK / VeriSign G5：
+# powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -SystemTimeWorkaround `
+#     -SignTime 2016-01-31T00:00:00 -CrossCert driver-signing\certs\cross-mcvr-verisign-g5.cer
 
 # 3) 验收签名链：必须出现独立的 Cross Certificate Chain 且 Number of errors: 0
 signtool verify /v /kp out\package\cbsof\cbsof.sys
@@ -142,17 +159,20 @@ signtool verify /v /kp out\package\cbsof\cbsof.sys
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -SignMode Test
 ```
 
-从大 PFX 重新打包时**必须指定指纹**，否则会拿到已过期且被吊销的第一张证书：
+从大 PFX 重新打包时**必须指定指纹**，否则会拿到已过期且被吊销的第一张证书。
+指纹请取自 `screen-candidates.ps1` 的 `PICK` 输出，**不要**照抄已经实机失败过的
+`FE6885F629D920DCE90FB03F0DB7B95709811C0D`：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.ps1 `
-    -SourcePfxPath "private-files-no-upload\FuckCertVerifyTime\代码签名数字证书\代码签名数字证书（含私钥）.pfx" `
-    -SourcePfxPassword "bbs.kafan.cn" `
-    -SourceThumbprint "FE6885F629D920DCE90FB03F0DB7B95709811C0D"
+    -SourcePfxPath "<private-files-no-upload\new-signing\证书50张\<候选>.pfx>" `
+    -SourcePfxPassword "<该 PFX 的密码>" `
+    -SourceThumbprint "<screen-candidates.ps1 输出的 PICK 指纹>" `
+    -SourceChainPath "<与该叶证书 issuer 匹配的中间 CA .cer>"
 ```
 
-脚本会对已知被吊销 / 命中 KMRL 的指纹发出警告。挑新证书时先在目标机器跑一遍
-`check-kmrl.ps1 -LeafCert <候选.cer>`，Windows 更新随时可能把新 hash 加进列表。
+脚本会对已知被吊销 / 命中 KMRL / 已实机失败的指纹发出警告。挑新证书时先在目标
+机器跑一遍 `screen-candidates.ps1`，Windows 更新随时可能把新 hash 加进列表。
 
 私钥默认从 `signing-assets\ca\` 读取；若本地把私有材料收进了
 `private-files-no-upload\`，脚本会自动回退到
@@ -168,16 +188,22 @@ powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.p
 2. `No private keys in the repository`：扫描 `git ls-files`，并检查交叉证书、
    中间 CA、叶证书、`check-kmrl.ps1` 等公开资产齐全。
 3. `Restore signing secrets`：解码到 `$RUNNER_TEMP\cbsof-signing\`。
-4. `Build and sign driver packages`：`scripts\package.ps1 -SystemTimeWorkaround`。
+4. `Build and sign driver packages`：`scripts\package.ps1 -SystemTimeWorkaround`，
+   并传入手动触发时的 `sign_time` / `cross_cert` 输入（默认
+   `2015-01-01T00:00:00` + `cross-mcvr.cer`）。产物里多出 `out\package\diagnostics\`。
 5. `Check signing manifest and signatures`：校验 `signing.json`（`ownCa=true`、
-   `trust` 恰好 1 张且与 `root-ca.cer` 指纹一致）、**代码签名叶证书不是被吊销或
-   命中 KMRL 的指纹**、交叉证书确由 MCVR 签发且指纹与 manifest 一致、每个
-   `.sys` / `.cat` 都有签名；同时打印叶证书的 TBS SHA-1。
+   `trust` 恰好 1 张且与 `root-ca.cer` 指纹一致）、**代码签名叶证书不是被吊销 /
+   命中 KMRL / 已实机失败过的指纹**、`signTime` 与所选输入一致、交叉证书确由
+   MCVR 签发且指纹与本次选择的 `/ac` 文件一致、每个 `.sys` / `.cat` 都有签名；
+   同时打印叶证书的 TBS SHA-1。
 6. `Cleanup signing secrets`：`if: always()`，删除临时私钥目录。
 7. 上传安装包 / ZIP，以及单独的「已签名驱动」artifact。
 
-## 验收标准（三条都要过）
+## 验收标准（四条都要过）
 
+0. 先在**目标机器**上以管理员运行 `diagnostics\screen-candidates.ps1 -ShowEvents`：
+   Secure Boot 关闭、2026-04 策略未激活、最近一条 3089 的 `VerificationError`
+   是 4 而不是 7 / 9。否则先修对应的问题，不要换证书。
 1. `signtool verify /v /kp` 出现独立 `Cross Certificate Chain` 且
    `Number of errors: 0`。
 2. 在**目标机器**上 `check-kmrl.ps1` 输出 `RESULT: PASS`（叶证书 TBS SHA-1 不在
@@ -185,7 +211,7 @@ powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.p
 3. 实机安装后没有 CodeIntegrity 3004 / 3089、没有 Kernel-PnP 219，
    `Win32_SystemDriver` 显示 `Running`。
 
-**CI 成功 ≠ 内核接受**，这句话已经应验过两次。
+**CI 成功 ≠ 内核接受**，这句话已经应验过三次。
 
 ## 限制与风险
 
