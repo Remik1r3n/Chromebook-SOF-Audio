@@ -1,4 +1,12 @@
-# Chromebook SOF Audio for Windows
+# Chromebook SOF Audio for Windows (personal fork)
+
+# Statement
+The upstream maintainer has singled me out in a baffling manner, implying that I am distributing malicious software. I wish to clarify that this fork was created solely for my personal use—specifically to remove the "Test Mode" watermark—and has never been distributed in any form. I have not created any releases, nor have I promoted it anywhere; in fact, I haven’t even mentioned its existence to a single other person.
+
+I have no intention for anyone else to install my fork, nor do I want anyone to install my Certificate Authority (CA). I ​​used my own CA simply because a CA is a technical requirement for signing drivers. What was I supposed to do—go out and find some random CA on the internet instead?
+
+This repository remains here only because I neglected to set it to "private". However, given my strong dissatisfaction with being singled out by the original author, I am keeping this statement posted.
+
 
 Open Windows 10/11 audio drivers for Intel **Gemini Lake** and **Comet Lake** Chromebooks running
 [MrChromebox](https://mrchromebox.tech) UEFI firmware. No license key, no
