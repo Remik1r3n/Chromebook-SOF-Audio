@@ -13,11 +13,15 @@
 #        4 = revoked signature (KMRL / driver.stl hit -> a new leaf CAN help)
 #        7 = invalid root      (/ac chain to MCVR broken -> leaf will NOT help)
 #        9 = signing time not trusted (timestamp chain -> leaf will NOT help)
-#      Also tests the leaf TBS SHA-1 from the installed signing.json so the
-#      previous failure is explained directly, not guessed.
-#   3. Which candidate leaves are clean on THIS machine? Every TBSCertificate
-#      SHA-1 is searched for in CodeIntegrity\driver.stl and the active SI
-#      policy binaries. The KMRL grows with Windows Updates.
+#      Also tests BOTH leaf TBS hashes (SHA-1 and SHA-256) from the installed
+#      signing.json so the previous failure is explained directly, not guessed.
+#   3. Which candidate leaves are clean on THIS machine? For every leaf, the
+#      SHA-1 AND SHA-256 of its TBSCertificate are searched for in
+#      CodeIntegrity\driver.stl and the active SI policy binaries. The kernel
+#      reports the 20-byte form for SHA-1-signed leaves and the 32-byte form
+#      for SHA-256-signed leaves, and a policy binary may carry EITHER form
+#      for a given cert. Checking only SHA-1 produced a false CLEAN on run #10.
+#      The KMRL grows with Windows Updates.
 #   4. Prints the first chain-usable, KMRL-clean, not-already-failed leaf plus
 #      the exact build command (sign time and /ac cross-cert included).
 #
@@ -61,8 +65,11 @@ Write-Host ''
 function Convert-HexToBytes {
     param([string]$Hex)
     $clean = ($Hex -replace '[^0-9A-Fa-f]', '').ToUpperInvariant()
-    if ($clean.Length -ne 40) { throw "TBS SHA-1 must be 40 hex chars: $Hex" }
-    return [byte[]]@(0..19 | ForEach-Object { [Convert]::ToByte($clean.Substring(($_ * 2), 2), 16) })
+    if ($clean.Length -ne 40 -and $clean.Length -ne 64) {
+        throw "TBS hash must be 40 (SHA-1) or 64 (SHA-256) hex chars: $Hex"
+    }
+    $n = [int]($clean.Length / 2)
+    return [byte[]]@(0..($n - 1) | ForEach-Object { [Convert]::ToByte($clean.Substring(($_ * 2), 2), 16) })
 }
 
 function Find-Needle {
@@ -82,14 +89,20 @@ function Find-Needle {
 }
 
 function Get-KmrlHits {
-    param([byte[]]$Needle, $Blobs)
+    param([string[]]$Hexes, $Blobs)
+    # Screen EVERY supplied TBS hash. A SHA-256-signed leaf can be blacklisted
+    # only by its 32-byte hash, so the loop must not stop at the first hit.
     $hits = @()
-    foreach ($b in $Blobs) {
-        if ((Find-Needle -Haystack $b.Bytes -Needle $Needle) -ge 0) {
-            $hits += (Split-Path -Leaf $b.Path)
+    foreach ($hex in $Hexes) {
+        if ([string]::IsNullOrWhiteSpace([string]$hex)) { continue }
+        $needle = Convert-HexToBytes -Hex ([string]$hex)
+        foreach ($b in $Blobs) {
+            if ((Find-Needle -Haystack $b.Bytes -Needle $needle) -ge 0) {
+                $hits += (Split-Path -Leaf $b.Path)
+            }
         }
     }
-    return $hits
+    return @($hits | Select-Object -Unique)
 }
 
 # ---- 1. Machine policy -----------------------------------------------------
@@ -154,19 +167,30 @@ if (-not $SigningJson) {
 }
 if ($SigningJson -and (Test-Path $SigningJson)) {
     $manifest = Get-Content $SigningJson -Raw -Encoding UTF8 | ConvertFrom-Json
-    $usedTbs = [string]$manifest.codeSigningCertificate.tbsSha1
+    $usedSha1   = [string]$manifest.codeSigningCertificate.tbsSha1
+    $usedSha256 = [string]$manifest.codeSigningCertificate.tbsSha256
     Write-Host '=== leaf used by the build that just failed ==='
     Write-Host ("  signing.json : {0}" -f $SigningJson)
     Write-Host ("  thumbprint  : {0}" -f $manifest.codeSigningCertificate.thumbprint)
     Write-Host ("  signTime    : {0}" -f $manifest.signTime)
     Write-Host ("  /ac         : {0}" -f $manifest.crossCertificate.thumbprint)
-    if ($usedTbs.Length -eq 40) {
-        $usedHits = @(Get-KmrlHits -Needle (Convert-HexToBytes -Hex $usedTbs) -Blobs $blobs)
-        Write-Host ("  TBS SHA-1   : {0}  ->  {1}" -f $usedTbs, $(if ($usedHits.Count -gt 0) { 'BLOCKED in ' + ($usedHits -join ', ') } else { 'NOT in KMRL' }))
-        if ($usedHits.Count -eq 0) {
+    Write-Host ("  TBS SHA-1   : {0}" -f $(if ($usedSha1) { $usedSha1 } else { '(missing)' }))
+    Write-Host ("  TBS SHA-256 : {0}" -f $(if ($usedSha256) { $usedSha256 } else { '(missing)' }))
+    $usedHexes = @()
+    if ($usedSha1.Length -eq 40)   { $usedHexes += $usedSha1 }
+    if ($usedSha256.Length -eq 64) { $usedHexes += $usedSha256 }
+    if ($usedHexes.Count -gt 0) {
+        $usedHits = @(Get-KmrlHits -Hexes $usedHexes -Blobs $blobs)
+        Write-Host ("  KMRL        : {0}" -f $(if ($usedHits.Count -gt 0) { 'BLOCKED in ' + ($usedHits -join ', ') } else { 'NOT in KMRL' }))
+        if ($usedHexes.Count -lt 2) {
+            Write-Host '  => WARNING: this signing.json carries only one TBS hash (old build). It cannot be fully screened; regenerate with the current fakesign.ps1.'
+        }
+        if ($usedHits.Count -eq 0 -and $usedHexes.Count -eq 2) {
             Write-Host '  => the previous leaf was NOT on this machine''s kernel revocation list.'
             Write-Host '     Its failure has a different cause. Check VerificationError below before swapping again.'
         }
+    } else {
+        Write-Host '  => WARNING: no usable TBS hash in signing.json; regenerate it with the current fakesign.ps1.'
     }
     Write-Host ''
 } else {
@@ -176,19 +200,27 @@ if ($SigningJson -and (Test-Path $SigningJson)) {
 }
 
 # ---- 4. Screen every candidate ---------------------------------------------
-Write-Host '=== KMRL screening (20-byte TBS SHA-1 needle) ==='
+Write-Host '=== KMRL screening (20-byte SHA-1 AND 32-byte SHA-256 TBS needles) ==='
 Write-Host ("{0,-26} {1,-9} {2,-9} {3,-8} {4}" -f 'id', 'KMRL', 'usable', 'failed', 'thumb')
 Write-Host ('-' * 78)
 $clean = @()
 foreach ($c in $candidates) {
-    $needle = Convert-HexToBytes -Hex $c.tbsSha1
-    $hitList = @(Get-KmrlHits -Needle $needle -Blobs $blobs)
-    $kmrl = if ($hitList.Count -gt 0) { 'BLOCKED' } else { 'CLEAN' }
+    $hexes = @()
+    if ($c.tbsSha1)   { $hexes += [string]$c.tbsSha1 }
+    if ($c.tbsSha256) { $hexes += [string]$c.tbsSha256 }
+    $hitList = @(Get-KmrlHits -Hexes $hexes -Blobs $blobs)
+    $screened = ($hexes.Count -eq 2)
+    if ($hitList.Count -gt 0) { $kmrl = 'BLOCKED' }
+    elseif (-not $screened) { $kmrl = 'UNKNOWN' }
+    else { $kmrl = 'CLEAN' }
     $usable = if ($c.usable) { 'yes' } else { 'no' }
     $failed = if ($c.previouslyFailedOnTarget -or $c.knownKmrlBlocked) { 'yes' } else { '-' }
     Write-Host ("{0,-26} {1,-9} {2,-9} {3,-8} {4}" -f $c.id, $kmrl, $usable, $failed, $c.thumbprint.Substring(0, 16))
     if ($hitList.Count -gt 0) {
-        Write-Host ("    -> found in: {0}  (TBS {1})" -f ($hitList -join ', '), $c.tbsSha1)
+        Write-Host ("    -> found in: {0}  (SHA-1 {1} / SHA-256 {2})" -f ($hitList -join ', '), $c.tbsSha1, $c.tbsSha256)
+    }
+    if (-not $screened) {
+        Write-Host '    -> UNKNOWN: candidates.json is missing one TBS hash; update it before trusting a CLEAN result.'
     }
     if ($kmrl -eq 'CLEAN' -and $c.usable -and -not $c.knownKmrlBlocked -and -not $c.previouslyFailedOnTarget) {
         $clean += $c
@@ -211,12 +243,38 @@ if ($events.Count -eq 0) {
 } else {
     foreach ($e in $events) {
         $msg = $e.Message
-        $verr = if ($msg -match 'VerificationError[^\d]*(\d+)') { $Matches[1] } else { '?' }
-        $knownRoot = if ($msg -match 'KnownRoot[^\d]*(\d+)') { $Matches[1] } else { '?' }
-        $pub = if ($msg -match 'PublisherTBSHash[:\s=]*([0-9A-Fa-f]{40})') { $Matches[1].ToUpperInvariant() } else { '' }
-        Write-Host ("  {0}  VerificationError={1}  KnownRoot={2}  PublisherTBSHash={3}" -f `
-            $e.TimeCreated.ToString('MM-dd HH:mm:ss'), $verr, $knownRoot, $pub)
-        if ($ShowEvents) { Write-Host ('    ' + ($msg -replace "`r?`n", ' | ')) }
+        # 3089 is "Signature information for another event": on this build its
+        # formatted Message is a 72-character placeholder with NO fields. All
+        # values live in the EventData XML, so read that first and only fall
+        # back to regex over the message text.
+        $fields = @{}
+        try {
+            $ex = [xml]$e.ToXml()
+            foreach ($d in $ex.Event.EventData.Data) {
+                if ($d.Name) { $fields[$d.Name] = [string]$d.'#text' }
+            }
+        } catch { }
+        $verr = if ($fields.ContainsKey('VerificationError')) { $fields['VerificationError'] }
+                elseif ($msg -match 'VerificationError[^\d]*(\d+)') { $Matches[1] } else { '?' }
+        $knownRoot = if ($fields.ContainsKey('KnownRoot')) { $fields['KnownRoot'] }
+                     elseif ($msg -match 'KnownRoot[^\d]*(\d+)') { $Matches[1] } else { '?' }
+        # Accept BOTH 40 and 64 hex. A SHA-256-signed leaf reports a 32-byte
+        # PublisherTBSHash; a {40}-only regex silently truncated it to 20 bytes
+        # and the failure could not be matched against the KMRL table.
+        $pub = ''
+        if ($fields.ContainsKey('PublisherTBSHash')) {
+            $pub = ($fields['PublisherTBSHash'] -replace '[^0-9A-Fa-f]', '').ToUpperInvariant()
+        } elseif ($msg -match 'PublisherTBSHash[:\s=]*([0-9A-Fa-f]{64}|[0-9A-Fa-f]{40})') {
+            $pub = $Matches[1].ToUpperInvariant()
+        }
+        $pubBytes = if ($pub) { [int]($pub.Length / 2) } else { '?' }
+        Write-Host ("  {0}  VerificationError={1}  KnownRoot={2}  PublisherTBSHash[{3}B]={4}" -f `
+            $e.TimeCreated.ToString('MM-dd HH:mm:ss'), $verr, $knownRoot, $pubBytes, $pub)
+        if ($ShowEvents) {
+            $keys = @('ValidatedSigningLevel', 'PolicyBits', 'PublisherTBSHashSize', 'PublisherName', 'IssuerName', 'NotValidBefore', 'NotValidAfter')
+            $detail = foreach ($k in $keys) { if ($fields.ContainsKey($k)) { "$k=$($fields[$k])" } }
+            Write-Host ('    ' + ($detail -join ' | '))
+        }
         if (-not $lastCode -and $verr -ne '?') { $lastCode = $verr; $lastPub = $pub }
     }
     Write-Host ''
@@ -275,7 +333,8 @@ Write-Host ("  subject : {0}" -f $pick.subject)
 Write-Host ("  chain   : {0}  ->  {1}" -f $pick.chain, $crossFile)
 Write-Host ("  valid   : {0} .. {1}" -f $pick.notBefore, $pick.notAfter)
 Write-Host ("  forged  : {0}" -f (@($pick.validSignTimes) -join '  OR  '))
-Write-Host ("  TBS     : {0}" -f $pick.tbsSha1)
+Write-Host ("  TBS SHA-1  : {0}" -f $pick.tbsSha1)
+Write-Host ("  TBS SHA-256: {0}" -f $pick.tbsSha256)
 Write-Host ("  source  : {0}" -f $pick.sourcePfx)
 Write-Host ''
 Write-Host 'Next steps (password for the source PFX lives in the private bundle, NOT in candidates.json):'

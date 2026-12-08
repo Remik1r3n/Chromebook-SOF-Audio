@@ -34,34 +34,60 @@ The installer checks for a Gemini Lake (`8086:3198`) or Comet Lake
 1. In the MrChromebox firmware setup, make sure **Secure Boot is off**.
 2. Download `Chromebook-SOF-Audio-Setup-x.y.z.exe` from
    [Releases](https://github.com/ferrellsl/Chromebook-SOF-Audio/releases) and run it.
-3. Restart when asked.
+3. On the **Installation options** page, turn individual steps on or off.
+4. Pick a restart strategy and read the numbered, step-by-step guide shown
+   when the install finishes. **At most one restart is ever needed.**
 
-The drivers use a forged-timestamp signature, so **test signing is not needed**
-and there is no "Test Mode" watermark. The timestamp CA root is **ours** (see
-[driver-signing/README.md](driver-signing/README.md)): the installer adds exactly
-one certificate to the local machine's trusted roots and removes it on
-uninstall. No third-party self-signed CA root is shipped or trusted, and the
-installer never changes your boot configuration. Secure Boot must still be off.
+### Two package types, one installer
 
-This is **not** a WHQL/attestation signature. It is a community workaround for
-your own machine: Secure Boot must stay off, and HVCI / WDAC / Smart App Control
-or antivirus software may still block the driver. See
+The wizard detects which build you downloaded from `package-mode.ini` and
+adapts itself:
+
+| | FakeSign / own CA (default) | Test / self-signed |
+|---|---|---|
+| Signature | forged timestamp chaining to **our own** CA root | legacy self-signed test certificate |
+| Test signing | **not needed**, no watermark, no BCD change | turned **on** by the installer |
+| Certificate trusted | exactly one root (`signing.json`) | `cbsof-test.cer` in Root + TrustedPublisher |
+| Restarts | usually **zero**, at most one | exactly **one**; a startup task finishes the swap automatically |
+| Uninstall | removes that one root by thumbprint | asks whether to turn test signing off / keep it / leave the BCD alone |
+
+Build both with `scripts\package.ps1 -SignMode FakeSign` and
+`-SignMode Test`. The installer, the ZIP and
+`install-on-chromebook.ps1` all read the same `package-mode.ini`.
+
+The FakeSign signature is **not** WHQL/attestation. It is a community
+workaround for your own machine: Secure Boot must stay off, and HVCI / WDAC /
+Smart App Control or antivirus software may still block the driver. See
 [docs/SIGNING.md](docs/SIGNING.md) for how it works, the security impact of
 trusting a CA, and the distribution caveats.
 
-If you previously installed a release that enabled test signing, clear it
-yourself afterwards with `bcdedit /set testsigning off` and a restart.
+### Uninstall
+
+Uninstalling from Settings > Apps shows a choice box for a **complete**
+cleanup: trusted certificates, all `cbsof` driver packages, the bus/codec
+drivers this install added, the one-time startup task, the cbsof device
+registry values, a leftover service entry, and all state/log/guide files.
+It also asks what to do with test signing. Anything it cannot remove is
+reported rather than silently left behind.
 
 If CoolStar's audio driver is installed, the installer takes over the audio
-DSP device from it; uninstalling (Settings > Apps) gives it back. The bus and
-codec drivers are CoolStar's open-source ones, built from source here; where
-CoolStar's own signed copies are already installed, Windows keeps using those.
+DSP device from it; uninstalling gives it back. The bus and codec drivers are
+CoolStar's open-source ones, built from source here; where CoolStar's own
+signed copies are already installed, Windows keeps using those.
 
 A zip with the same files is on the Releases page too. From an administrator
 PowerShell in the unpacked folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install-on-chromebook.ps1 -Setup
+```
+
+`-Setup` accepts `-Options` to enable exactly the steps you want (comma
+separated: `precheck,trust,testsigning,diag,bus,clean,dsp,guard,log`; leaving
+it out means "all"). For example, a driver-only update:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-on-chromebook.ps1 -Setup -Options trust,clean,dsp
 ```
 
 ## Troubleshooting

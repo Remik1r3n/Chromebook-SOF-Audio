@@ -31,7 +31,7 @@ param(
     [string]$PfxPath = "",
     [string]$PfxPassword = "",
     [string]$TsaKeyPath = "",
-    [string]$SignTime = "2015-01-01T00:00:00",
+    [string]$SignTime = "2016-01-31T00:00:00",
     [string]$CrossCert = "",
     [int]$TsaPort = 1003,
     [switch]$SystemTimeWorkaround
@@ -192,11 +192,26 @@ Copy-Item (Join-Path $root "driver-signing\scripts\check-kmrl.ps1") $diag
 Write-Host "Packages are in $out"
 
 # ---- installer and zip (version from the source INF's DriverVer) -------------
+# package-mode.ini tells the Inno wizard AND install-on-chromebook.ps1 which
+# of the two package types this build is. The wizard reads it at runtime, so a
+# stale /DSignMode can never show the wrong instructions.
+$modeFile = Join-Path $out "package-mode.ini"
+[System.IO.File]::WriteAllText($modeFile, ("[package]`r`nmode=$SignMode`r`n"),
+    (New-Object System.Text.UTF8Encoding($false)))
+
 $ver = (Select-String -Path (Join-Path $root "drivers\cbsof\cbsof\cbsof.inf") -Pattern 'DriverVer\s*=\s*[^,]+,(\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
-$iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-if (Test-Path $iscc) {
-    & $iscc /Q "/DAppVersion=$ver" "/DPackageDir=$out" "/DOutDir=$(Join-Path $root 'out\release')" (Join-Path $root "installer\cbsof.iss")
+$isccCandidates = @(
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+    "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
+)
+$iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($iscc) {
+    & $iscc /Q "/DAppVersion=$ver" "/DSignMode=$SignMode" "/DPackageDir=$out" "/DOutDir=$(Join-Path $root 'out\release')" (Join-Path $root "installer\cbsof.iss")
     if ($LASTEXITCODE -ne 0) { throw "installer build failed" }
+}
+else {
+    Write-Host "Inno Setup not found; skipping the Setup exe. Install Inno Setup 6 or 7 to build it."
 }
 $zipDir = Join-Path $root "out\release\cbsof-$ver"
 Remove-Item $zipDir -Recurse -Force -ErrorAction SilentlyContinue

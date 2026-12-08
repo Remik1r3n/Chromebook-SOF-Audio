@@ -17,9 +17,9 @@ on:
           - FakeSign
           - Test
       sign_time:
-        description: 'Forged signature time. Must be inside the code-signing leaf validity AND the own TSA validity. Most 2015-issued leaves need 2016-01-31.'
+        description: 'Forged signature time. Must be inside the code-signing leaf validity AND the own TSA validity. The current Thawte-G2 leaf (00D4265D) needs 2016-01-31.'
         required: false
-        default: '2015-01-01T00:00:00'
+        default: '2016-01-31T00:00:00'
         type: string
       cross_cert:
         description: 'MCVR cross-certificate matching the leaf issuer (thawte chains / VeriSign G5 chains)'
@@ -109,7 +109,7 @@ jobs:
         shell: powershell
         env:
           SIGN_MODE: ${{ inputs.sign_mode || 'FakeSign' }}
-          SIGN_TIME: ${{ inputs.sign_time || '2015-01-01T00:00:00' }}
+          SIGN_TIME: ${{ inputs.sign_time || '2016-01-31T00:00:00' }}
           CROSS_CERT: ${{ inputs.cross_cert || 'cross-mcvr.cer' }}
         run: |
           try {
@@ -130,7 +130,7 @@ jobs:
         if: ${{ (inputs.sign_mode || 'FakeSign') == 'FakeSign' }}
         shell: pwsh
         env:
-          SIGN_TIME: ${{ inputs.sign_time || '2015-01-01T00:00:00' }}
+          SIGN_TIME: ${{ inputs.sign_time || '2016-01-31T00:00:00' }}
           CROSS_CERT: ${{ inputs.cross_cert || 'cross-mcvr.cer' }}
         run: |
           $manifestPath = 'out/package/signing.json'
@@ -166,13 +166,16 @@ jobs:
           # the kernel-mode revocation list (driver.stl) is refused even when
           # every user-mode check says Valid. A missing Microsoft
           # cross-certificate makes CI reject the chain root.
-          # The first three are revoked / KMRL-blacklisted. FE6885F6 (thawte
-          # leaf, run #10) built green and was still rejected by a real kernel,
-          # so refuse to ship it again while a new leaf is being selected.
+          # The first four are revoked / KMRL-blacklisted (A7DC8CB9 is the
+          # MEDIATEK leaf: its SHA-1 TBS hash is in driver.stl). FE6885F6 (the
+          # thawte SHA256 leaf from run #10) built green and was still rejected
+          # by a real kernel through the SHA-256 KMRL region, so refuse to ship
+          # any of them again now that the cn-00d426 leaf is selected.
           $blockedLeaves = @(
               '6BC9649368643760190234FBB8395F4CACC2C9CB',
               'DF788AA00EB400B552923518108EB1D4F5B7176B',
               'D715230B535C8937B469632EC6158761FD18AD21',
+              'A7DC8CB973EF5F54AF0889549D84DEE51A7DB839',
               'FE6885F629D920DCE90FB03F0DB7B95709811C0D'
           )
           if ($blockedLeaves -contains $m.codeSigningCertificate.thumbprint.ToUpperInvariant()) {
@@ -193,9 +196,11 @@ jobs:
               throw 'signing.json cross-certificate thumbprint mismatch: the selected /ac file was not used'
           }
           Write-Host "Code-signing leaf: $($m.codeSigningCertificate.subject) ($($m.codeSigningCertificate.thumbprint))"
-          Write-Host "Leaf TBS SHA-1 (KMRL lookup hash): $($m.codeSigningCertificate.tbsSha1)"
+          if (-not $m.codeSigningCertificate.tbsSha256) { throw 'signing.json is missing codeSigningCertificate.tbsSha256; rebuild with the current fakesign.ps1' }
+          Write-Host "Leaf TBS SHA-1   (KMRL lookup hash): $($m.codeSigningCertificate.tbsSha1)"
+          Write-Host "Leaf TBS SHA-256 (KMRL lookup hash): $($m.codeSigningCertificate.tbsSha256)"
           Write-Host "Cross-certificate: $($cross.Subject) ($($cross.Thumbprint))"
-          Write-Host 'CI green does not prove kernel acceptance: run driver-signing/scripts/check-kmrl.ps1 on the target Windows machine before installing.'
+          Write-Host 'CI green does not prove kernel acceptance: run driver-signing/scripts/check-kmrl.ps1 on the target Windows machine before installing (it screens BOTH hashes).'
 
           # Import the own root on the ephemeral runner and report what Windows
           # thinks of each signature. Informational only: runners lack the
