@@ -275,6 +275,7 @@ considered working. Three green builds have already failed these tests:
 | `driver-signing/certs/codesign-leaf.cer` | public part of the current code-signing leaf |
 | `driver-signing/certs/codesign-intermediate.cer` | thawte SHA256 Code Signing CA (default chain element) |
 | `driver-signing/certs/codesign-intermediate-verisign-g5.cer` | VeriSign Class 3 Code Signing 2010 CA, for VeriSign-G5 leaves |
+| `driver-signing/certs/codesign-intermediate-thawte-g2.cer` | Thawte Code Signing CA - G2, for Thawte-G2 leaves |
 | `driver-signing/certs/cross-mcvr.cer` | thawte Primary Root CA cross-certificate (default `signtool /ac`) |
 | `driver-signing/certs/cross-mcvr-verisign-g5.cer` | VeriSign G5 cross-certificate, for VeriSign-G5 leaves |
 | `driver-signing/candidates.json` | public metadata for 14 candidate leaves; no keys, no passwords |

@@ -101,6 +101,7 @@ Windows 是按**伪造出来的签名时间**（2015）去校验时间戳证书�
 | `certs/codesign-leaf.cer` | 当前代码签名证书的**公开部分**（无私钥） | ✅ |
 | `certs/codesign-intermediate.cer` | thawte SHA256 Code Signing CA（当前默认链中间证书） | ✅ |
 | `certs/codesign-intermediate-verisign-g5.cer` | VeriSign Class 3 Code Signing 2010 CA（VeriSign-G5 候选用） | ✅ |
+| `certs/codesign-intermediate-thawte-g2.cer` | Thawte Code Signing CA - G2（Thawte-G2 候选用，与上面 thawte SHA256 CA 不是同一张） | ✅ |
 | `certs/cross-mcvr.cer` | thawte Primary Root CA 交叉证书（MCVR 签发），默认 `signtool /ac` | ✅ |
 | `certs/cross-mcvr-verisign-g5.cer` | VeriSign G5 交叉证书（MCVR 签发），VeriSign-G5 链专用 | ✅ |
 | `candidates.json` | 51 个源 PFX 里筛出的 14 张候选的**公开元数据**（指纹、TBS SHA-1、有效期、链、可用签名时间）；无私钥、无密码 | ✅ |

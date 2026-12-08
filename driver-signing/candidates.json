@@ -45,7 +45,7 @@
       "knownKmrlBlocked": false,
       "sourcePfx": "440.pfx",
       "previouslyFailedOnTarget": false,
-      "intermediateCert": "codesign-intermediate.cer"
+      "intermediateCert": "codesign-intermediate-thawte-g2.cer"
     },
     {
       "id": "cn-2b17a4",
@@ -145,7 +145,7 @@
       "knownKmrlBlocked": false,
       "sourcePfx": "山东爱书人现代教育科技有限公司（2015-2017）.pfx",
       "previouslyFailedOnTarget": false,
-      "intermediateCert": "codesign-intermediate.cer"
+      "intermediateCert": "codesign-intermediate-thawte-g2.cer"
     },
     {
       "id": "cn-dc24dc",
@@ -295,6 +295,7 @@
   "signTimeRule": "Use the first entry of each candidate validSignTimes with scripts\\package.ps1 -SignTime (or the CI sign_time input). The default is 2015-01-01T00:00:00.",
   "intermediateCertificates": {
     "codesign-intermediate.cer": "thawte SHA256 Code Signing CA (current default, SHA1 D00CFDBF46C98A838BC10DC4E097AE0152C461BC).",
-    "codesign-intermediate-verisign-g5.cer": "VeriSign Class 3 Code Signing 2010 CA, SHA1 495847A93187CFB8C71F840CB7B41497AD95C64F; use with -SourceChainPath for VeriSign-G5 leaves."
+    "codesign-intermediate-verisign-g5.cer": "VeriSign Class 3 Code Signing 2010 CA, SHA1 495847A93187CFB8C71F840CB7B41497AD95C64F; use with -SourceChainPath for VeriSign-G5 leaves.",
+    "codesign-intermediate-thawte-g2.cer": "Thawte Code Signing CA - G2, SHA1 808D62642B7D1C4A9A83FD667F7A2A9D243FB1C7; required for Thawte-G2 leaves. Distinct from the thawte SHA256 Code Signing CA used by [12]."
   }
 }

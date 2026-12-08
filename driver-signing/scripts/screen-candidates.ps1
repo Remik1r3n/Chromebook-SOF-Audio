@@ -287,7 +287,10 @@ Write-Host '  2) paste the new CODESIGN_PFX_B64.txt into the GitHub secret.'
 Write-Host '  3) build with the matching forged time and MCVR cross-certificate:'
 Write-Host '     .\scripts\package.ps1 -SignMode FakeSign -SystemTimeWorkaround `'
 Write-Host ("       -SignTime {0} -CrossCert driver-signing\certs\{1}" -f $signTime, $crossFile)
-Write-Host ("     (CI: set the sign_time input to {0}.)" -f $signTime)
+Write-Host ("     (CI: sign_time = {0}, cross_cert = {1}.)" -f $signTime, $crossFile)
+if ($crossFile -eq 'cross-mcvr-verisign-g5.cer') {
+    Write-Host '     Do NOT leave the default cross-mcvr.cer selected: it is a thawte chain and gives VerificationError=7.'
+}
 Write-Host ''
 Write-Host ("{0} candidates are CLEAN and chain-usable. Ordered list:" -f $clean.Count)
 foreach ($c in $clean) {

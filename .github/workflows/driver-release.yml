@@ -82,6 +82,7 @@ jobs:
               'driver-signing/certs/cross-mcvr-verisign-g5.cer',
               'driver-signing/certs/codesign-intermediate.cer',
               'driver-signing/certs/codesign-intermediate-verisign-g5.cer',
+              'driver-signing/certs/codesign-intermediate-thawte-g2.cer',
               'driver-signing/candidates.json',
               'driver-signing/scripts/check-kmrl.ps1',
               'driver-signing/scripts/screen-candidates.ps1',

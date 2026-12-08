@@ -137,8 +137,9 @@ VeriSign-G5 链）已经预先打包好，**沿用现有 PFX 密码**，所以�
 
 交叉证书与链必须配套：thawte / Thawte-G2 链用 `certs\cross-mcvr.cer`
 （`5538E9FE…`），VeriSign-G5 链用 `certs\cross-mcvr-verisign-g5.cer`
-（`57534CCC…`）；中间 CA 分别是 `codesign-intermediate.cer` 与
-`codesign-intermediate-verisign-g5.cer`。用错交叉证书会得到
+（`57534CCC…`）。中间 CA 要与签发者精确对应：`codesign-intermediate.cer`
+（thawte SHA256）、`codesign-intermediate-verisign-g5.cer`（VeriSign G5）、
+`codesign-intermediate-thawte-g2.cer`（Thawte-G2）。用错交叉证书会得到
 `VerificationError=7`（无效根），换叶证书救不了。
 
 ## 轮换 / 重新签发 CA 时
