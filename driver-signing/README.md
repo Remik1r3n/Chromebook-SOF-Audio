@@ -150,7 +150,7 @@ Windows 是按**伪造出来的签名时间**（2015）去校验时间戳证书�
 中间 CA 来自叶证书 AIA 指向的公开地址 `http://tl.symcb.com/tl.crt`。
 两者都只作为签名链的一环，不作为信任锚导入。
 
-## 本地构建（Windows + VS2022 + WDK 10.0.26100 + Inno Setup 6）
+## 本地构建（Windows + VS2022 + WDK 10.0.26100 + Inno Setup 7）
 
 ```powershell
 # 0) 只需一次：生成 base64 secret 文本（值写进 private-files-no-upload\signing-assets\secrets\，不打印）

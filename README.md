@@ -34,14 +34,14 @@ The installer checks for a Gemini Lake (`8086:3198`) or Comet Lake
 1. In the MrChromebox firmware setup, make sure **Secure Boot is off**.
 2. Download `Chromebook-SOF-Audio-Setup-x.y.z.exe` from
    [Releases](https://github.com/ferrellsl/Chromebook-SOF-Audio/releases) and run it.
-3. On the **Installation options** page, turn individual steps on or off.
-4. Pick a restart strategy and read the numbered, step-by-step guide shown
-   when the install finishes. **At most one restart is ever needed.**
+3. Follow the wizard. It automatically checks hardware and Secure Boot
+   compatibility before installing, and prompts for a restart only when needed
+   (**at most one restart**).
 
-### Two package types, one installer
+### Two build modes
 
-The wizard detects which build you downloaded from `package-mode.ini` and
-adapts itself:
+`scripts\package.ps1` builds either **FakeSign** (default) or **Test**
+packages; each installer adapts its prompts and summary automatically:
 
 | | FakeSign / own CA (default) | Test / self-signed |
 |---|---|---|
@@ -49,11 +49,11 @@ adapts itself:
 | Test signing | **not needed**, no watermark, no BCD change | turned **on** by the installer |
 | Certificate trusted | exactly one root (`signing.json`) | `cbsof-test.cer` in Root + TrustedPublisher |
 | Restarts | usually **zero**, at most one | exactly **one**; a startup task finishes the swap automatically |
-| Uninstall | removes that one root by thumbprint | asks whether to turn test signing off / keep it / leave the BCD alone |
+| Uninstall | removes that one root by thumbprint | removes the test cert; asks whether to turn test signing off |
 
 Build both with `scripts\package.ps1 -SignMode FakeSign` and
-`-SignMode Test`. The installer, the ZIP and
-`install-on-chromebook.ps1` all read the same `package-mode.ini`.
+`-SignMode Test`. Both the installer and `install-on-chromebook.ps1` support
+both modes via `package-mode.ini`.
 
 The FakeSign signature is **not** WHQL/attestation. It is a community
 workaround for your own machine: Secure Boot must stay off, and HVCI / WDAC /
@@ -63,12 +63,11 @@ trusting a CA, and the distribution caveats.
 
 ### Uninstall
 
-Uninstalling from Settings > Apps shows a choice box for a **complete**
-cleanup: trusted certificates, all `cbsof` driver packages, the bus/codec
-drivers this install added, the one-time startup task, the cbsof device
-registry values, a leftover service entry, and all state/log/guide files.
-It also asks what to do with test signing. Anything it cannot remove is
-reported rather than silently left behind.
+Uninstall from **Settings > Apps**. It removes the trusted certificate(s),
+all `cbsof` driver packages, the bus/codec drivers this install added, any
+leftover startup task or service entry, and `cbsof` device registry values.
+If Windows Test Signing is enabled on the PC, the uninstaller asks whether to
+turn it off or keep it enabled.
 
 If CoolStar's audio driver is installed, the installer takes over the audio
 DSP device from it; uninstalling gives it back. The bus and codec drivers are
@@ -82,13 +81,9 @@ PowerShell in the unpacked folder:
 powershell -ExecutionPolicy Bypass -File .\install-on-chromebook.ps1 -Setup
 ```
 
-`-Setup` accepts `-Options` to enable exactly the steps you want (comma
-separated: `precheck,trust,testsigning,diag,bus,clean,dsp,guard,log`; leaving
-it out means "all"). For example, a driver-only update:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install-on-chromebook.ps1 -Setup -Options trust,clean,dsp
-```
+Without `-Setup`, `install-on-chromebook.ps1` updates only the `cbsof` DSP
+driver (`-Restore`, `-ShowLog`, `-ClearGuard`, and `-Uninstall` are also
+supported).
 
 ## Troubleshooting
 
@@ -129,7 +124,7 @@ needed to reproduce a signed build live in `driver-signing/`.
 
 ## Building
 
-Visual Studio 2022 with the WDK 10.0.26100, and Inno Setup 6 for the
+Visual Studio 2022 with the WDK 10.0.26100, and Inno Setup 7 for the
 installer:
 
 ```powershell

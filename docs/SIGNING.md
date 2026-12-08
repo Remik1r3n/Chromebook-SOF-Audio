@@ -252,46 +252,43 @@ considered working. Three green builds have already failed these tests:
 ## What the installer does
 
 `scripts/package.ps1 -SignMode FakeSign|Test` writes `out/package/package-mode.ini`
-(`[package] mode=...`). The Inno Setup wizard extracts that file at runtime and
-`install-on-chromebook.ps1` reads it, so **both** package types are handled by
-the same installer, the same ZIP and the same script. `-ExpectedMode` is passed
-from the wizard as a cross-check; a mismatch is reported as a warning.
+(`[package] mode=...`) and compiles `installer/cbsof.iss` (native 64-bit Inno
+Setup 7) with `/DSignMode=...` so the wizard selects the matching pre-install
+notice (`before-install.txt` vs `before-install-test.txt`) and messaging.
+`install-on-chromebook.ps1` reads `package-mode.ini` (with `signing.json` /
+`cbsof-test.cer` fallback) so both the installer and standalone ZIP builds work
+identically.
 
-`install-on-chromebook.ps1 -Setup -Options <list>` turns nearly every step into
-a switch: `precheck`, `trust`, `testsigning`, `diag`, `bus`, `clean`, `dsp`,
-`guard`, `log`. Omitting `-Options` means "all"; the literal `none` means
-"nothing". The wizard's checkbox page builds this list.
-
-- **FakeSign package**: imports the single CA listed in `signing.json` into
-  `Cert:\LocalMachine\Root`. It never runs `bcdedit /set testsigning on` and
-  never imports `cbsof-test.cer`. Optionally runs `diagnostics\check-kmrl.ps1`
-  on the target machine first (both TBS hashes) and aborts with exit 5 if the
-  leaf is blacklisted. No restart unless `UpdateDriverForPlugAndPlayDevices`
-  asks for one.
+- **Pre-flight check**: before copying files, Setup checks for a supported
+  Intel Gemini Lake (`8086:3198`) or Comet Lake (`8086:02C8`) audio DSP and
+  verifies that Secure Boot is OFF.
+- **FakeSign package**: runs `diagnostics\check-kmrl.ps1` on the target machine
+  first (both TBS hashes; pass `-SkipKmrlCheck` to bypass in CLI) and aborts
+  with exit 5 if the leaf is blacklisted in `driver.stl`. Otherwise imports the
+  single own CA root listed in `signing.json` into `Cert:\LocalMachine\Root`.
+  It never turns test signing on; if legacy test signing is detected, Setup
+  offers an optional task (`-DisableTestSigning`) to turn it off. No restart
+  unless `UpdateDriverForPlugAndPlayDevices` or a BCD change asks for one.
 - **Test / legacy package**: imports `cbsof-test.cer` into `Root` and
-  `TrustedPublisher`, and turns test signing on if it was off. If test signing
-  was already on, the driver is installed immediately with **no** restart.
-  Otherwise a one-time SYSTEM startup task (`-Finish`) performs the swap after
-  the single required restart, so the user never restarts twice.
+  `TrustedPublisher`, and turns test signing on if it is not active in the
+  running kernel (`SystemStartOptions`). If test signing is already active, the
+  driver is installed immediately with **no** restart. Otherwise a one-time
+  SYSTEM startup task (`-Finish`) performs the swap after the single required
+  restart, so the user never restarts twice.
 - **State**: `install-state.json` records the exact certificate thumbprints,
-  the BCD state before/after, and the `oemNN.inf` published names of every
-  driver package this install added. `install-result.ini` +
-  `install-guide.txt` give the wizard a machine-readable result and a numbered,
-  step-by-step user guide.
-- **Uninstall**: reads `install-state.json` and removes exactly those objects:
-  trusted certificates (including the legacy test certificate, which older
-  releases never removed), all `cbsof.inf` packages, the bus/codec drivers it
-  added, the stale `System32\drivers\cbsof.sys`, the startup task, the cbsof
-  device registry values (`CbsofLog*`, `CbsofJack`, `CbsofPowerUpPending`), a
-  leftover `Services\cbsof` key, and all state/log/result/guide files. A custom
-  checkbox form in the uninstaller lets each step be skipped, and asks whether
-  to turn test signing **off**, **re-enable/keep** it, or leave the BCD alone.
-  When `install-state.json` is missing (an install made by an older release),
-  it falls back to the shipped manifests and a driver-store scan so cleanup is
-  still complete. `UninstallNeedRestart` is driven by a result ini in
-  `%SystemRoot%\Temp`, so at most one restart is requested.
-
-`installer/cbsof.iss` still refuses to install with Secure Boot on.
+  the test-signing state before/after, and the `oemNN.inf` published names of
+  driver packages this install added. `install-result.ini` reports the
+  machine-readable install outcome and restart reason to the wizard.
+- **Uninstall**: reads `install-state.json` and removes the recorded objects:
+  trusted certificates (including the legacy test certificate), all `cbsof.inf`
+  packages, the bus/codec packages recorded in `install-state.json`, stale
+  `System32\drivers\cbsof.sys`, the startup task, `cbsof` device registry
+  values (`CbsofLog*`, `CbsofJack`, `CbsofPowerUpPending`), a leftover
+  `Services\cbsof` key, and install state/log/result files. When Test Signing
+  is active on the PC, the uninstaller asks via a native Task Dialog whether to
+  turn it off (`-TestSigning off`) or leave it enabled (`-TestSigning keep`).
+  `UninstallNeedRestart` reads `%SystemRoot%\Temp\cbsof-uninstall-result.ini`
+  so at most one restart is requested.
 
 ## Limits and risks
 
@@ -347,7 +344,7 @@ a switch: `precheck`, `trust`, `testsigning`, `diag`, `bus`, `clean`, `dsp`,
 | `driver-signing/scripts/export-secrets.ps1`, `restore-secrets.ps1` | base64 secret export / CI restore |
 | `driver-signing/scripts/fakesign.ps1` | checks, `DriverVer` rewrite, signing, manifest |
 | `scripts/package.ps1` | `-SignMode FakeSign\|Test`, `-SystemTimeWorkaround`, `-SignTime`, `-CrossCert`; ships `out/package/diagnostics/` |
-| `scripts/install-on-chromebook.ps1` | dual-mode install/uninstall, `-Options` switches, `install-state.json`, `install-result.ini`, numbered `install-guide.txt` |
-| `installer/cbsof.iss` | runtime package-mode detection, install options page, restart plan, uninstall checkbox form |
+| `scripts/install-on-chromebook.ps1` | dual-mode install/uninstall (`-Setup`, `-Uninstall`, `-DisableTestSigning`, `-SkipKmrlCheck`, `-TestSigning`), `install-state.json`, `install-result.ini` |
+| `installer/cbsof.iss` | native 64-bit Inno Setup 7 wizard (`modern dynamic windows11`), pre-flight compatibility check, contextual Test Signing task/prompt |
 | `out/package/package-mode.ini` | `[package] mode=FakeSign\|Test`, read by the wizard and the install script |
 | `out/package/signing.json`, `out/package/trust/` | build-time manifest and the one root shipped |
