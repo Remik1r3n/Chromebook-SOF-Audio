@@ -7,6 +7,9 @@ I have no intention for anyone else to install my fork, nor do I want anyone to 
 
 This repository remains here only because I neglected to set it to "private". However, given my strong dissatisfaction with being singled out by the original author, I am keeping this statement posted.
 
+DO NOT use my fork, if you think it's wrong to play Roblox (at home alone) without paying a bunch of extra cash of signing to Microsoft.
+
+---
 
 Open Windows 10/11 audio drivers for Intel **Gemini Lake** and **Comet Lake** Chromebooks running
 [MrChromebox](https://mrchromebox.tech) UEFI firmware. No license key, no
