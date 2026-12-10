@@ -95,7 +95,7 @@ left unchanged** — they must keep matching the ADSP PCI devices.
 ## Reproducing the decompilation
 
 ```
-# IDA Pro 9.4 idalib: /home/remik1r3n/Applications/ida-pro-9.4 (pip package idapro)
+# IDA Pro 9.4 idalib (pip package idapro) on the analysis machine
 python tools/decompile_all.py <csaudiointcsof.sys.i64> Source/Main/src
 python tools/gen_project.py
 ```
