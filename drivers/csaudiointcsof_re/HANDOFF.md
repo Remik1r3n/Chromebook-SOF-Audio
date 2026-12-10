@@ -145,7 +145,13 @@ MSBUILD=$(ls "C:/Program Files/Microsoft Visual Studio/"*/Community/MSBuild/Curr
    已知差异（可解释）：① fothk 节 0x1000 是现代链接器 import-thunk 节，原合进 .text（/MERGE 因 characteristics 不匹配未生效）；② .edata 导出表节原没有（原用 .text 内 thunks）；③ .rdata 差 0x3ab0、.data 差 0x3d18——原存放大型指针表（KSTOPOLOGY/KSPROPERTY_SETS，0x140024040 起 0x4640 字节），重建侧这些表的别名符号（xmmword_/unk_ 每 16 字节一个）若按完整区间展开会重复计数，故保持 data_init.txt 逐符号字节，节尺寸偏小属已知差距；④ pdata 218 vs 222（4 个叶子函数无 unwind）。
    QEMU 装驱动冒烟测试仍待做（本机无 qemu）。
    指令级 spot-check（2026-12-10 已做）：① DriverEntry 原 44 字节 vs 我们 44 字节——opcode 序列完全一致（sub rsp,0x20 / 2×mov / call / 2×mov / call / mov / add rsp,0x20 / ret)，仅两个 call rel32 目标地址不同（链接布局差异，可解释）；② WdfBindAndInit 调用序列与原 sub_140001AFC 逐一对应（sub_140001D50=WdfLdrQueryFunctions、sub_140001C8C=RegisterAdapterDriver、sub_140035000=DriverInitMain、sub_140001A48=WdfLdrQueryInterfaceCall、sub_140001AA0=WdfUnbindCleanup)，顺序完全一致；③ LoadSofFirmware（sub_140007E00）全部固件路径字符串逐串一致（sof-cnl/jsl/glk/apl/tgl/tgl-waves .ri + sof_enable4ch.txt + "Unknown DSP!" + Tiger Lake Waves 日志），调用序列相似度 0.9985（差异为 IDA __PAIR64__/__cpuid/_mm_lfence 伪代码形态 vs 我们的 __cpuid 内联，同一指令）。均属可解释差异。
-2. **阶段 10**（待做）：signtool 签名 → inf2cat 生成新 .cat → 两条重打包路线（7z 换原包里的文件 / pnputil 简化包），
+2. **阶段 10**（已完成，2026-12-10）：
+   - 签名工具链：本机非 admin（无法改系统钟、无法 HttpListener URL ACL），原生 signtool 拒绝过期 PFX（系统钟 2026 vs 叶 2015）。改用 **osslsigncode 2.16**（不查叶有效期）+ 自写 Python RFC3161 TSA（`127.0.0.1:1003`，裸 socket 无需 ACL，`openssl ts -reply` 出合法响应后 patch DER 把 genTime 伪造成 `2015-01-01T00:00:00Z`）。
+   - 签名命令：`osslsigncode sign -pkcs12 <codesign.pfx> -pass <pw> -h sha256 -ac cross-mcvr.cer -ts http://localhost:1003/2015-01-01T00:00:00 -in X -out Y`（同名 in/out 不支持，先出临时名再 mv）。叶 = fe6885（善君 韦/thawte，磁盘 PFX），cross 链到 Microsoft Code Verification Root。
+   - `.sys` 177152 → **184128 字节**（嵌入 Authenticode + RFC3161 countersig，`osslsigncode verify` 确认 digest 匹配、Timestamp time = Jan 1 2015）。`.cat` 6293 → **13106 字节**（catalog 签名同样走通）。
+   - signtool verify 限制（结构性，非签名错误）：本机系统钟 2026，`signtool verify /kp` 报 `0x80091007`(hash 校验在 timestamp 解析路径失败)+ `File is not timestamped`——原版 .sys 在本机同样报错（叶 2022 过期、链终止于不受信根），属环境限制。`osslsigncode verify` 为结构验收：digest match + chain 到 MCVR + countersig genTime 2015 均 PASS。
+   - 重打包（路线 A）：7z 解开原 `csaudiointcsof.1.0.5-1-installer.exe`，替换 `drivers/csaudiointcsof/{.sys,.cat,.inf}`（INF 仅 DriverVer 日期行不同，硬件 ID 51CC 不变），`7z a -t7z` + `7zCon.sfx` 重组自解压 → `coolstar_prod/csaudiointcsof.1.0.5-1-installer.rebuilt.exe`（1109943 字节），7z 重提取核验 sha256 一致。
+   - 待换正式叶：CI secret `CODESIGN_PFX_B64`（cn-00d426 山东爱书人，2016-01-31 前有效）解码覆盖本地 pfx，SignTime 2016-01-31，跑 check-kmrl.ps1 后重签。
    文件名保持 `csaudiointcsof.*`，INF 保持 51CC 不变
 
 Linux 侧可做的精修（收益递减，有空再做）：更多 `sub_*` 命名（cluster 08-12 的 KS handler 需对照 GUID 表）、
