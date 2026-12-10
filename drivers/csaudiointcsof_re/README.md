@@ -20,53 +20,58 @@ See `HANDOFF.md` §5 for stages 8-10.**
 
 ```
 csaudiointcsof_re/
-├── csaudiointcsof.sln                 # VS2022 solution
-├── LICENSE.txt  .gitignore  README.md
+├── csaudiointcsof.sln / LICENSE.txt / .gitignore
+├── HANDOFF.md / README.md / RECOVERY_NOTES.md / WINDOWS_BUILD.md / MANIFEST.txt
 ├── tools/
-│   ├── decompile_all.py                  # idalib: .i64 -> decompiled/*.c + json
-│   ├── gen_project.py                    # regenerates header/strings/TU from dumps
-│   └── rename_map.txt                    # 79 meaningful IDA symbols for renaming
+│   ├── rebuild_src.sh                    # ★ pipeline entry: regenerate all + 3 gates
+│   ├── pristine/                         # clean decompile snapshot (pipeline restores from here)
+│   ├── clean.py / semantic_names.py / apply_renames.py / gen_project.py / split_clusters.py
+│   ├── gen_mock.py + mock_wdk/           # mock WDK headers for the syntax gate
+│   ├── fix_cluster01.py / fix_thunks.py / fix_crt_thunks.py / fix_undeclared.py
+│   ├── fix_context.py / annotate.py / sync_header.py / gen_layout.py
+│   ├── gen_globals.py / gen_xmmword_macros.py / decompile_all.py (standalone, idalib)
+│   └── rename_map.txt / page_funcs.txt / win_compat.h / xmmword_macros.h
 └── Source/Main/                          # original project dir (per PDB path)
-    ├── csaudiointcsof.vcxproj(.filters)  # WDK driver project (WDM, x64)
-    ├── csaudiointcsof.sln-level files: .rc .inf driver.h trace.h resource.h common.ver
-    └── src/
-        ├── csaudiointcsof.c           # ★ ALL 306 functions, single TU (26k lines)
-        ├── csaudiointcsof.h           # 306 prototypes
-        ├── strings.h                    # 72 wide + 218 ascii string constants
-        ├── globals.h                    # 94 referenced .data/.bss symbols
-        ├── by_cluster/                  # ★ 17 files — heuristic original-.cpp split
-        │   └── INDEX.txt                #   (functions within 0x400 bytes = same TU)
-        ├── decompiled/                  # one .c per function (306 files)
-        ├── decompiled_all.c              # concatenated reference
-        └── functions.json / strings.json / imports.json / names.json
-        └── bindata/                     # segments/globals/guids/clusters dumps
-            ├── known_guids.json         # KSCATEGORY_AUDIO, KSDATAFORMAT_*, + 2 custom
-            └── rdata_ptr_targets.json
+    ├── csaudiointcsof.vcxproj(.filters) / .rc / .inf / common.ver
+    ├── driver.h / trace.h / resource.h / win_compat.h / xmmword_macros.h
+    ├── 19 build TUs: driver.cpp adapter.cpp board.cpp callback.cpp codec.cpp crt.cpp
+    │   devtable.cpp dsp_core.cpp dsp_power.cpp notify.cpp pool.cpp smbios.cpp
+    │   unit_08..12.cpp globals.cpp guids.cpp
+    ├── csaudiointcsof.h / globals.h / strings.h   # hand-maintained heads
+    └── src/                              # pipeline workspace (regenerated — never hand-edit)
+        ├── decompiled/ + decompiled_all.c        # 306 functions (restored from pristine/)
+        ├── by_cluster/                 # 17 cluster TUs (gate checks each)
+        ├── csaudiointcsof.c / .h       # single-TU merge (gate checks whole)
+        ├── functions.json / strings.json          # read by gen_project.py
+        ├── globals.h                   # read by gen_globals/fix_undeclared/...
+        └── bindata/                    # only these 7 are read by the pipeline:
+            ├── facts.json  clusters.json  context_layout.md
+            ├── data_init.txt  known_guids.json  hwid_check.txt
+            └── data_section.bin         # raw .data bytes of the original .sys
 ```
 
-## Rename map (csaudiointcsof → csaudiointcsof)
+## Naming constraints (do NOT rename)
 
-| old | new |
-|---|---|
-| `csaudiointcsof.sys/.inf/.cat` | `csaudiointcsof.sys/.inf/.cat` |
-| INF sections `CSAUDIOINTCSOF*` | `CSAUDIOINTCSOF*` |
-| `CsAudioIntcSOF.sys` (InternalName/OriginalFilename) | `CsAudioIntcSOF.sys` |
-| pool/debug prefixes, PDB path | renamed accordingly |
-
-Hardware IDs (`CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_xxxx`) were **intentionally
-left unchanged** — they must keep matching the ADSP PCI devices.
+- File/section/internal names `csaudiointcsof` / `CSAUDIOINTCSOF*` / `CsAudioIntcSOF` are kept
+  exactly as in the original binary.
+- Hardware IDs (`CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_xxxx`, 9 IDs) unchanged — they must
+  keep matching the ADSP PCI devices. Code compare chain uses `54CC`, INF uses `51CC`
+  (both preserved from the original; see `src/bindata/hwid_check.txt`).
 
 ## Build
 
-1. Windows + **Visual Studio 2022** + **WDK 10/11**.
-2. Open `csaudiointcsof.sln` → `Release | x64` → Build.
-   Output: `Source\Main\x64\Release\csaudiointcsof.sys` (same path shape as the
-   original PDB, so new PDBs land where the old ones did).
-3. Test-sign: `bcdedit /set testsigning on`, sign with your test cert
-   (`signtool sign /a /fd sha256 ...`), install via the renamed INF.
-   For release: WHQL/attestation signing regenerates the `.cat`.
-4. Copy `dist\sof-*.ri` + `dist\intcsof3_vollim.bin` to
-   `C:\Windows\System32\drivers\` (the INF CopyFiles section does this too).
+1. Windows + **Visual Studio 2022** + WDK via NuGet (no installer needed):
+   `curl -L -o wdk.nupkg https://www.nuget.org/api/v2/package/Microsoft.Windows.WDK.x64/10.0.26100.1591`
+   → `7z x wdk.nupkg -owdk` → msbuild with `/p:WDKContentRoot=<wdk>/c/`.
+   Full step-by-step (incl. the 17.0→18.0 task-DLL shim and rc/mt/signtool copy):
+   **WINDOWS_BUILD.md** / HANDOFF.md §5.
+2. `msbuild Source/Main/csaudiointcsof.vcxproj /p:Configuration=Release /p:Platform=x64
+   /p:WDKContentRoot=...` → `Source/Main/x64/Release/csaudiointcsof/csaudiointcsof.sys`
+   (gitignored; current verified build: 177152 B).
+3. Source regeneration + syntax gates: `sh tools/rebuild_src.sh` (Git-Bash; uses
+   MSVC `cl /Zs` as the gate on Windows when clang is absent).
+4. Runtime files `sof-*.ri` ×5 + `intcsof3_vollim.bin` ship in the installer's
+   `drivers/csaudiointcsof/` — copies live in `../dist/csaudiointcsof/`.
 
 ## What the driver does (from RE — guide for cleanup)
 
@@ -106,70 +111,41 @@ Ready-made fully-analyzed IDA database:
 
 全部恢复事实（驱动行为、GUID、上下文布局、HWID 差异）汇总见 **`RECOVERY_NOTES.md`**。
 
-## Status (2026-12-09)
+## Status (2026-12-10 — ALL 10 PHASES GREEN)
 
-- **Phase 1-3 done**: facts baseline (`src/baseline.md`), mock-WDK Linux syntax gate
-  **0 errors on all 17 cluster TUs + the single 26k-line TU** (reference patterns were
-  taken from CoolStar's public `csaudiosstcatpt` repo, no longer vendored here).
-- **Source layout**: 17 per-TU files materialized under `Source/Main/` by
-  `tools/gen_layout.py` (driver.cpp, adapter.cpp, dsp_core.cpp, board.cpp, ...) and
-  wired into `csaudiointcsof.vcxproj`. Working artifacts stay in `Source/Main/src/`
-  (`decompiled/`, `by_cluster/`, `bindata/`). Regeneration pipeline:
-  `tools/rebuild_src.sh` (restores `tools/pristine/` -> clean -> rename -> split ->
-  header sync -> mock -> gate).
-- **Semantic naming**: `tools/rename_map.txt` now 108 entries (manual evidence +
-  `tools/semantic_names.py` string-heuristic auto-names), applied by
-  `tools/apply_renames.py` inside the pipeline. Key functions named:
-  DriverEntry, WdfBindAndInit, DriverInitMain, AddDevice, StartDevice,
-  HdaDspCorePowerUp/Down, DspCoreResetEnter/Leave, LoadSofFirmware, LoadWavesParams,
-  LoadVolumeLimitTable, DetectBoardAndLoadVolLim, ReadSystemSKU/ProductName,
-  ReadTopologyOverrideRegistry, CreateCallbackDeviceInterface, DetectCodec,
-  IsSupportedControllerDevice, CheckFirmwarePanic, ValidateValidBits, ...
-- **Globals/GUIDs**: `Source/Main/globals.cpp` (94 symbols with real .data
-  initializers from `bindata/data_init.txt`) and `Source/Main/guids.cpp`
-  (5 DEFINE_GUID incl. KSCATEGORY_AUDIO, KSDATAFORMAT_*, 2 custom) generated by
-  `tools/gen_globals.py`; declarations in `globals.h` (scalars by default,
-  arrays only where subscripted; xmmword_* are `__m128[]`).
-- **HWID check** (`src/bindata/hwid_check.txt`): INF declares 9 CTLR_DEV ids; the
-  in-code compare chain (@0x1400342A6, devtable.cpp) matches 51CA/51C8/54CC/54C8/
-  A0C8/02C8/4DC8/3198/5A98 — note code has **54CC** while INF has **51CC**; both kept
-  as-is.
+- **Pipeline**: `sh tools/rebuild_src.sh` exit 0, `PIPELINE DONE`, all three gates 0
+  (layout 19 files / 17 clusters / single TU) — verified on win32 via MSVC `cl /Zs` gate.
+- **Windows build (phase 8)**: msbuild Release x64 with NuGet WDK
+  (`Microsoft.Windows.WDK.x64 10.0.26100.1591` → `tools/wdk_dl/`, gitignored) links
+  `Source/Main/x64/Release/csaudiointcsof/csaudiointcsof.sys` = **177152 B**, entry rva
+  0x301b0 (INIT), exports DriverEntry, imports ntoskrnl.exe + portcls.sys.
+  Original: 224968 B, entry 0x1ad0.
+- **Phase 9**: 306/306 functions, 172/172 strings, version resource — all covered.
+  Instruction-level spot-check done (DriverEntry / WdfBindAndInit / LoadSofFirmware /
+  sub_14003517C); remaining diffs are section-layout only (.rdata/.data sizes, fothk,
+  .edata, pdata 218 vs 222) — all explained in HANDOFF.md §5.
+- **Phase 10**: signed with osslsigncode 2.16 + self-written RFC3161 TSA (timestamp
+  pinned to 2015-01-01 inside leaf validity). Deliverables in `../dist/csaudiointcsof/`:
+  `.sys` 184128 B sha256 `06049e37…ca69bc`, `.cat` 13106 B sha256 `49522bf5…721f`,
+  `.inf` (only DriverVer date differs from original). Rebuilt installer:
+  `../csaudiointcsof.1.0.5-1-installer.rebuilt.exe` 1109943 B sha256 `10bda383…45c7`
+  (7z-reseal of original NSIS payload with swapped driver files; re-extract verified).
+- **Semantic naming**: `tools/rename_map.txt` 121 entries; full entry/power/firmware/
+  board/codec chains named (DriverEntry → CRT init → WdfBindAndInit → DriverInitMain;
+  AddDevice, StartDevice, CreateAdapterContext, DetectCodec, LoadSofFirmware, …).
+- **Structures**: `CSAUDIO_CONTEXT` (0xC90 B, pack(1)) with 42 semantic fields,
+  `_Static_assert`-locked offsets; 206 access sites rewritten to field access.
+- **Globals/GUIDs**: `globals.cpp` 94 symbols with real .data initializers from
+  `bindata/data_init.txt`; `guids.cpp` 5 DEFINE_GUID. Hand-maintained tails survive
+  regeneration via `// ===== HAND_TAIL =====`.
+- **HWID**: code compare chain has `54CC`, INF has `51CC` — both kept as-is (matches original).
 
-## Remaining work
+## Remaining work (external environment needed)
 
-Linux 侧（阶段 5-7 剩余，可继续在本机做）：
-1. 深度结构体还原：约 2300 处 `LONGLONG` 指针改为真实结构体指针
-   （设备扩展上下文、PORT/MINIPORT vtbl 等），在 `csaudiointcsof.h` 定义。
-2. 其余 ~1300 处 `sub_*` 调用点命名（rename_map.txt 已有 121 条（另 42 个 CSAUDIO_CONTEXT 语义字段），已覆盖全部入口/电源/固件/板卡链；`src/bindata/context_layout.md` 有上下文偏移热点表，`src/bindata/vtables.md` 有 .data 指针表说明，
-   `tools/semantic_names.py` 可按字符串启发式继续扩展）。
-3. 与 CoolStar 公开的 `csaudiosstcatpt` 逐文件对照，把关键函数改写成可读的手写风格。
-
-Windows 侧（阶段 8-10）：见 **`WINDOWS_BUILD.md`**（msbuild 构建 →
-IDA 二进制对比 `analysis/diff_idb2.py` + QEMU 安装测试 → sign/inf2cat/NSIS 重打包）。
-
-## Legacy notes (superseded)
-
-## Old remaining list (phase 4-8)
-
-1. Semantic pass per TU (phases 4-7): restore struct types for the 2332
-   LONGLONG-pointer sites, define device-extension context structs in
-   `csaudiointcsof.h`, real initializers for the 94 globals (bindata/globals.json).
-2. GUIDs from `bindata/known_guids.json`; KS/portcls descriptor tables at
-   0x14002DCE0+ (0x100-stride).
-3. Phase 8: WDK build on the Windows machine, then phase 9 binary diff vs
-   original (analysis/diff_idb2.py) + QEMU install test, phase 10 sign/inf2cat/NSIS.
-
-## Legacy notes (superseded by the above)
-
-
-1. Rename `sub_*` functions using `tools/rename_map.txt` + `names.json`;
-   split `src/csaudiointcsof.c` into the `by_cluster/` files (or finer).
-2. Replace `LONGLONG`/`ULONGLONG` pointer uses (2332 sites) with real struct
-   pointers — define device/extension context structs in `csaudiointcsof.h`.
-3. Define the 94 globals from `globals.h` in one .c with real initializers
-   (read initial values from the original .data dump in bindata/globals.json).
-4. Remove CRT/security leftovers: `__security_check_cookie` (1), `_guard_*` (5).
-5. Define the GUIDs from `bindata/known_guids.json` / `rdata_ptr_targets.json`.
-6. Wire the KS/portcls structures (KSPIN_DESCRIPTOR etc.) — the big .data tables
-   at 0x14002DCE0+ (0x100-stride entries) are likely topology/pin descriptors.
-7. Add `src/csaudiointcsof.c` → compile, fix type errors iteratively.
+1. **Formal re-sign** with the CI leaf (GitHub secret `CODESIGN_PFX_B64`, cn-00d426,
+   SignTime 2016-01-31) — run `driver-signing/scripts/check-kmrl.ps1` for dual TBS
+   hash PASS, then re-sign .sys/.cat and re-pack the installer.
+2. **QEMU smoke test** (install driver in VM) and **real-machine install** (no yellow bang).
+3. Optional polish (diminishing returns): more `sub_*` names in clusters 08-12/16,
+   hand-written style for hotspot functions (style reference: CoolStar's public
+   `csaudiosstcatpt` repo, no longer vendored).

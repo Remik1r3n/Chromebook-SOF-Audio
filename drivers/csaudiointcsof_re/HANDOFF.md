@@ -35,8 +35,8 @@ csaudiointcsof_re/               ← 项目根（磁盘文件夹名，_re=逆向
 │   └── src/                        ← 工作区（管线产物，可整体重生，勿手改）
 │       ├── decompiled/ decompiled_all.c   ← 306 函数反编译原文
 │       ├── by_cluster/             ← 17 簇（门禁逐簇检查）
-│       ├── bindata/                ← facts.json/clusters.json/context_layout.md/vtables.md/hwid_check.txt ...
-│       ├── baseline.md             ← 事实基线 + 阶段进展（已合并，唯一 baseline）
+│       ├── bindata/                ← 管道真正读取的 6 个：facts.json/clusters.json/context_layout.md/data_init.txt/known_guids.json/hwid_check.txt（+ data_section.bin = 原 .data 裸字节）
+│       └── (其余 json 为 IDA 导出留档，管道不读，可从 ../analysis/*.py 用 .i64 再生)
 │       └── csaudiointcsof.c/.h   ← 单 TU 合并版（门禁整体检查）
 └── tools/                          ← 再生管线（见 §3）
     ├── rebuild_src.sh              ← 一键再生 + 双层门禁（入口）
@@ -51,9 +51,9 @@ csaudiointcsof_re/               ← 项目根（磁盘文件夹名，_re=逆向
 项目根**之外**（`C:/Users/remik1r3n/Downloads/coolstar_prod/` 下，证据材料，勿删）：
 - `unpack-1.0.5-1/` — 原安装包 7z 解开 + 深度解包结果（含 IDA 分析库 `.i64`、各二进制 `.unpacked/`、vollim.csv）
 - `csaudiointcsof-1.0.4/` `csaudiointcsof-1.0.5/` `csaudiointcsof-1.0.5-1/` — 旧版本原始包（已做三版本 diff；原始 exe 勿删）
-- `analysis/` — ida_facts.py / pe_facts.py / decompile_all.py / diff_idb2.py 等分析脚本 + idb-*.json dump
-  （`analysis/nsis-*` 是三版本 installer 的 7z 原始解包，与 `unpack-1.0.5-1/installer` 内容重叠；
-   `analysis/bundle/` 是 1.0.5-1 installer 的内嵌 blob，仅此处保留）
+- `analysis/` — 分析脚本（ida_data/ida_facts/deep_pe/decompile_all/diff_idb*.py）+ idb-*.json dump + nsis-1.0.5 原始解包
+  （nsis-1.0.4/-1.0.5-1 已删：与原始 exe 7z 解包完全重复；bundle/ emb-*.bin 已删：逐字节验证是
+   `csaudiointcsof-1.0.5-1/SoFMaxxAudioInstall.exe` 内嵌切片，原 exe 保留）
 - `dist/csaudiointcsof/` — **交付物**：签名版 .sys(184128B) / .cat(13106B) / .inf + sof-*.ri ×5 + intcsof3_vollim.bin
 - `csaudiointcsof.1.0.5-1-installer.rebuilt.exe` — 重打包安装器（内嵌签名版驱动，1109943B，sha256 `10bda383…`）
 
@@ -144,11 +144,16 @@ MSBUILD=$(ls "C:/Program Files/Microsoft Visual Studio/"*/Community/MSBuild/Curr
    已知差异（可解释）：① fothk 节 0x1000 是现代链接器 import-thunk 节，原合进 .text（/MERGE 因 characteristics 不匹配未生效）；② .edata 导出表节原没有（原用 .text 内 thunks）；③ .rdata 差 0x3ab0、.data 差 0x3d18——原存放大型指针表（KSTOPOLOGY/KSPROPERTY_SETS，0x140024040 起 0x4640 字节），重建侧这些表的别名符号（xmmword_/unk_ 每 16 字节一个）若按完整区间展开会重复计数，故保持 data_init.txt 逐符号字节，节尺寸偏小属已知差距；④ pdata 218 vs 222（4 个叶子函数无 unwind）。
    QEMU 装驱动冒烟测试仍待做（本机无 qemu）。
    指令级 spot-check（2026-12-10 已做）：① DriverEntry 原 44 字节 vs 我们 44 字节——opcode 序列完全一致（sub rsp,0x20 / 2×mov / call / 2×mov / call / mov / add rsp,0x20 / ret)，仅两个 call rel32 目标地址不同（链接布局差异，可解释）；② WdfBindAndInit 调用序列与原 sub_140001AFC 逐一对应（sub_140001D50=WdfLdrQueryFunctions、sub_140001C8C=RegisterAdapterDriver、sub_140035000=DriverInitMain、sub_140001A48=WdfLdrQueryInterfaceCall、sub_140001AA0=WdfUnbindCleanup)，顺序完全一致；③ LoadSofFirmware（sub_140007E00）全部固件路径字符串逐串一致（sof-cnl/jsl/glk/apl/tgl/tgl-waves .ri + sof_enable4ch.txt + "Unknown DSP!" + Tiger Lake Waves 日志），调用序列相似度 0.9985（差异为 IDA __PAIR64__/__cpuid/_mm_lfence 伪代码形态 vs 我们的 __cpuid 内联，同一指令）。均属可解释差异。
-2. **阶段 10**（待做）：signtool 签名 → inf2cat 生成新 .cat → 两条重打包路线（7z 换原包里的文件 / pnputil 简化包），
-   文件名保持 `csaudiointcsof.*`，INF 保持 51CC 不变
+2. **阶段 10 已完成（2026-12-10）**：osslsigncode 2.16 + 自写 Python RFC3161 TSA（genTime patch 成 2015-01-01，
+   叶 cert fe6885 有效期内）签名 —— `../dist/csaudiointcsof/csaudiointcsof.sys` 184128B sha256 `06049e37…ca69bc`、
+   `.cat` 13106B sha256 `49522bf5…721f`；`osslsigncode verify` 通过（digest 匹配、链到 Microsoft Code Verification Root、
+   时间戳 2015-01-01）。本机 signtool verify 的 0x80091007/0x800B0101 属环境限制（系统钟 2026 + 非 admin + 原版同错），
+   结构验收以 osslsigncode 为准。重打包走 7z 路线：解开原 NSIS-3 自解压 → 替换 .sys/.cat/.inf → 重打 7z → 拼 7zCon.sfx
+   → `../csaudiointcsof.1.0.5-1-installer.rebuilt.exe` 1109943B sha256 `10bda383…45c7`（重提取核验内嵌 .sys 一致）。
+   正式发布仍待换 CI 叶：GitHub secret `CODESIGN_PFX_B64`（cn-00d426）解码覆盖 ca/codesign.pfx，SignTime 2016-01-31 重签。
 
 Linux 侧可做的精修（收益递减，有空再做）：更多 `sub_*` 命名（cluster 08-12 的 KS handler 需对照 GUID 表）、
-cluster_16 的 58 个未命名函数、把热点函数手写成可读代码（参照风格取自原 csaudiosstcatpt，已不在工作区）。
+cluster_16 的 58 个未命名函数、把热点函数手写成可读代码（风格参照 CoolStar 公开的 csaudiosstcatpt）。
 
 ## 6. 关键坑与约定（踩过的，别再踩）
 

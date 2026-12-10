@@ -53,14 +53,16 @@ PDB GUID `6CFFA426-A2A9-4BC4-945A-03AD96CDE0921` age 1（msdl 404、GitHub repo 
 
 ## .data 指针表
 
-0x14002DCE0 起 8 张 0x100 步长表（打包 RVA，globals.cpp 原样落盘），见
-`src/bindata/vtables.md`；0x14002E5E0 起为内嵌代码/跳板。
+0x14002DCE0 起 8 张 0x100 步长表（打包 RVA，globals.cpp 原样落盘）；
+0x14002E5E0 起为内嵌代码/跳板。（原 `vtables.md` 分析记录已随未读留档清理，
+表内容以 globals.cpp 落盘为准。）
 
 ## 工程与管线
 
 - 17 个语义 TU 在 `Source/Main/`（driver/adapter/dsp_core/...），vcxproj 已挂好，
   CompileAsC + portcls.lib（Debug/Release 均已配）
-- `tools/rebuild_src.sh` 一键再生全部源码并跑双层 clang 门禁（当前全 0）
+- `tools/rebuild_src.sh` 一键再生全部源码并跑三层语法门禁（布局 19 文件 / 17 簇 / 单 TU，当前全 0；
+  Windows 上无 clang 时自动改用 MSVC `cl /Zs`）
 - 工作文件在 `Source/Main/src/`：decompiled/（306 函数）、by_cluster/、bindata/、
   pristine 快照在 `tools/pristine/`
 - Windows 阶段 8-10 见 `WINDOWS_BUILD.md`
