@@ -114,11 +114,11 @@ LABEL_18:
 LABEL_19:
   if ( *(ULONG *)(a1 + 2984) >= 0x3013000u )
   {
-    result = sub_140018D38(a1, v9, *(ULONG *)(a2 + 20));
+    result = IpcTransferBlock(a1, v9, *(ULONG *)(a2 + 20));
     if ( (int)result < 0 )
       goto LABEL_21;
   }
-  v17 = sub_140018960(
+  v17 = IpcAllocAndSend(
           a1,
           *(ULONG *)(a2 + 36) + 4,
           *(ULONG *)(a2 + 20),
@@ -133,7 +133,7 @@ LABEL_19:
     v18 = 5120;
   else
     v18 = 768 * (v11 >> 4);
-  v17 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v18);
+  v17 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v18);
   if ( v17 >= 0 )
   {
     _mm_lfence();
@@ -144,7 +144,7 @@ LABEL_19:
       if ( v12 == 4 )
         v19 = 5120;
     }
-    v17 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 20), v19);
+    v17 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 20), v19);
     if ( v17 < 0 )
       goto LABEL_68;
     _mm_lfence();
@@ -153,10 +153,10 @@ LABEL_19:
     {
 LABEL_67:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 2, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 2, 2);
 LABEL_68:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 3, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 3, 2);
       goto LABEL_69;
     }
     _mm_lfence();
@@ -167,7 +167,7 @@ LABEL_68:
     {
 LABEL_66:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 1, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 1, 0);
       goto LABEL_67;
     }
     v20 = *(UCHAR *)(a2 + 17) == 0;
@@ -175,15 +175,15 @@ LABEL_66:
     v21 = *(ULONG *)(a2 + 36);
     if ( v20 )
     {
-      v17 = sub_1400186E4(a1, v21 + 3, v21 + 4);
+      v17 = HdaSetConverterFormat(a1, v21 + 3, v21 + 4);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
-      v17 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
+      v17 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
-      v17 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1);
+      v17 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
@@ -192,34 +192,34 @@ LABEL_66:
     }
     else
     {
-      v17 = sub_1400186E4(a1, v21 + 4, v21 + 2);
+      v17 = HdaSetConverterFormat(a1, v21 + 4, v21 + 2);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
-      v17 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1);
+      v17 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
-      v17 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
+      v17 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
       v23 = *(ULONG *)(a2 + 36);
       v22 = v23 + 3;
     }
-    v17 = sub_1400186E4(a1, v22, v23);
+    v17 = HdaSetConverterFormat(a1, v22, v23);
     if ( v17 >= 0 )
     {
       if ( *(ULONG *)(a1 + 2984) >= 0x3013000u
-        || (_mm_lfence(), (v17 = sub_140018D38(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
+        || (_mm_lfence(), (v17 = IpcTransferBlock(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
       {
         _mm_lfence();
-        v17 = sub_14001A524(a1, *(ULONG *)(a2 + 28));
+        v17 = IpcSetStreamParams(a1, *(ULONG *)(a2 + 28));
         if ( v17 >= 0 )
         {
           _mm_lfence();
           v40 = 0;
-          sub_140021A40((__m128 *)v41, 0, 0xD4u);
+          RtlFillMemory((__m128 *)v41, 0, 0xD4u);
           v49 = *(_OWORD *)&v41[3];
           v50 = *(_OWORD *)&v41[7];
           v51 = *(_OWORD *)&v41[11];
@@ -275,7 +275,7 @@ LABEL_66:
           }
           v46 = 0;
           v47 = 0;
-          v17 = sub_140018204(a1, (LONGLONG)v48, 0xD8u, (LONGLONG)&v46, 12, 0);
+          v17 = IpcSendCommand(a1, (LONGLONG)v48, 0xD8u, (LONGLONG)&v46, 12, 0);
           if ( v17 < 0 || v47 != 0 )
             goto LABEL_65;
           v26 = (LONGLONG *)(a2 + 8);
@@ -323,21 +323,21 @@ LABEL_21:
         if ( *(ULONG *)(a1 + 2984) < 0x3013000u )
         {
           _mm_lfence();
-          sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+          HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
         }
       }
     }
 LABEL_65:
     _mm_lfence();
-    sub_14001A424(a1, *(ULONG *)(a2 + 36), 0);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36), 0);
     goto LABEL_66;
   }
 LABEL_69:
   _mm_lfence();
-  sub_14001A424(a1, *(ULONG *)(a2 + 36) + 4, 0);
+  HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 4, 0);
 LABEL_70:
   if ( *(ULONG *)(a1 + 2984) >= 0x3013000u )
-    sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
   return (unsigned int)v17;
 }
 

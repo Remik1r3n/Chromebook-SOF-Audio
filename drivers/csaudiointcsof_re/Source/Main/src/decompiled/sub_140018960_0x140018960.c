@@ -1,5 +1,5 @@
-// sub_140018960 @ 0x140018960  size=309
-LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5, int a6, int a7)
+// IpcAllocAndSend @ 0x140018960  size=309
+LONGLONG __fastcall IpcAllocAndSend(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5, int a6, int a7)
 {
   __m128 *PoolWithTag; // rax
   __m128 *v12; // rdi
@@ -11,7 +11,7 @@ LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v12 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x60u);
+  RtlFillMemory(PoolWithTag, 0, 0x60u);
   v12->m128_i32[3] = 2;
   v12->m128_i32[1] = 805371904;
   v12->m128_i32[0] = 96;
@@ -28,7 +28,7 @@ LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v12[4].m128_i32[1] = a6;
   v12[4].m128_i32[2] = a7;
   v12[5] = xmmword_140024430[0];
-  v14 = sub_140018204(a1, (LONGLONG)v12, 0x60u, (LONGLONG)v15, 20, 0);
+  v14 = IpcSendCommand(a1, (LONGLONG)v12, 0x60u, (LONGLONG)v15, 20, 0);
   if ( v16 != 0 )
     v14 = -1073741438;
   ExFreePool(v12);

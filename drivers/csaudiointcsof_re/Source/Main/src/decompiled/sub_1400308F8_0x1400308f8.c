@@ -17,7 +17,7 @@ LONGLONG  __fastcall sub_1400308F8(ULONGLONG *a1)
     if ( v3 != nullptr )
     {
       CUnknown_Destructor(a1[10]);
-      sub_1400018D4(v3);
+      FreePoolTag_SASM(v3);
     }
     a1[10] = 0;
   }

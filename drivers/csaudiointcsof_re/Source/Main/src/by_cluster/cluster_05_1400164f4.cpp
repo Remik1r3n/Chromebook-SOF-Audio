@@ -250,22 +250,22 @@ LONGLONG DetectBoardAndLoadVolLim()
   if ( ReadSystemProductName(Str1) < 0 )
     return 0;
   if ( ReadSystemSKU(v234) < 0 )
-    sub_140021A40((__m128 *)v234, 0, 0x100u);
+    RtlFillMemory((__m128 *)v234, 0, 0x100u);
   if ( wcscmp(Str1, L"Snappy") == 0 )
   {
     if ( wcscmp(v234, L"sku2") == 0 || wcscmp(v234, L"sku5") == 0 )
     {
-      sub_140021A40((__m128 *)v237, 0, 0xEEu);
+      RtlFillMemory((__m128 *)v237, 0, 0xEEu);
       wcscpy(Str1, L"Bigdaddy");
     }
     if ( wcscmp(v234, L"sku7") == 0 )
     {
-      sub_140021A40((__m128 *)&Str1[5], 0, 0xF6u);
+      RtlFillMemory((__m128 *)&Str1[5], 0, 0xF6u);
       wcscpy(Str1, L"Alan");
     }
   }
   v218 = 0;
-  v1 = sub_14001FC64(&v218, L"\\SystemRoot\\system32\\DRIVERS\\intcsof3_vollim.bin");
+  v1 = AllocSofObject(&v218, L"\\SystemRoot\\system32\\DRIVERS\\intcsof3_vollim.bin");
   v2 = (char **)v218;
   v213 = 0;
   v220 = (char *)&unk_1400240D8;
@@ -312,7 +312,7 @@ LONGLONG DetectBoardAndLoadVolLim()
   v17 = 64;
   if ( (unsigned int)v5 < 0x40 )
     v17 = (unsigned int)v5;
-  sub_140021C40(v226, *v2, (unsigned int)v17);
+  RtlCopyMemory(v226, *v2, (unsigned int)v17);
   v18 = v5 + HIDWORD(v225);
   if ( (unsigned int)(v5 + HIDWORD(v225)) >= 0x40 )
   {
@@ -468,7 +468,7 @@ LONGLONG DetectBoardAndLoadVolLim()
       v20 = v210;
     }
     v18 = v20 & 0x3F;
-    sub_140021C40(v226, &v214[v42 << 6], v18);
+    RtlCopyMemory(v226, &v214[v42 << 6], v18);
     v19 = (v42 << 6) + v225 + 64;
     v225 = (ULONG)(v19);
   }
@@ -481,7 +481,7 @@ LONGLONG DetectBoardAndLoadVolLim()
   v66 = 8 * (v19 + v18);
   v211 = v65;
   v67 = (unsigned int)(v65 << 6);
-  sub_140021A40((__m128 *)&v226[v18], 0, (v65 << 6) - v18);
+  RtlFillMemory((__m128 *)&v226[v18], 0, (v65 << 6) - v18);
   v226[HIDWORD(v225)] = 0x80;
   v226[v67 - 1] = v66;
   v226[v67 - 2] = BYTE1(v66);
@@ -609,7 +609,7 @@ LONGLONG DetectBoardAndLoadVolLim()
   }
   while ( v104 < 0x40 );
   v109 = v89 + 66;
-  sub_140021A40((__m128 *)&dword_14002E8E0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E8E0[0], 0, 0x100u);
   v110 = v89 + 67;
   v111 = (char *)((char *)&dword_14002E8E0[0] - (char *)(v89 + 66));
   v112 = dword_14002E7E0[0];
@@ -662,7 +662,7 @@ LONGLONG DetectBoardAndLoadVolLim()
   v219 = (char *)v89 - (char *)&unk_14002E9E4;
   do
   {
-    sub_140021A40((__m128 *)&dword_14002E9E0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E9E0[0], 0, 0x100u);
     v131 = &dword_14002E8E0[0];
     for ( kk = 64; kk != 0; --kk )
     {
@@ -704,7 +704,7 @@ LONGLONG DetectBoardAndLoadVolLim()
       ++v131;
     }
     v150 = &dword_14002E8E0[0];
-    sub_140021A40((__m128 *)&dword_14002E8E0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E8E0[0], 0, 0x100u);
     v151 = &dword_14002E9E0[0];
     for ( nn = 64; nn != 0; --nn )
     {
@@ -749,7 +749,7 @@ LONGLONG DetectBoardAndLoadVolLim()
     --v215;
   }
   while ( v215 != 0 );
-  sub_140021A40((__m128 *)&dword_14002E9E0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E9E0[0], 0, 0x100u);
   v171 = (unsigned int *)&unk_14002E7E4;
   for ( i2 = 64; i2 != 0; --i2 )
   {
@@ -836,8 +836,8 @@ LONGLONG DetectBoardAndLoadVolLim()
     v197 = (ULONGLONG *)((char *)v197 + 1);
     v198 |= (UCHAR)~v200;
   }
-  if ( (v198 | (unsigned int)sub_140021F00(v197, (LONGLONG)&unk_1400242E0, 0x14u)) != 0
-    || (unsigned int)sub_140021F00((ULONGLONG *)v232, (LONGLONG)v227, 0x20u) != 0 )
+  if ( (v198 | (unsigned int)RtlCompareMemory(v197, (LONGLONG)&unk_1400242E0, 0x14u)) != 0
+    || (unsigned int)RtlCompareMemory((ULONGLONG *)v232, (LONGLONG)v227, 0x20u) != 0 )
   {
 LABEL_112:
     v209 = -2000;
@@ -874,7 +874,7 @@ LABEL_112:
     v209 = v213;
   }
   if ( v2 != nullptr )
-    sub_14001FC34((void **)v2);
+    FreeSofObject((void **)v2);
   return v209;
 }
 

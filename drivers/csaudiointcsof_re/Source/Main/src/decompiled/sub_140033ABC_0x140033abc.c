@@ -75,7 +75,7 @@ LONGLONG __fastcall sub_140033ABC(LONGLONG a1)
         }
       }
     }
-    sub_1400018D4(v6);
+    FreePoolTag_SASM(v6);
   }
   return (unsigned int)v4;
 }

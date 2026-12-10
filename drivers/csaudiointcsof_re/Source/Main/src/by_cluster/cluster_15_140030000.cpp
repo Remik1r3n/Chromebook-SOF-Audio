@@ -470,7 +470,7 @@ LONGLONG  __fastcall sub_1400308F8(ULONGLONG *a1)
     if ( v3 != nullptr )
     {
       CUnknown_Destructor(a1[10]);
-      sub_1400018D4(v3);
+      FreePoolTag_SASM(v3);
     }
     a1[10] = 0;
   }
@@ -515,7 +515,7 @@ LONGLONG __fastcall sub_1400309E8(LONGLONG a1, LONGLONG a2, ULONGLONG a3, ULONGL
   v9 = (ULONGLONG *)v8;
   if ( v8 != nullptr )
   {
-    sub_140021A40(v8, 0, 0x230u);
+    RtlFillMemory(v8, 0, 0x230u);
     v11 = v9 + 2;
     v12 = 260;
     v13 = a2 - (ULONGLONG)(v9 + 2);
@@ -552,7 +552,7 @@ LONGLONG __fastcall sub_1400309E8(LONGLONG a1, LONGLONG a2, ULONGLONG a3, ULONGL
     }
     else
     {
-      sub_1400018D4(v9);
+      FreePoolTag_SASM(v9);
     }
   }
   else
@@ -695,7 +695,7 @@ LONGLONG __fastcall sub_140030C18(void *a1, void *a2, int a3)
   }
   if ( PoolWithTag == nullptr )
     return (unsigned int)-1073741670;
-  sub_140021A40(PoolWithTag, 0, 0x118u);
+  RtlFillMemory(PoolWithTag, 0, 0x118u);
 LABEL_7:
   for ( i = 0; ; ++i )
   {
@@ -719,7 +719,7 @@ LABEL_7:
       }
       else
       {
-        sub_140021A40(v12, 0, Length);
+        RtlFillMemory(v12, 0, Length);
       }
       v13 = ZwEnumerateKey(a1, i, KeyBasicInformation, v12, Length, &ResultLength);
       v6 = v13;
@@ -741,7 +741,7 @@ LABEL_7:
     v15 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, v14 + 2, 0x75417953u);
     v5 = (WCHAR *)v15;
     if ( byte_14002D960[0] == 0 && v15 != nullptr )
-      sub_140021A40(v15, 0, v14 + 2);
+      RtlFillMemory(v15, 0, v14 + 2);
     v16 = v9[3];
     v17 = (v16 + 2) >> 1;
     if ( v17 - 1 <= 0x7FFFFFFE )
@@ -859,7 +859,7 @@ LONGLONG __fastcall sub_140030F8C(HANDLE KeyHandle, HANDLE a2)
   }
   if ( PoolWithTag == nullptr )
     return (unsigned int)-1073741670;
-  sub_140021A40(PoolWithTag, 0, 0x118u);
+  RtlFillMemory(PoolWithTag, 0, 0x118u);
 LABEL_4:
   for ( i = 0; ; ++i )
   {
@@ -884,7 +884,7 @@ LABEL_4:
       }
       else
       {
-        sub_140021A40(v16, 0, Length);
+        RtlFillMemory(v16, 0, Length);
       }
       v9 = ZwEnumerateValueKey(KeyHandle, i, KeyValueFullInformation, v17, Length, &ResultLength);
       v10 = v9;
@@ -900,7 +900,7 @@ LABEL_4:
       v12 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, v11 + 4, 0x75417953u);
       v5 = (WCHAR *)v12;
       if ( byte_14002D960[0] == 0 && v12 != nullptr )
-        sub_140021A40(v12, 0, v11 + 4);
+        RtlFillMemory(v12, 0, v11 + 4);
       v13 = v7[4];
       v14 = (v13 + 4) >> 1;
       if ( v14 - 1 <= 0x7FFFFFFE )
@@ -1131,16 +1131,16 @@ void __fastcall sub_140031470(LONGLONG a1)
       (*(void (__fastcall **)(ULONGLONG))(*(ULONGLONG *)v5 + 16LL))(v5);
       v6[34].m128_u64[1] = 0;
     }
-    sub_140021A40(v6 + 1, 0, 0x208u);
-    sub_1400018D4(v6);
+    RtlFillMemory(v6 + 1, 0, 0x208u);
+    FreePoolTag_SASM(v6);
   }
 }
 
 
 
-// ===== sub_14003154C @ 0x14003154c =====
+// ===== ParseIpcResponse @ 0x14003154c =====
 
-LONGLONG __fastcall sub_14003154C(LONGLONG a1, char *a2, ULONGLONG *a3, ULONGLONG *a4)
+LONGLONG __fastcall ParseIpcResponse(LONGLONG a1, char *a2, ULONGLONG *a3, ULONGLONG *a4)
 {
   ULONGLONG *v4; // rdi
   ULONGLONG *v6; // rbx
@@ -1217,7 +1217,7 @@ LONGLONG __fastcall sub_140031620(LONGLONG a1, LONGLONG a2, ULONGLONG *a3, ULONG
   v16 = 0;
   if ( a3 != nullptr || a4 != nullptr )
   {
-    v8 = sub_14003154C(a1, *(char **)(a2 + 8), &v17, &v14);
+    v8 = ParseIpcResponse(a1, *(char **)(a2 + 8), &v17, &v14);
     if ( v8 < 0 )
       return (unsigned int)v8;
     if ( a3 != nullptr )
@@ -1230,7 +1230,7 @@ LONGLONG __fastcall sub_140031620(LONGLONG a1, LONGLONG a2, ULONGLONG *a3, ULONG
   if ( a5 != nullptr || a6 != nullptr )
   {
     _mm_lfence();
-    v8 = sub_14003154C(a1, *(char **)(a2 + 56), &v15, &v16);
+    v8 = ParseIpcResponse(a1, *(char **)(a2 + 56), &v15, &v16);
     if ( v8 >= 0 )
     {
       if ( v11 != nullptr )
@@ -1381,7 +1381,7 @@ LONGLONG __fastcall sub_1400318B0(
     *a7 = 0;
   if ( a8 != nullptr )
     *a8 = 0;
-  if ( (int)sub_14003154C(a1, *(char **)(a3 + 8), &v17, &v18) < 0 || v17 == 0 || v18 == 0 )
+  if ( (int)ParseIpcResponse(a1, *(char **)(a3 + 8), &v17, &v18) < 0 || v17 == 0 || v18 == 0 )
   {
     v22 = 1;
     if ( (*(int (__fastcall **)(LONGLONG, LONGLONG, ULONGLONG, ULONGLONG, void *, void *, ULONGLONG, ULONG, ULONGLONG, LONGLONG, LONGLONG, ULONGLONG, void *, ULONGLONG, ULONGLONG *, ULONGLONG *))(*(ULONGLONG *)a1 + 200LL))(
@@ -1406,7 +1406,7 @@ LONGLONG __fastcall sub_1400318B0(
       sub_1400309E8(a1, *(ULONGLONG *)(a3 + 8), v17, v18);
     }
   }
-  v11 = sub_14003154C(a1, *(char **)(a3 + 56), &v19, v20);
+  v11 = ParseIpcResponse(a1, *(char **)(a3 + 56), &v19, v20);
   if ( v11 < 0 || v19 == 0 || v20[0] == 0 )
   {
     v16 = 1;
@@ -1451,14 +1451,14 @@ LONGLONG __fastcall sub_1400318B0(
     {
       _mm_lfence();
       (*(void (__fastcall **)(LONGLONG, ULONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, v17);
-      sub_14003240C(a1, *(char **)(a3 + 8));
+      FreeIpcWindow(a1, *(char **)(a3 + 8));
       v12 = v17;
     }
     if ( v16 != 0 && v19 != 0 )
     {
       _mm_lfence();
       (*(void (__fastcall **)(LONGLONG, ULONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, v19);
-      sub_14003240C(a1, *(char **)(a3 + 56));
+      FreeIpcWindow(a1, *(char **)(a3 + 56));
 LABEL_41:
       v12 = v17;
     }
@@ -1674,7 +1674,7 @@ LONGLONG __fastcall sub_140031E84(LONGLONG a1, struct _UNICODE_STRING *a2, const
   {
     if ( PoolWithTag != nullptr )
     {
-      sub_140021A40(PoolWithTag, 0, 0x118u);
+      RtlFillMemory(PoolWithTag, 0, 0x118u);
       goto LABEL_9;
     }
   }
@@ -1703,7 +1703,7 @@ LABEL_9:
         }
         else
         {
-          sub_140021A40(v16, 0, Length);
+          RtlFillMemory(v16, 0, Length);
         }
         v17 = ZwEnumerateKey(v9, v5, KeyBasicInformation, v16, Length, &ResultLength);
         v8 = v17;
@@ -1724,7 +1724,7 @@ LABEL_9:
       v19 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, v18 + 2, 0x75417953u);
       v10 = (WCHAR *)v19;
       if ( byte_14002D960[0] == 0 && v19 != nullptr )
-        sub_140021A40(v19, 0, v18 + 2);
+        RtlFillMemory(v19, 0, v18 + 2);
       v20 = v14[3];
       v21 = (v20 + 2) >> 1;
       if ( v21 - 1 <= 0x7FFFFFFE )

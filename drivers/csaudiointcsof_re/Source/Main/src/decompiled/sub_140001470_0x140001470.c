@@ -3,7 +3,7 @@ void *__fastcall sub_140001470(void *a1, char a2)
 {
   sub_140033C84((LONGLONG)a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 

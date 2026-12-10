@@ -22,20 +22,20 @@ LONGLONG __fastcall ClDspInit(LONGLONG a1, UCHAR a2)
       v6 = 0;
       do
       {
-        v7 = sub_14000233C(a1, v6 + *(ULONG *)(a1 + 2552) + 4);
-        sub_14000234C(a1, v6 + *(ULONG *)(a1 + 2552) + 4, v7 | 0x3000000);
+        v7 = HdaRegRead32(a1, v6 + *(ULONG *)(a1 + 2552) + 4);
+        HdaRegWrite32(a1, v6 + *(ULONG *)(a1 + 2552) + 4, v7 | 0x3000000);
         ++v5;
         v6 += 4096;
       }
       while ( v5 < *(ULONG *)(a1 + 2548) );
     }
-    sub_14000234C(a1, *(ULONG *)(a1 + 2520), *(ULONG *)(a1 + 2524) | ((v2 << 9) - 512) | 0x1004000);
+    HdaRegWrite32(a1, *(ULONG *)(a1 + 2520), *(ULONG *)(a1 + 2524) | ((v2 << 9) - 512) | 0x1004000);
     v8 = DspCoreResetLeave(a1, *(ULONG *)(a1 + 2516));
     v4 = v8;
     if ( v8 >= 0 )
     {
       _mm_lfence();
-      if ( (int)sub_140002370(
+      if ( (int)WaitForPowerCondition(
                   a1,
                   (int *)(*(ULONGLONG *)(a1 + 2312) + *(int *)(a1 + 2528)),
                   *(ULONG *)(a1 + 2532),
@@ -47,14 +47,14 @@ LONGLONG __fastcall ClDspInit(LONGLONG a1, UCHAR a2)
         DbgPrint("error: %s: timeout for HIPCIE done\n", "cl_dsp_init");
       }
       v9 = *(ULONG *)(a1 + 2532);
-      v10 = sub_14000233C(a1, *(ULONG *)(a1 + 2528));
-      sub_14000234C(a1, *(ULONG *)(a1 + 2528), v9 | ~v9 & v10);
+      v10 = HdaRegRead32(a1, *(ULONG *)(a1 + 2528));
+      HdaRegWrite32(a1, *(ULONG *)(a1 + 2528), v9 | ~v9 & v10);
       v4 = DspCoreManage(a1, *(ULONG *)(a1 + 2512) & (unsigned int)~*(ULONG *)(a1 + 2516));
       if ( v4 >= 0 )
       {
         _mm_lfence();
         sub_140007C58(a1);
-        result = sub_140002370(
+        result = WaitForPowerCondition(
                    a1,
                    (int *)(*(ULONGLONG *)(a1 + 2312) + *(int *)(a1 + 2540)),
                    1,

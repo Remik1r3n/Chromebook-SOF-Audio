@@ -16,7 +16,7 @@ LONGLONG __fastcall sub_140031620(LONGLONG a1, LONGLONG a2, ULONGLONG *a3, ULONG
   v16 = 0;
   if ( a3 != nullptr || a4 != nullptr )
   {
-    v8 = sub_14003154C(a1, *(char **)(a2 + 8), &v17, &v14);
+    v8 = ParseIpcResponse(a1, *(char **)(a2 + 8), &v17, &v14);
     if ( v8 < 0 )
       return (unsigned int)v8;
     if ( a3 != nullptr )
@@ -29,7 +29,7 @@ LONGLONG __fastcall sub_140031620(LONGLONG a1, LONGLONG a2, ULONGLONG *a3, ULONG
   if ( a5 != nullptr || a6 != nullptr )
   {
     _mm_lfence();
-    v8 = sub_14003154C(a1, *(char **)(a2 + 56), &v15, &v16);
+    v8 = ParseIpcResponse(a1, *(char **)(a2 + 56), &v15, &v16);
     if ( v8 >= 0 )
     {
       if ( v11 != nullptr )

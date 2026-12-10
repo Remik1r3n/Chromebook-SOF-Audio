@@ -41,7 +41,7 @@ NTSTATUS __fastcall ReadSystemProductName(char *a1)
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, 0x110u);
+    RtlFillMemory(PoolWithTag, 0, 0x110u);
 LABEL_6:
     RtlInitUnicodeString(&ValueName, L"SystemProductName");
     v5 = ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, v4, 0x110u, &ResultLength);
@@ -51,7 +51,7 @@ LABEL_6:
       {
         _mm_lfence();
         *(ULONGLONG *)a1 = 0;
-        sub_140021C40(a1, &v4->m128_i8[12], v4->m128_u32[2]);
+        RtlCopyMemory(a1, &v4->m128_i8[12], v4->m128_u32[2]);
       }
       else
       {
@@ -104,7 +104,7 @@ NTSTATUS __fastcall ReadSystemSKU(char *a1)
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, 0x110u);
+    RtlFillMemory(PoolWithTag, 0, 0x110u);
 LABEL_6:
     RtlInitUnicodeString(&ValueName, L"SystemSKU");
     v5 = ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, v4, 0x110u, &ResultLength);
@@ -114,7 +114,7 @@ LABEL_6:
       {
         _mm_lfence();
         *(ULONGLONG *)a1 = 0;
-        sub_140021C40(a1, &v4->m128_i8[12], v4->m128_u32[2]);
+        RtlCopyMemory(a1, &v4->m128_i8[12], v4->m128_u32[2]);
       }
       else
       {
@@ -268,7 +268,7 @@ void __fastcall CallbackFunction(ULONGLONG *CallbackContext, char *Argument1, UL
     memset(v6, 0, sizeof(v6));
     if ( v4 < 0x30 )
       v5 = v4;
-    sub_140021C40((char *)v6, Argument1, v5);
+    RtlCopyMemory((char *)v6, Argument1, v5);
     qmemcpy(v7, v6, sizeof(v7));
     sub_14001781C(CallbackContext, (LONGLONG)v7);
   }
@@ -312,15 +312,15 @@ char __fastcall CheckFirmwarePanic(LONGLONG a1)
   int v9; // eax
   int v10; // eax
 
-  v2 = sub_14000233C(a1, 0xD4u);
-  v3 = sub_14000233C(a1, 0xC0u);
-  sub_14000233C(a1, 0xC8u);
-  sub_14000233C(a1, 0xD0u);
+  v2 = HdaRegRead32(a1, 0xD4u);
+  v3 = HdaRegRead32(a1, 0xC0u);
+  HdaRegRead32(a1, 0xC8u);
+  HdaRegRead32(a1, 0xD0u);
   v4 = 0;
   if ( v2 < 0 )
   {
-    v5 = sub_14000233C(a1, 0xE8u);
-    sub_14000234C(a1, 0xE8u, v5 & 0xFFFFFFFD);
+    v5 = HdaRegRead32(a1, 0xE8u);
+    HdaRegWrite32(a1, 0xE8u, v5 & 0xFFFFFFFD);
     v4 = 1;
     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32FirmwareLoaded != 0 )
     {
@@ -328,10 +328,10 @@ char __fastcall CheckFirmwarePanic(LONGLONG a1)
       v6 = ((struct CSAUDIO_CONTEXT *)a1)->u32PanicCode;
       if ( v6 != 0 && *(UCHAR *)(v6 + 48) == 0 )
         *(UCHAR *)(v6 + 48) = 1;
-      v7 = sub_14000233C(a1, 0xD4u);
-      sub_14000234C(a1, 0xD4u, v7 | 0x80000000);
-      v8 = sub_14000233C(a1, 0xE8u);
-      sub_14000234C(a1, 0xE8u, v8 | 2);
+      v7 = HdaRegRead32(a1, 0xD4u);
+      HdaRegWrite32(a1, 0xD4u, v7 | 0x80000000);
+      v8 = HdaRegRead32(a1, 0xE8u);
+      HdaRegWrite32(a1, 0xE8u, v8 | 2);
     }
   }
   if ( v3 < 0 )
@@ -340,10 +340,10 @@ char __fastcall CheckFirmwarePanic(LONGLONG a1)
       DbgPrint("SOF firmware Paniced!!!");
     else
       sub_1400181B4(a1);
-    v9 = sub_14000233C(a1, 0xC0u);
-    sub_14000234C(a1, 0xC0u, v9 | 0x80000000);
-    v10 = sub_14000233C(a1, 0xC4u);
-    sub_14000234C(a1, 0xC4u, v10 | 0x80000000);
+    v9 = HdaRegRead32(a1, 0xC0u);
+    HdaRegWrite32(a1, 0xC0u, v9 | 0x80000000);
+    v10 = HdaRegRead32(a1, 0xC4u);
+    HdaRegWrite32(a1, 0xC4u, v10 | 0x80000000);
     return 1;
   }
   return v4;
@@ -356,7 +356,7 @@ char __fastcall CheckFirmwarePanic(LONGLONG a1)
 LONGLONG __fastcall sub_140017C58(LONGLONG a1, LONGLONG a2)
 {
   sub_140017CC8(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_BF8, *(ULONG *)(a2 + 16), *(char **)a2);
-  sub_14000234C(a1, 0xD0u, 0x80000000);
+  HdaRegWrite32(a1, 0xD0u, 0x80000000);
   return 0;
 }
 
@@ -463,7 +463,7 @@ LONGLONG __fastcall sub_140017D4C(LONGLONG a1, int a2)
   v5 = 0;
   v3 = 0x4008000000000020LL;
   v4 = a2;
-  result = sub_140018204(a1, (LONGLONG)&v3, 0x20u, (int)v7, 12, 1);
+  result = IpcSendCommand(a1, (LONGLONG)&v3, 0x20u, (int)v7, 12, 1);
   if ( v7[2] != 0 )
     return 3221225858LL;
   return result;
@@ -572,7 +572,7 @@ __m128 *__fastcall sub_140017F04(LONGLONG a1)
   if ( result == nullptr )
     return result;
   if ( byte_14002D960[0] == 0 )
-    sub_140021A40(result, 0, 0x1000u);
+    RtlFillMemory(result, 0, 0x1000u);
   for ( i = 1; ; i = 12 )
   {
     sub_140017C90(a1, v5, v3, i);
@@ -608,7 +608,7 @@ LABEL_12:
   result = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x180u, 0x5341534Du);
   v10 = result;
   if ( byte_14002D960[0] == 0 && result != nullptr )
-    result = (__m128 *)sub_140021A40(result, 0, 0x180u);
+    result = (__m128 *)RtlFillMemory(result, 0, 0x180u);
   ((struct CSAUDIO_CONTEXT *)a1)->f_C50 = v10;
   *(ULONGLONG *)(a1 + 3136) = 384;
   ((struct CSAUDIO_CONTEXT *)a1)->f_BD4 = 1;
@@ -746,9 +746,9 @@ __m128 *__fastcall sub_1400181B4(LONGLONG a1)
 
 
 
-// ===== sub_140018204 @ 0x140018204 =====
+// ===== IpcSendCommand @ 0x140018204 =====
 
-LONGLONG sub_140018204(LONGLONG a1, LONGLONG a2, ULONGLONG a3, LONGLONG a4, LONGLONG a5, char a6, ...)
+LONGLONG IpcSendCommand(LONGLONG a1, LONGLONG a2, ULONGLONG a3, LONGLONG a4, LONGLONG a5, char a6, ...)
 {
   LONGLONG result; // rax
   unsigned int v11; // ebx
@@ -764,7 +764,7 @@ LONGLONG sub_140018204(LONGLONG a1, LONGLONG a2, ULONGLONG a3, LONGLONG a4, LONG
       qword_14002DBC0[0],
       ((struct CSAUDIO_CONTEXT *)a1)->f_C88,
       0);
-    v11 = sub_1400182E8(a1, a2, a3, a4, a5);
+    v11 = IpcSendCommandCore(a1, a2, a3, a4, a5);
     (*(void (__fastcall **)(LONGLONG, ULONGLONG))(qword_14002DBB8[0] + 2512))(qword_14002DBC0[0], ((struct CSAUDIO_CONTEXT *)a1)->f_C88);
     return v11;
   }
@@ -777,9 +777,9 @@ LONGLONG sub_140018204(LONGLONG a1, LONGLONG a2, ULONGLONG a3, LONGLONG a4, LONG
 
 
 
-// ===== sub_1400182E8 @ 0x1400182e8 =====
+// ===== IpcSendCommandCore @ 0x1400182e8 =====
 
-LONGLONG __fastcall sub_1400182E8(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a4, LONGLONG a5)
+LONGLONG __fastcall IpcSendCommandCore(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a4, LONGLONG a5)
 {
   LONGLONG v5; // rax
   LONGLONG v6; // rbx
@@ -818,7 +818,7 @@ LONGLONG __fastcall sub_1400182E8(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a
     if ( *(ULONGLONG *)(v6 + 24) != 0 )
     {
       _mm_lfence();
-      sub_140021C40(a4, *(char **)(v6 + 8), *(ULONGLONG *)(v6 + 24));
+      RtlCopyMemory(a4, *(char **)(v6 + 8), *(ULONGLONG *)(v6 + 24));
       v11 = 0;
     }
   }
@@ -855,15 +855,15 @@ char __fastcall ReportFirmwarePanic(LONGLONG a1)
   int v9; // eax
   int v10; // eax
 
-  v2 = sub_14000233C(a1, 0x4Cu);
-  v3 = sub_14000233C(a1, 0x40u);
-  sub_14000233C(a1, 0x48u);
-  sub_14000233C(a1, 0x44u);
+  v2 = HdaRegRead32(a1, 0x4Cu);
+  v3 = HdaRegRead32(a1, 0x40u);
+  HdaRegRead32(a1, 0x48u);
+  HdaRegRead32(a1, 0x44u);
   v4 = 0;
   if ( (v2 & 0x40000000) != 0 )
   {
-    v5 = sub_14000233C(a1, 0x50u);
-    sub_14000234C(a1, 0x50u, v5 & 0xFFFFFFFD);
+    v5 = HdaRegRead32(a1, 0x50u);
+    HdaRegWrite32(a1, 0x50u, v5 & 0xFFFFFFFD);
     v4 = 1;
     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32FirmwareLoaded != 0 )
     {
@@ -871,10 +871,10 @@ char __fastcall ReportFirmwarePanic(LONGLONG a1)
       v6 = ((struct CSAUDIO_CONTEXT *)a1)->u32PanicCode;
       if ( v6 != 0 && *(UCHAR *)(v6 + 48) == 0 )
         *(UCHAR *)(v6 + 48) = 1;
-      v7 = sub_14000233C(a1, 0x4Cu);
-      sub_14000234C(a1, 0x4Cu, v7 | 0x40000000);
-      v8 = sub_14000233C(a1, 0x50u);
-      sub_14000234C(a1, 0x50u, v8 | 2);
+      v7 = HdaRegRead32(a1, 0x4Cu);
+      HdaRegWrite32(a1, 0x4Cu, v7 | 0x40000000);
+      v8 = HdaRegRead32(a1, 0x50u);
+      HdaRegWrite32(a1, 0x50u, v8 | 2);
     }
   }
   if ( v3 < 0 )
@@ -883,10 +883,10 @@ char __fastcall ReportFirmwarePanic(LONGLONG a1)
       DbgPrint("SOF firmware Paniced!!!");
     else
       sub_1400181B4(a1);
-    v9 = sub_14000233C(a1, 0x40u);
-    sub_14000234C(a1, 0x40u, v9 | 0x80000000);
-    v10 = sub_14000233C(a1, 0x50u);
-    sub_14000234C(a1, 0x50u, v10 | 1);
+    v9 = HdaRegRead32(a1, 0x40u);
+    HdaRegWrite32(a1, 0x40u, v9 | 0x80000000);
+    v10 = HdaRegRead32(a1, 0x50u);
+    HdaRegWrite32(a1, 0x50u, v10 | 1);
     return 1;
   }
   return v4;
@@ -899,7 +899,7 @@ char __fastcall ReportFirmwarePanic(LONGLONG a1)
 LONGLONG __fastcall sub_14001854C(LONGLONG a1, LONGLONG a2)
 {
   sub_140017CC8(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_BF8, *(ULONG *)(a2 + 16), *(char **)a2);
-  sub_14000234C(a1, 0x48u, 0x80000000);
+  HdaRegWrite32(a1, 0x48u, 0x80000000);
   return 0;
 }
 
@@ -930,13 +930,13 @@ LONGLONG __fastcall sub_140018584(LONGLONG a1, char *a2)
       }
       else
       {
-        sub_140021A40(PoolWithTag, 0, v5);
+        RtlFillMemory(PoolWithTag, 0, v5);
         ((struct CSAUDIO_CONTEXT *)a1)->pBufVolLim = v8;
       }
-      sub_140021C40(v8, a2, *(unsigned int *)a2);
+      RtlCopyMemory(v8, a2, *(unsigned int *)a2);
       return 0;
     }
-    if ( (unsigned int)sub_140021F00(v4, (LONGLONG)a2, (unsigned int)v5) == 0 )
+    if ( (unsigned int)RtlCompareMemory(v4, (LONGLONG)a2, (unsigned int)v5) == 0 )
       return 0;
   }
   return 4294967274LL;
@@ -984,9 +984,9 @@ LABEL_9:
 
 
 
-// ===== sub_1400186E4 @ 0x1400186e4 =====
+// ===== HdaSetConverterFormat @ 0x1400186e4 =====
 
-LONGLONG __fastcall sub_1400186E4(LONGLONG a1, int a2, int a3)
+LONGLONG __fastcall HdaSetConverterFormat(LONGLONG a1, int a2, int a3)
 {
   LONGLONG result; // rax
   ULONG v4[4]; // [rsp+30h] [rbp-38h] BYREF
@@ -996,7 +996,7 @@ LONGLONG __fastcall sub_1400186E4(LONGLONG a1, int a2, int a3)
   v4[0] = 16;
   v4[1] = 805502976;
   v4[3] = a3;
-  result = sub_140018204(a1, (LONGLONG)v4, 0x10u, (LONGLONG)v5, 12, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v4, 0x10u, (LONGLONG)v5, 12, 0);
   if ( v5[2] != 0 )
     return 3221225858LL;
   return result;
@@ -1024,7 +1024,7 @@ LONGLONG __fastcall sub_140018758(LONGLONG a1, unsigned int a2, unsigned int a3)
   v7 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x9Cu);
+  RtlFillMemory(PoolWithTag, 0, 0x9Cu);
   v7->m128_i32[0] = 156;
   v7->m128_i32[1] = 805371904;
   v7->m128_i32[2] = a2;
@@ -1039,7 +1039,7 @@ LONGLONG __fastcall sub_140018758(LONGLONG a1, unsigned int a2, unsigned int a3)
   *(__m128 *)((char *)v7 + 116) = v11;
   *(ULONGLONG *)((char *)v7[8].m128_u64 + 4) = 0;
   *(__m128 *)((char *)&v7[8] + 12) = xmmword_140024460[0];
-  v9 = sub_140018204(a1, (LONGLONG)v7, v7->m128_u32[0], (LONGLONG)v12, 20, 0);
+  v9 = IpcSendCommand(a1, (LONGLONG)v7, v7->m128_u32[0], (LONGLONG)v12, 20, 0);
   if ( v13 != 0 )
     v9 = -1073741438;
   ExFreePool(v7);
@@ -1048,9 +1048,9 @@ LONGLONG __fastcall sub_140018758(LONGLONG a1, unsigned int a2, unsigned int a3)
 
 
 
-// ===== sub_1400188C8 @ 0x1400188c8 =====
+// ===== IpcWriteAndWait @ 0x1400188c8 =====
 
-LONGLONG __fastcall sub_1400188C8(LONGLONG a1, int a2, int a3, int a4)
+LONGLONG __fastcall IpcWriteAndWait(LONGLONG a1, int a2, int a3, int a4)
 {
   int v4; // eax
   LONGLONG result; // rax
@@ -1072,7 +1072,7 @@ LONGLONG __fastcall sub_1400188C8(LONGLONG a1, int a2, int a3, int a4)
   v6[0] = 44;
   v6[3] = 12;
   v9 = v4;
-  result = sub_140018204(a1, (LONGLONG)v6, 0x2Cu, (LONGLONG)v11, 20, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v6, 0x2Cu, (LONGLONG)v11, 20, 0);
   if ( v12 != 0 )
     return 3221225858LL;
   return result;
@@ -1080,9 +1080,9 @@ LONGLONG __fastcall sub_1400188C8(LONGLONG a1, int a2, int a3, int a4)
 
 
 
-// ===== sub_140018960 @ 0x140018960 =====
+// ===== IpcAllocAndSend @ 0x140018960 =====
 
-LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5, int a6, int a7)
+LONGLONG __fastcall IpcAllocAndSend(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5, int a6, int a7)
 {
   __m128 *PoolWithTag; // rax
   __m128 *v12; // rdi
@@ -1094,7 +1094,7 @@ LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v12 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x60u);
+  RtlFillMemory(PoolWithTag, 0, 0x60u);
   v12->m128_i32[3] = 2;
   v12->m128_i32[1] = 805371904;
   v12->m128_i32[0] = 96;
@@ -1111,7 +1111,7 @@ LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v12[4].m128_i32[1] = a6;
   v12[4].m128_i32[2] = a7;
   v12[5] = xmmword_140024430[0];
-  v14 = sub_140018204(a1, (LONGLONG)v12, 0x60u, (LONGLONG)v15, 20, 0);
+  v14 = IpcSendCommand(a1, (LONGLONG)v12, 0x60u, (LONGLONG)v15, 20, 0);
   if ( v16 != 0 )
     v14 = -1073741438;
   ExFreePool(v12);
@@ -1145,7 +1145,7 @@ LONGLONG __fastcall sub_140018A98(LONGLONG a1, unsigned int a2, unsigned int a3,
   v8 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x9Cu);
+  RtlFillMemory(PoolWithTag, 0, 0x9Cu);
   v8->m128_i32[0] = 156;
   v8->m128_i32[1] = 805371904;
   v8->m128_i32[2] = a2;
@@ -1160,7 +1160,7 @@ LONGLONG __fastcall sub_140018A98(LONGLONG a1, unsigned int a2, unsigned int a3,
   *(__m128 *)((char *)v8 + 116) = v12;
   *(ULONGLONG *)((char *)v8[8].m128_u64 + 4) = 0;
   *(__m128 *)((char *)&v8[8] + 12) = xmmword_140024460[0];
-  v10 = sub_140018204(a1, (LONGLONG)v8, v8->m128_u32[0], (LONGLONG)v13, 20, 0);
+  v10 = IpcSendCommand(a1, (LONGLONG)v8, v8->m128_u32[0], (LONGLONG)v13, 20, 0);
   if ( v14 != 0 )
     v10 = -1073741438;
   ExFreePool(v8);
@@ -1183,7 +1183,7 @@ LONGLONG __fastcall sub_140018C10(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v10 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x5Cu);
+  RtlFillMemory(PoolWithTag, 0, 0x5Cu);
   v10->m128_i32[1] = 805371904;
   v10->m128_i32[0] = 92;
   v10->m128_i32[2] = a2;
@@ -1198,7 +1198,7 @@ LONGLONG __fastcall sub_140018C10(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
     v10[2].m128_i32[1] = 2;
   v10[4].m128_i32[0] = a5;
   *(__m128 *)((char *)&v10[4] + 12) = xmmword_140024420[0];
-  v12 = sub_140018204(a1, (LONGLONG)v10, 0x5Cu, (LONGLONG)v13, 20, 0);
+  v12 = IpcSendCommand(a1, (LONGLONG)v10, 0x5Cu, (LONGLONG)v13, 20, 0);
   if ( v14 != 0 )
     v12 = -1073741438;
   ExFreePool(v10);
@@ -1207,9 +1207,9 @@ LONGLONG __fastcall sub_140018C10(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
 
 
 
-// ===== sub_140018D38 @ 0x140018d38 =====
+// ===== IpcTransferBlock @ 0x140018d38 =====
 
-LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
+LONGLONG __fastcall IpcTransferBlock(LONGLONG a1, int a2, int a3)
 {
   _OWORD v3; // xmm0
   char **v4; // r8
@@ -1514,7 +1514,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   v20 = *v4;
   if ( v18 < 0x40 )
     v19 = v18;
-  sub_140021C40(v254, *v4, (unsigned int)v19);
+  RtlCopyMemory(v254, *v4, (unsigned int)v19);
   v21 = 4;
   v22 = v18 + HIDWORD(v253);
   if ( v18 + HIDWORD(v253) >= 0x40 )
@@ -1666,7 +1666,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       v44 = v232;
     }
     v22 = v44 & 0x3F;
-    sub_140021C40(v254, &v235[v43 << 6], v22);
+    RtlCopyMemory(v254, &v235[v43 << 6], v22);
     v23 = (v43 << 6) + v253 + 64;
     v253 = (ULONG)(v23);
   }
@@ -1679,7 +1679,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   v66 = 8 * (v23 + v22);
   v238 = v65;
   v67 = (unsigned int)(v65 << 6);
-  sub_140021A40((__m128 *)&v254[v22], 0, (v65 << 6) - v22);
+  RtlFillMemory((__m128 *)&v254[v22], 0, (v65 << 6) - v22);
   v254[HIDWORD(v253)] = 0x80;
   v254[v67 - 1] = v66;
   v254[v67 - 2] = BYTE1(v66);
@@ -1807,7 +1807,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   }
   while ( v102 < 0x40 );
   v107 = v240 + 66;
-  sub_140021A40((__m128 *)&dword_14002EBE0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002EBE0[0], 0, 0x100u);
   v108 = v240 + 67;
   v109 = dword_14002EAE0[0];
   for ( jj = 64; jj != 0; --jj )
@@ -1853,7 +1853,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   }
   for ( mm = 8; mm != 0; --mm )
   {
-    sub_140021A40((__m128 *)&dword_14002ECE0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002ECE0[0], 0, 0x100u);
     v123 = &dword_14002EBE0[0];
     for ( nn = 64; nn != 0; --nn )
     {
@@ -1893,7 +1893,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       ++v123;
     }
     v139 = &dword_14002EBE0[0];
-    sub_140021A40((__m128 *)&dword_14002EBE0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002EBE0[0], 0, 0x100u);
     v140 = &dword_14002ECE0[0];
     for ( i2 = 64; i2 != 0; --i2 )
     {
@@ -1933,7 +1933,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       ++v140;
     }
   }
-  sub_140021A40((__m128 *)&dword_14002ECE0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002ECE0[0], 0, 0x100u);
   v156 = (unsigned int *)&unk_14002EAE4;
   for ( i4 = 64; i4 != 0; --i4 )
   {
@@ -2016,9 +2016,9 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
     v180 = (ULONGLONG *)((char *)v180 + 1);
     v181 |= (UCHAR)~v183;
   }
-  if ( ((unsigned int)sub_140021F00(v180, a1 + 24, 0x14u) | v181) != 0 )
+  if ( ((unsigned int)RtlCompareMemory(v180, a1 + 24, 0x14u) | v181) != 0 )
     goto LABEL_147;
-  if ( (unsigned int)sub_140021F00((ULONGLONG *)v263, (LONGLONG)v255, 0x20u) != 0 )
+  if ( (unsigned int)RtlCompareMemory((ULONGLONG *)v263, (LONGLONG)v255, 0x20u) != 0 )
     goto LABEL_147;
   v184 = v241;
   if ( v241[4] != 3 )
@@ -2028,9 +2028,9 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
     v185 = v241[5];
     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32ChipId != v185 )
       goto LABEL_147;
-    sub_140021A40((__m128 *)v265, 0, 0x100u);
-    sub_140021C40(v265, (char *)v241 + (long)v241[6], v241[7]);
-    sub_140021A40((__m128 *)Str1, 0, 0x200u);
+    RtlFillMemory((__m128 *)v265, 0, 0x100u);
+    RtlCopyMemory(v265, (char *)v241 + (long)v241[6], v241[7]);
+    RtlFillMemory((__m128 *)Str1, 0, 0x200u);
     v186 = -1;
     v187 = -1;
     v188 = 0;
@@ -2159,9 +2159,9 @@ LABEL_116:
           v213 = v186;
         }
 LABEL_132:
-        sub_140021A40((__m128 *)v265, 0, 0x200u);
-        sub_140021C40(v265, (char *)Str1, 2LL * v204);
-        sub_140021C40(&v265[2 * v204], (char *)&Str1[v207], 2LL * (v213 - v207));
+        RtlFillMemory((__m128 *)v265, 0, 0x200u);
+        RtlCopyMemory(v265, (char *)Str1, 2LL * v204);
+        RtlCopyMemory(&v265[2 * v204], (char *)&Str1[v207], 2LL * (v213 - v207));
         v215 = Str1;
         v216 = v265;
         do
@@ -2204,8 +2204,8 @@ LABEL_132:
   }
   if ( (v184[3] & 2) == 0 )
     goto LABEL_144;
-  sub_140021A40(&v260, 0, 0x40u);
-  sub_140021C40((char *)&v260, (char *)v184 + (long)v184[8], v184[9]);
+  RtlFillMemory(&v260, 0, 0x40u);
+  RtlCopyMemory((char *)&v260, (char *)v184 + (long)v184[8], v184[9]);
   v227 = (UCHAR *)(a1 + 344);
   do
   {
@@ -2236,7 +2236,7 @@ LABEL_144:
     v245[1] = 806354944;
     v245[0] = 48;
     v249 = 1;
-    result = sub_140018204(a1, (LONGLONG)v245, 0x30u, (LONGLONG)v256, 20, 0);
+    result = IpcSendCommand(a1, (LONGLONG)v245, 0x30u, (LONGLONG)v256, 20, 0);
     if ( LODWORD(v256[1]) != 0 )
       return 3221225858LL;
   }

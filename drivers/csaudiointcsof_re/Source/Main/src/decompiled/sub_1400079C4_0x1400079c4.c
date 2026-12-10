@@ -11,17 +11,17 @@ LONGLONG __fastcall DspCoreResetEnter(LONGLONG a1, int a2)
 
   v3 = a2 << 8;
   v4 = ~(a2 << 8);
-  v6 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v3 | v4 & v6);
-  v7 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, a2 | ~a2 & v7);
-  v8 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v3 | v4 & v8);
-  v9 = sub_140002370(a1, (int *)(*(ULONGLONG *)(a1 + 2312) + 4LL), a2, a2, 0x1F4u, 0xC350u);
+  v6 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v3 | v4 & v6);
+  v7 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, a2 | ~a2 & v7);
+  v8 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v3 | v4 & v8);
+  v9 = WaitForPowerCondition(a1, (int *)(*(ULONGLONG *)(a1 + 2312) + 4LL), a2, a2, 0x1F4u, 0xC350u);
   _mm_lfence();
   if ( v9 >= 0 )
   {
-    v10 = sub_14000233C(a1, 4u);
+    v10 = HdaRegRead32(a1, 4u);
     if ( (a2 & v10) != a2 )
     {
       DbgPrint("error: reset enter failed: core_mask %x adspcs 0x%x\n", a2, v10);

@@ -42,7 +42,7 @@ LONGLONG __fastcall sub_140033724(LONGLONG a1, LONGLONG a2)
           return 3221225659LL;
       }
       if ( (*(ULONG *)(a2 + 32) & 0x200) != 0 )
-        return sub_1400340C4(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+        return DspSetPowerState(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
       v11 = (char *)(v4 + 2);
       v12 = *(ULONGLONG *)(a2 + 40) + *(unsigned int *)(a2 + 36) - (ULONGLONG)(v4 + 2);
       result = sub_140033104((LONGLONG)(v4 + 2), v12, &v20);
@@ -79,9 +79,9 @@ LONGLONG __fastcall sub_140033724(LONGLONG a1, LONGLONG a2)
               if ( (*(ULONG *)(a2 + 32) & 1) != 0 )
               {
                 _mm_lfence();
-                sub_140021C40(*(char **)(a2 + 56), *(char **)(v6 + 16), **(unsigned int **)(v6 + 16));
+                RtlCopyMemory(*(char **)(a2 + 56), *(char **)(v6 + 16), **(unsigned int **)(v6 + 16));
                 *(ULONG *)(*(ULONGLONG *)(a2 + 56) + 4LL) = 2;
-                sub_140021C40(v16, v11, v12);
+                RtlCopyMemory(v16, v11, v12);
                 *(ULONG *)(a2 + 48) = v17;
                 return 0;
               }

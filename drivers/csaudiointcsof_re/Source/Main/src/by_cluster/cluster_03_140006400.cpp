@@ -39,7 +39,7 @@ bool __fastcall sub_140006438(LONGLONG a1, int a2)
 {
   int v3; // eax
 
-  v3 = sub_14000233C(a1, 4u);
+  v3 = HdaRegRead32(a1, 4u);
   return (v3 & ((a2 | (a2 << 8)) << 16)) == (a2 | (a2 << 8)) << 16 && ((a2 | (a2 << 8)) & v3) == 0;
 }
 
@@ -52,9 +52,9 @@ LONGLONG __fastcall HdaDspCorePowerDown(LONGLONG a1, int a2)
   int v4; // eax
   int v5; // ebx
 
-  v4 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v4 & ~(a2 << 16));
-  v5 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), 0, a2 << 24, 0x1F4u, 0xC350u);
+  v4 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v4 & ~(a2 << 16));
+  v5 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), 0, a2 << 24, 0x1F4u, 0xC350u);
   if ( v5 < 0 )
     DbgPrint("error: %s: timeout on HDA_DSP_REG_ADSPCS read\n", "hda_dsp_core_power_down");
   return (unsigned int)v5;
@@ -373,7 +373,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
   v19 = *v2;
   if ( v17 < 0x40 )
     v18 = *((ULONG *)v5 + 2);
-  sub_140021C40(v259, *v2, v18);
+  RtlCopyMemory(v259, *v2, v18);
   v20 = v17 + HIDWORD(v258);
   if ( v17 + HIDWORD(v258) >= 0x40 )
   {
@@ -525,7 +525,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
       v22 = v245;
     }
     v20 = v22 & 0x3F;
-    sub_140021C40(v259, &v247[v44 << 6], v20);
+    RtlCopyMemory(v259, &v247[v44 << 6], v20);
     v21 = (v44 << 6) + v258 + 64;
     v258 = (ULONG)(v21);
   }
@@ -538,7 +538,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
   v68 = 8 * (v21 + v20);
   v246 = v67;
   v69 = (unsigned int)(v67 << 6);
-  sub_140021A40((__m128 *)&v259[v20], 0, (v67 << 6) - v20);
+  RtlFillMemory((__m128 *)&v259[v20], 0, (v67 << 6) - v20);
   v259[HIDWORD(v258)] = 0x80;
   v259[v69 - 1] = v68;
   v259[v69 - 2] = BYTE1(v68);
@@ -665,7 +665,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
   }
   while ( v105 < 0x40 );
   v110 = v250 + 66;
-  sub_140021A40((__m128 *)&dword_14002E5E0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E5E0[0], 0, 0x100u);
   v111 = v250 + 67;
   v112 = (char *)((char *)&dword_14002E5E0[0] - (char *)(v250 + 66));
   v113 = dword_14002E4E0[0];
@@ -714,7 +714,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
   }
   for ( kk = 8; kk != 0; --kk )
   {
-    sub_140021A40((__m128 *)&dword_14002E6E0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E6E0[0], 0, 0x100u);
     v129 = &dword_14002E5E0[0];
     for ( mm = 64; mm != 0; --mm )
     {
@@ -760,7 +760,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
       ++v129;
     }
     v146 = &dword_14002E5E0[0];
-    sub_140021A40((__m128 *)&dword_14002E5E0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E5E0[0], 0, 0x100u);
     v147 = &dword_14002E6E0[0];
     for ( nn = 64; nn != 0; --nn )
     {
@@ -806,7 +806,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
       ++v147;
     }
   }
-  sub_140021A40((__m128 *)&dword_14002E6E0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E6E0[0], 0, 0x100u);
   for ( i1 = 64; i1 != 0; --i1 )
   {
     v165 = &dword_14002E6E0[0];
@@ -893,8 +893,8 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
     v190 = (ULONGLONG *)((char *)v190 + 1);
     v191 |= (UCHAR)~v193;
   }
-  if ( ((unsigned int)sub_140021F00(v190, a1 + 24, 0x14u) | v191) != 0
-    || (unsigned int)sub_140021F00((ULONGLONG *)v266, (LONGLONG)v260, 0x20u) != 0
+  if ( ((unsigned int)RtlCompareMemory(v190, a1 + 24, 0x14u) | v191) != 0
+    || (unsigned int)RtlCompareMemory((ULONGLONG *)v266, (LONGLONG)v260, 0x20u) != 0
     || v251[4] != 3 )
   {
     goto LABEL_151;
@@ -904,9 +904,9 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
     v194 = v251[5];
     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32ChipId != v194 )
       goto LABEL_151;
-    sub_140021A40((__m128 *)v268, 0, 0x100u);
-    sub_140021C40(v268, (char *)v251 + (long)v251[6], v251[7]);
-    sub_140021A40((__m128 *)Str1, 0, 0x200u);
+    RtlFillMemory((__m128 *)v268, 0, 0x100u);
+    RtlCopyMemory(v268, (char *)v251 + (long)v251[6], v251[7]);
+    RtlFillMemory((__m128 *)Str1, 0, 0x200u);
     v195 = -1;
     v196 = -1;
     v197 = 0;
@@ -1035,9 +1035,9 @@ LABEL_117:
           v222 = v195;
         }
 LABEL_133:
-        sub_140021A40((__m128 *)v268, 0, 0x200u);
-        sub_140021C40(v268, (char *)Str1, 2LL * v213);
-        sub_140021C40(&v268[2 * v213], (char *)&Str1[v216], 2LL * (v222 - v216));
+        RtlFillMemory((__m128 *)v268, 0, 0x200u);
+        RtlCopyMemory(v268, (char *)Str1, 2LL * v213);
+        RtlCopyMemory(&v268[2 * v213], (char *)&Str1[v216], 2LL * (v222 - v216));
         v224 = 4;
         v225 = Str1;
         v226 = v268;
@@ -1080,8 +1080,8 @@ LABEL_133:
   }
   if ( (v251[3] & 2) == 0 )
     goto LABEL_144;
-  sub_140021A40(&v263, 0, 0x40u);
-  sub_140021C40((char *)&v263, (char *)v251 + (long)v251[8], v251[9]);
+  RtlFillMemory(&v263, 0, 0x40u);
+  RtlCopyMemory((char *)&v263, (char *)v251 + (long)v251[8], v251[9]);
   v237 = (UCHAR *)(a1 + 344);
   do
   {
@@ -1104,13 +1104,13 @@ LABEL_144:
     v240 = ((struct CSAUDIO_CONTEXT *)a1)->u32PowerMask & a2;
     if ( v240 != 0 )
     {
-      v242 = sub_14000233C(a1, 4u);
-      sub_14000234C(a1, 4u, (v240 << 16) | ~(v240 << 16) & v242);
+      v242 = HdaRegRead32(a1, 4u);
+      HdaRegWrite32(a1, 4u, (v240 << 16) | ~(v240 << 16) & v242);
       sub_140006400(a1, 0x3E8u);
-      v243 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), v240 << 24, v240 << 24, 0x1F4u, 0xC350u);
+      v243 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), v240 << 24, v240 << 24, 0x1F4u, 0xC350u);
       if ( v243 < 0 )
         DbgPrint("error: %s: timeout on HDA_DSP_REG_ADSPCS read\n", "hda_dsp_core_power_up");
-      v244 = sub_14000233C(a1, 4u);
+      v244 = HdaRegRead32(a1, 4u);
       if ( (v244 & (v240 << 24)) != v240 << 24 )
       {
         DbgPrint("error: power up core failed core_mask %x adspcs 0x%x\n", v240, v244);

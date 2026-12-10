@@ -8,7 +8,7 @@ LONGLONG __fastcall sub_14003369C(LONGLONG a1, LONGLONG a2)
 
   v2 = *(ULONG *)(a2 + 32);
   if ( (v2 & 0x200) != 0 )
-    return sub_1400340C4(a2, *(unsigned int *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+    return DspSetPowerState(a2, *(unsigned int *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
   if ( *(ULONG *)(a2 + 36) < 8u )
     return 3221225485LL;
   if ( (v2 & 1) == 0 )

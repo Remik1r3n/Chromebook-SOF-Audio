@@ -14,7 +14,7 @@ LONGLONG __fastcall sub_140002438(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
   v9 = (char *)PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x1000u);
+  RtlFillMemory(PoolWithTag, 0, 0x1000u);
   v11 = *(ULONG *)(a3 + 40);
   v12 = 0;
   if ( v11 > 0 )
@@ -41,7 +41,7 @@ LONGLONG __fastcall sub_140002438(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
   if ( v14 >= 0 )
   {
     if ( v16 != nullptr )
-      sub_140021C40(v16, v9, 0x1000u);
+      RtlCopyMemory(v16, v9, 0x1000u);
     else
       v14 = -1073741801;
   }

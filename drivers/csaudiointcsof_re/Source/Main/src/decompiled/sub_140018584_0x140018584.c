@@ -22,13 +22,13 @@ LONGLONG __fastcall sub_140018584(LONGLONG a1, char *a2)
       }
       else
       {
-        sub_140021A40(PoolWithTag, 0, v5);
+        RtlFillMemory(PoolWithTag, 0, v5);
         *(ULONGLONG *)(a1 + 3112) = v8;
       }
-      sub_140021C40(v8, a2, *(unsigned int *)a2);
+      RtlCopyMemory(v8, a2, *(unsigned int *)a2);
       return 0;
     }
-    if ( (unsigned int)sub_140021F00(v4, (LONGLONG)a2, (unsigned int)v5) == 0 )
+    if ( (unsigned int)RtlCompareMemory(v4, (LONGLONG)a2, (unsigned int)v5) == 0 )
       return 0;
   }
   return 4294967274LL;

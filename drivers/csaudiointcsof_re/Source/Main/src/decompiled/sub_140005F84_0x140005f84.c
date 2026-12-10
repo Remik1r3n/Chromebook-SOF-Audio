@@ -72,24 +72,24 @@ LABEL_35:
     {
       v12 = Argument2 + 746;
       if ( Argument2[746] < 0x3013000u )
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32), 1);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 4, 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 3, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 2, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 1, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32), 1);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 4, 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 3, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 2, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 1, 0);
       v13 = Argument2 + 746;
       if ( *v12 < 0x3013000u
-        || (sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32), 1), v13 = Argument2 + 746, *v12 < 0x3013000u) )
+        || (HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32), 1), v13 = Argument2 + 746, *v12 < 0x3013000u) )
       {
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
         v12 = v13;
       }
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 0);
       v14 = *v12 < 0x3013000u;
       goto LABEL_33;
     }
@@ -98,44 +98,44 @@ LABEL_35:
       if ( v9 != 0 )
       {
         if ( Argument2[746] < 0x3013000u )
-          sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 0);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 0);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 2);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 6, 2);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 7, 2);
+          HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 2);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 6, 2);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 7, 2);
         v15 = *(ULONG *)(v7 + 36) + 8;
 LABEL_32:
-        sub_14001A424((LONGLONG)Argument2, v15, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, v15, 0);
         v14 = Argument2[746] < 0x3013000u;
 LABEL_33:
         if ( !v14 )
-          sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+          HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
         goto LABEL_35;
       }
     }
     else if ( v9 == 0 )
     {
       if ( Argument2[746] < 0x3013000u )
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
       v15 = *(ULONG *)(v7 + 36) + 4;
       goto LABEL_32;
     }
     if ( Argument2[746] < 0x3013000u )
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 0);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 0);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 2);
     v15 = *(ULONG *)(v7 + 36) + 6;
     goto LABEL_32;
   }

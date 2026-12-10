@@ -12,7 +12,7 @@ LONGLONG __fastcall sub_1400348E4(LONGLONG a1, LONGLONG a2)
     v4 = *(ULONG *)(a2 + 32);
     if ( (v4 & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {

@@ -1,5 +1,5 @@
-// sub_14001FC34 @ 0x14001fc34  size=48
-void __fastcall sub_14001FC34(void **a1)
+// FreeSofObject @ 0x14001fc34  size=48
+void __fastcall FreeSofObject(void **a1)
 {
   void *v2; // rcx
 

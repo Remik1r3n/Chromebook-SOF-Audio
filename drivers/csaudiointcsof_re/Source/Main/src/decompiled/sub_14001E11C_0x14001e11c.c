@@ -38,7 +38,7 @@ NTSTATUS __fastcall ReadTopologyOverrideRegistry(ULONGLONG *a1, const WCHAR *a2)
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, 0x110u);
+    RtlFillMemory(PoolWithTag, 0, 0x110u);
 LABEL_6:
     RtlInitUnicodeString(&ValueName, a2);
     v8 = ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, v7, 0x110u, &ResultLength);

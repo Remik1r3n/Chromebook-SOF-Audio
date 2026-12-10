@@ -27,7 +27,7 @@ ULONGLONG *__fastcall sub_14000101C(ULONGLONG *a1, char a2)
 {
   sub_1400308F8(a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -410,7 +410,7 @@ ULONGLONG *__fastcall sub_14000138C(ULONGLONG *a1, char a2)
 {
   sub_14003281C(a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -467,7 +467,7 @@ ULONGLONG *__fastcall sub_14000143C(ULONGLONG *a1, char a2)
 {
   sub_140032D38(a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -479,7 +479,7 @@ void *__fastcall sub_140001470(void *a1, char a2)
 {
   sub_140033C84((LONGLONG)a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -727,15 +727,15 @@ __m128 *__fastcall AllocatePoolObject(SIZE_T NumberOfBytes, int a2, ULONG a3)
   PoolWithTag = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)(a2 | 0x400), NumberOfBytes, a3);
   v5 = PoolWithTag;
   if ( byte_14002D960[0] == 0 && PoolWithTag != nullptr )
-    sub_140021A40(PoolWithTag, 0, NumberOfBytes);
+    RtlFillMemory(PoolWithTag, 0, NumberOfBytes);
   return v5;
 }
 
 
 
-// ===== sub_1400018D4 @ 0x1400018d4 =====
+// ===== FreePoolTag_SASM @ 0x1400018d4 =====
 
-void __fastcall sub_1400018D4(void *a1)
+void __fastcall FreePoolTag_SASM(void *a1)
 {
   if ( a1 != nullptr )
     ExFreePoolWithTag(a1, 0x5341534Du);
@@ -1231,7 +1231,7 @@ LONGLONG __fastcall CUnknown_Destructor(LONGLONG a1)
   v2 = *(void ***)(a1 + 336);
   if ( v2 != nullptr )
   {
-    sub_14001FC34(v2);
+    FreeSofObject(v2);
     ((struct CSAUDIO_CONTEXT *)a1)->pCallbackCtx = 0;
   }
   (*(void (__fastcall **)(ULONGLONG))(a1 + 2216))(((struct CSAUDIO_CONTEXT *)a1)->pIpcWindow);
@@ -1349,18 +1349,18 @@ void __fastcall sub_140002334(LONGLONG a1, int a2)
 
 
 
-// ===== sub_14000233C @ 0x14000233c =====
+// ===== HdaRegRead32 @ 0x14000233c =====
 
-LONGLONG __fastcall sub_14000233C(LONGLONG a1, unsigned int a2)
+LONGLONG __fastcall HdaRegRead32(LONGLONG a1, unsigned int a2)
 {
   return *(unsigned int *)(a2 + ((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset);
 }
 
 
 
-// ===== sub_14000234C @ 0x14000234c =====
+// ===== HdaRegWrite32 @ 0x14000234c =====
 
-LONGLONG __fastcall sub_14000234C(LONGLONG a1, unsigned int a2, int a3)
+LONGLONG __fastcall HdaRegWrite32(LONGLONG a1, unsigned int a2, int a3)
 {
   LONGLONG result; // rax
 
@@ -1389,9 +1389,9 @@ LONGLONG __fastcall sub_14000236C(unsigned int *a1)
 
 
 
-// ===== sub_140002370 @ 0x140002370 =====
+// ===== WaitForPowerCondition @ 0x140002370 =====
 
-LONGLONG __fastcall sub_140002370(LONGLONG a1, int *a2, int a3, int a4, unsigned int a5, unsigned int a6)
+LONGLONG __fastcall WaitForPowerCondition(LONGLONG a1, int *a2, int a3, int a4, unsigned int a5, unsigned int a6)
 {
   int v9; // ebx
   LONGLONG v10; // r15
@@ -1441,7 +1441,7 @@ LONGLONG __fastcall sub_140002438(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
   v9 = (char *)PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x1000u);
+  RtlFillMemory(PoolWithTag, 0, 0x1000u);
   v11 = *(ULONG *)(a3 + 40);
   v12 = 0;
   if ( v11 > 0 )
@@ -1468,7 +1468,7 @@ LONGLONG __fastcall sub_140002438(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
   if ( v14 >= 0 )
   {
     if ( v16 != nullptr )
-      sub_140021C40(v16, v9, 0x1000u);
+      RtlCopyMemory(v16, v9, 0x1000u);
     else
       v14 = -1073741801;
   }
@@ -2110,7 +2110,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
   v22 = *v5;
   if ( v20 < 0x40 )
     v21 = v20;
-  sub_140021C40(v500, *v5, v21);
+  RtlCopyMemory(v500, *v5, v21);
   v23 = v20 + HIDWORD(v499);
   if ( v20 + HIDWORD(v499) >= 0x40 )
   {
@@ -2273,7 +2273,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
       v25 = v465;
     }
     v23 = v25 & 0x3F;
-    sub_140021C40(v500, (char *)(*(ULONGLONG *)&v469.Length + (unsigned int)(v48 << 6)), v23);
+    RtlCopyMemory(v500, (char *)(*(ULONGLONG *)&v469.Length + (unsigned int)(v48 << 6)), v23);
     v24 = (v48 << 6) + v499 + 64;
     v499 = (ULONG)(v24);
   }
@@ -2286,7 +2286,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
   v71 = 8 * (v24 + v23);
   v465 = v70;
   v72 = (unsigned int)(v70 << 6);
-  sub_140021A40((__m128 *)&v500[v23], 0, (v70 << 6) - v23);
+  RtlFillMemory((__m128 *)&v500[v23], 0, (v70 << 6) - v23);
   v73 = 0;
   v500[HIDWORD(v499)] = 0x80;
   v500[v72 - 1] = v71;
@@ -2418,7 +2418,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
   }
   while ( v110 < 0x40 );
   v115 = v95 + 66;
-  sub_140021A40((__m128 *)&dword_14002DCE0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002DCE0[0], 0, 0x100u);
   v116 = v95 + 67;
   v117 = (char *)((char *)&dword_14002DCE0[0] - (char *)(v95 + 66));
   v118 = dword_14002DBE0[0];
@@ -2470,7 +2470,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
   KeyHandle = (void *)((char *)v95 - (char *)&unk_14002DDE4);
   do
   {
-    sub_140021A40((__m128 *)&dword_14002DDE0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002DDE0[0], 0, 0x100u);
     v136 = &dword_14002DCE0[0];
     for ( jj = 64; jj != 0; --jj )
     {
@@ -2513,7 +2513,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
       ++v136;
     }
     v154 = &dword_14002DCE0[0];
-    sub_140021A40((__m128 *)&dword_14002DCE0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002DCE0[0], 0, 0x100u);
     v155 = &dword_14002DDE0[0];
     for ( mm = 64; mm != 0; --mm )
     {
@@ -2561,7 +2561,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
     --*(ULONGLONG *)&v469.Length;
   }
   while ( *(ULONGLONG *)&v469.Length != 0 );
-  sub_140021A40((__m128 *)&dword_14002DDE0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002DDE0[0], 0, 0x100u);
   v173 = (unsigned int *)&unk_14002DBE4;
   for ( nn = 64; nn != 0; --nn )
   {
@@ -2650,9 +2650,9 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
     v202 = (ULONGLONG *)((char *)v202 + 1);
     v203 |= v205 ^ 0xFF;
   }
-  if ( ((unsigned int)sub_140021F00(v202, v188 + 24, 0x14u) | v203) != 0 )
+  if ( ((unsigned int)RtlCompareMemory(v202, v188 + 24, 0x14u) | v203) != 0 )
     return 3221225860LL;
-  if ( (unsigned int)sub_140021F00((ULONGLONG *)v509, (LONGLONG)v501, 0x20u) != 0 )
+  if ( (unsigned int)RtlCompareMemory((ULONGLONG *)v509, (LONGLONG)v501, 0x20u) != 0 )
     return 3221225860LL;
   v206 = v474;
   v207 = 0;
@@ -2660,9 +2660,9 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
     return 3221225860LL;
   if ( (v474[3] & 1) != 0 )
   {
-    sub_140021A40(SourceString, 0, 0x100u);
-    sub_140021C40((char *)SourceString, (char *)v474 + (long)v474[6], v474[7]);
-    sub_140021A40(v513, 0, 0x200u);
+    RtlFillMemory(SourceString, 0, 0x100u);
+    RtlCopyMemory((char *)SourceString, (char *)v474 + (long)v474[6], v474[7]);
+    RtlFillMemory(v513, 0, 0x200u);
     v208 = 0;
     v209 = -1;
     do
@@ -2698,10 +2698,10 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
       v214 = PoolWithTag;
       v469.Length = (PoolWithTag);
       if ( byte_14002D960[0] == 0 && PoolWithTag != nullptr )
-        sub_140021A40(PoolWithTag, 0, 0x118u);
+        RtlFillMemory(PoolWithTag, 0, 0x118u);
       v215 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
       if ( byte_14002D960[0] == 0 && v215 != nullptr )
-        sub_140021A40(v215, 0, 0x110u);
+        RtlFillMemory(v215, 0, 0x110u);
       v464 = 0;
       v216 = 0;
       v459 = 0;
@@ -2718,13 +2718,13 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
             v217 = v215->m128_u32[2];
             if ( v217 <= 4 )
             {
-              sub_140021C40((char *)&v464, &v215->m128_i8[12], v217);
-              sub_140021A40((__m128 *)Str1, 0, 0x200u);
+              RtlCopyMemory((char *)&v464, &v215->m128_i8[12], v217);
+              RtlFillMemory((__m128 *)Str1, 0, 0x200u);
               v218 = -1;
               do
                 ++v218;
               while ( v513[0].m128_i16[v218] != 0 );
-              sub_140021C40((char *)Str1, (char *)v513, 2 * v218);
+              RtlCopyMemory((char *)Str1, (char *)v513, 2 * v218);
               v219 = -1;
               v220 = 0;
               do
@@ -2835,9 +2835,9 @@ LABEL_129:
                   v242 = v237;
                 }
 LABEL_145:
-                sub_140021A40(SourceString, 0, 0x200u);
-                sub_140021C40((char *)SourceString, (char *)Str1, 2LL * v233);
-                sub_140021C40((char *)SourceString + 2 * v233, (char *)&Str1[v225], 2LL * (v242 - v225));
+                RtlFillMemory(SourceString, 0, 0x200u);
+                RtlCopyMemory((char *)SourceString, (char *)Str1, 2LL * v233);
+                RtlCopyMemory((char *)SourceString + 2 * v233, (char *)&Str1[v225], 2LL * (v242 - v225));
                 v244 = 4;
                 v245 = Str1;
                 v246 = SourceString;
@@ -2877,8 +2877,8 @@ LABEL_145:
                   && v215->m128_i32[2] <= 0x100u )
                 {
                   _mm_lfence();
-                  sub_140021A40((__m128 *)v511, 0, 0x200u);
-                  sub_140021C40((char *)v511, &v215->m128_i8[12], v215->m128_u32[2]);
+                  RtlFillMemory((__m128 *)v511, 0, 0x200u);
+                  RtlCopyMemory((char *)v511, &v215->m128_i8[12], v215->m128_u32[2]);
                   v255 = -1;
                   do
                     ++v255;
@@ -2987,9 +2987,9 @@ LABEL_173:
                       v274 = v269;
                     }
 LABEL_189:
-                    sub_140021A40(SourceString, 0, 0x200u);
-                    sub_140021C40((char *)SourceString, (char *)v511, 2LL * v265);
-                    sub_140021C40((char *)SourceString + 2 * v265, (char *)&v511[v225], 2LL * (v274 - v225));
+                    RtlFillMemory(SourceString, 0, 0x200u);
+                    RtlCopyMemory((char *)SourceString, (char *)v511, 2LL * v265);
+                    RtlCopyMemory((char *)SourceString + 2 * v265, (char *)&v511[v225], 2LL * (v274 - v225));
                     v276 = 4;
                     v277 = v511;
                     v278 = SourceString;
@@ -3090,11 +3090,11 @@ LABEL_210:
       v293 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
       v294 = v293;
       if ( byte_14002D960[0] == 0 && v293 != nullptr )
-        sub_140021A40(v293, 0, 0x118u);
+        RtlFillMemory(v293, 0, 0x118u);
       v295 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
       v296 = v295;
       if ( byte_14002D960[0] == 0 && v295 != nullptr )
-        sub_140021A40(v295, 0, 0x110u);
+        RtlFillMemory(v295, 0, 0x110u);
       v464 = 0;
       v297 = 0;
       v460 = 0;
@@ -3111,7 +3111,7 @@ LABEL_210:
             v298 = v296->m128_u32[2];
             if ( v298 <= 4 )
             {
-              sub_140021C40((char *)&v464, &v296->m128_i8[12], v298);
+              RtlCopyMemory((char *)&v464, &v296->m128_i8[12], v298);
               if ( v464 != 0 )
               {
                 for ( i4 = 0; i4 < v464; ++i4 )
@@ -3124,8 +3124,8 @@ LABEL_210:
                     && v296->m128_i32[2] <= 0x100u )
                   {
                     _mm_lfence();
-                    sub_140021A40(v514, 0, 0x200u);
-                    sub_140021C40((char *)v514, &v296->m128_i8[12], v296->m128_u32[2]);
+                    RtlFillMemory(v514, 0, 0x200u);
+                    RtlCopyMemory((char *)v514, &v296->m128_i8[12], v296->m128_u32[2]);
                     v300 = 0;
                     v301 = 0;
                     v302 = -1;
@@ -3147,8 +3147,8 @@ LABEL_210:
                       }
                       while ( v300 < v302 );
                     }
-                    sub_140021A40(SourceString, 0, 0x200u);
-                    sub_140021C40((char *)SourceString, (char *)v514 + 2 * v301, 2 * (v302 - v301));
+                    RtlFillMemory(SourceString, 0, 0x200u);
+                    RtlCopyMemory((char *)SourceString, (char *)v514 + 2 * v301, 2 * (v302 - v301));
                     v305 = 4;
                     v306 = v514;
                     v307 = SourceString;
@@ -3242,10 +3242,10 @@ LABEL_506:
           {
             v321 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
             if ( byte_14002D960[0] == 0 && v321 != nullptr )
-              sub_140021A40(v321, 0, 0x118u);
+              RtlFillMemory(v321, 0, 0x118u);
             v322 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
             if ( byte_14002D960[0] == 0 && v322 != nullptr )
-              sub_140021A40(v322, 0, 0x110u);
+              RtlFillMemory(v322, 0, 0x110u);
             if ( v321 != nullptr && v322 != nullptr )
             {
               v207 = ZwQueryKey(*(HANDLE *)&DestinationString.Length, KeyFullInformation, KeyInformation, 0x30u, &v464);
@@ -3270,8 +3270,8 @@ LABEL_506:
                       v325 = v321->m128_u32[3];
                       if ( v325 <= 0x100 )
                       {
-                        sub_140021A40(SourceString, 0, 0x200u);
-                        sub_140021C40((char *)SourceString, (char *)&v321[1], v325);
+                        RtlFillMemory(SourceString, 0, 0x200u);
+                        RtlCopyMemory((char *)SourceString, (char *)&v321[1], v325);
                         RtlInitUnicodeString(&v479, (PCWSTR)SourceString);
                         ObjectAttributes.RootDirectory = *(HANDLE *)&DestinationString.Length;
                         ObjectAttributes.Length = 48;
@@ -3290,8 +3290,8 @@ LABEL_506:
                               v326 = v322->m128_u32[2];
                               if ( v326 <= 0x100 )
                               {
-                                sub_140021A40(v515, 0, 0x200u);
-                                sub_140021C40((char *)v515, &v322->m128_i8[12], v326);
+                                RtlFillMemory(v515, 0, 0x200u);
+                                RtlCopyMemory((char *)v515, &v322->m128_i8[12], v326);
                                 v327 = v515;
                                 do
                                 {
@@ -3388,8 +3388,8 @@ LABEL_301:
                                         v348 = v321->m128_u32[3];
                                         if ( v348 <= 0x100 )
                                         {
-                                          sub_140021A40(SourceString, 0, 0x200u);
-                                          sub_140021C40((char *)SourceString, (char *)&v321[1], v348);
+                                          RtlFillMemory(SourceString, 0, 0x200u);
+                                          RtlCopyMemory((char *)SourceString, (char *)&v321[1], v348);
                                           RtlInitUnicodeString(&v481, (PCWSTR)SourceString);
                                           ObjectAttributes.RootDirectory = KeyHandle;
                                           ObjectAttributes.Length = 48;
@@ -3424,8 +3424,8 @@ LABEL_301:
                                                     v350 = v321->m128_u32[3];
                                                     if ( v350 <= 0x100 )
                                                     {
-                                                      sub_140021A40(SourceString, 0, 0x200u);
-                                                      sub_140021C40((char *)SourceString, (char *)&v321[1], v350);
+                                                      RtlFillMemory(SourceString, 0, 0x200u);
+                                                      RtlCopyMemory((char *)SourceString, (char *)&v321[1], v350);
                                                       v351 = 0;
                                                       if ( wcsncmp(
                                                              (const wchar_t *)SourceString,
@@ -3462,8 +3462,8 @@ LABEL_301:
                                                                 && v321->m128_i32[3] <= 0x100u )
                                                               {
                                                                 _mm_lfence();
-                                                                sub_140021A40(SourceString, 0, 0x200u);
-                                                                sub_140021C40(
+                                                                RtlFillMemory(SourceString, 0, 0x200u);
+                                                                RtlCopyMemory(
                                                                   (char *)SourceString,
                                                                   (char *)&v321[1],
                                                                   v321->m128_u32[3]);
@@ -3492,8 +3492,8 @@ LABEL_301:
                                                                     && v322->m128_i32[2] <= 0x100u )
                                                                   {
                                                                     _mm_lfence();
-                                                                    sub_140021A40(v517, 0, 0x200u);
-                                                                    sub_140021C40(
+                                                                    RtlFillMemory(v517, 0, 0x200u);
+                                                                    RtlCopyMemory(
                                                                       (char *)v517,
                                                                       &v322->m128_i8[12],
                                                                       v322->m128_u32[2]);
@@ -3610,11 +3610,11 @@ LABEL_347:
       v359 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
       v360 = v359;
       if ( byte_14002D960[0] == 0 && v359 != nullptr )
-        sub_140021A40(v359, 0, 0x118u);
+        RtlFillMemory(v359, 0, 0x118u);
       v361 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
       v362 = v361;
       if ( byte_14002D960[0] == 0 && v361 != nullptr )
-        sub_140021A40(v361, 0, 0x110u);
+        RtlFillMemory(v361, 0, 0x110u);
       if ( v360 != nullptr && v362 != nullptr )
       {
         v207 = ZwQueryKey(*(HANDLE *)&v473.Length, KeyFullInformation, v490, 0x30u, &v464);
@@ -3631,9 +3631,9 @@ LABEL_347:
                 v363 = v360->m128_u32[3];
                 if ( v363 <= 0x100 )
                 {
-                  sub_140021A40(SourceString, 0, 0x200u);
+                  RtlFillMemory(SourceString, 0, 0x200u);
                   v364 = (char *)&v360[1];
-                  sub_140021C40((char *)SourceString, (char *)&v360[1], v363);
+                  RtlCopyMemory((char *)SourceString, (char *)&v360[1], v363);
                   RtlInitUnicodeString(&v483, (PCWSTR)SourceString);
                   ObjectAttributes.RootDirectory = *(HANDLE *)&v473.Length;
                   ObjectAttributes.Length = 48;
@@ -3652,8 +3652,8 @@ LABEL_347:
                         v365 = v362->m128_u32[2];
                         if ( v365 <= 0x100 )
                         {
-                          sub_140021A40(v518, 0, 0x200u);
-                          sub_140021C40((char *)v518, &v362->m128_i8[12], v365);
+                          RtlFillMemory(v518, 0, 0x200u);
+                          RtlCopyMemory((char *)v518, &v362->m128_i8[12], v365);
                           v366 = v518;
                           do
                           {
@@ -3678,8 +3678,8 @@ LABEL_347:
                                   v370 = v360->m128_u32[3];
                                   if ( v370 <= 0x100 )
                                   {
-                                    sub_140021A40(SourceString, 0, 0x200u);
-                                    sub_140021C40((char *)SourceString, v364, v370);
+                                    RtlFillMemory(SourceString, 0, 0x200u);
+                                    RtlCopyMemory((char *)SourceString, v364, v370);
                                     RtlInitUnicodeString(&v481, (PCWSTR)SourceString);
                                     ObjectAttributes.RootDirectory = KeyHandle;
                                     ObjectAttributes.Length = 48;
@@ -3714,8 +3714,8 @@ LABEL_347:
                                               v372 = v360->m128_u32[3];
                                               if ( v372 <= 0x100 )
                                               {
-                                                sub_140021A40(SourceString, 0, 0x200u);
-                                                sub_140021C40((char *)SourceString, (char *)&v360[1], v372);
+                                                RtlFillMemory(SourceString, 0, 0x200u);
+                                                RtlCopyMemory((char *)SourceString, (char *)&v360[1], v372);
                                                 v373 = 0;
                                                 if ( wcsncmp(
                                                        (const wchar_t *)SourceString,
@@ -3755,8 +3755,8 @@ LABEL_347:
                                                           && v360->m128_i32[3] <= 0x100u )
                                                         {
                                                           _mm_lfence();
-                                                          sub_140021A40(SourceString, 0, 0x200u);
-                                                          sub_140021C40(
+                                                          RtlFillMemory(SourceString, 0, 0x200u);
+                                                          RtlCopyMemory(
                                                             (char *)SourceString,
                                                             (char *)&v360[1],
                                                             v360->m128_u32[3]);
@@ -3780,8 +3780,8 @@ LABEL_347:
                                                               && v362->m128_i32[2] <= 0x100u )
                                                             {
                                                               _mm_lfence();
-                                                              sub_140021A40(v519, 0, 0x200u);
-                                                              sub_140021C40(
+                                                              RtlFillMemory(v519, 0, 0x200u);
+                                                              RtlCopyMemory(
                                                                 (char *)v519,
                                                                 &v362->m128_i8[12],
                                                                 v362->m128_u32[2]);
@@ -3886,11 +3886,11 @@ LABEL_412:
     v381 = 0;
     v382 = v380;
     if ( byte_14002D960[0] == 0 && v380 != nullptr )
-      sub_140021A40(v380, 0, 0x118u);
+      RtlFillMemory(v380, 0, 0x118u);
     v383 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
     v384 = v383;
     if ( byte_14002D960[0] == 0 && v383 != nullptr )
-      sub_140021A40(v383, 0, 0x110u);
+      RtlFillMemory(v383, 0, 0x110u);
     if ( v382 != nullptr && v384 != nullptr )
     {
       v207 = ZwQueryKey(*(HANDLE *)&v473.Length, KeyFullInformation, v490, 0x30u, &v464);
@@ -3908,8 +3908,8 @@ LABEL_412:
               v386 = v382->m128_u32[3];
               if ( v386 <= 0x100 )
               {
-                sub_140021A40(SourceString, 0, 0x200u);
-                sub_140021C40((char *)SourceString, (char *)&v382[1], v386);
+                RtlFillMemory(SourceString, 0, 0x200u);
+                RtlCopyMemory((char *)SourceString, (char *)&v382[1], v386);
                 RtlInitUnicodeString(&v483, (PCWSTR)SourceString);
                 ObjectAttributes.RootDirectory = *(HANDLE *)&v473.Length;
                 ObjectAttributes.Length = 48;
@@ -3928,8 +3928,8 @@ LABEL_412:
                       v387 = v384->m128_u32[2];
                       if ( v387 <= 0x100 )
                       {
-                        sub_140021A40(v516, 0, 0x200u);
-                        sub_140021C40((char *)v516, &v384->m128_i8[12], v387);
+                        RtlFillMemory(v516, 0, 0x200u);
+                        RtlCopyMemory((char *)v516, &v384->m128_i8[12], v387);
                         v388 = v516;
                         do
                         {
@@ -4026,8 +4026,8 @@ LABEL_461:
                                 v409 = v382->m128_u32[3];
                                 if ( v409 <= 0x100 )
                                 {
-                                  sub_140021A40(SourceString, 0, 0x200u);
-                                  sub_140021C40((char *)SourceString, (char *)&v382[1], v409);
+                                  RtlFillMemory(SourceString, 0, 0x200u);
+                                  RtlCopyMemory((char *)SourceString, (char *)&v382[1], v409);
                                   RtlInitUnicodeString(&v481, (PCWSTR)SourceString);
                                   ObjectAttributes.RootDirectory = KeyHandle;
                                   ObjectAttributes.Length = 48;
@@ -4062,8 +4062,8 @@ LABEL_461:
                                             v411 = v382->m128_u32[3];
                                             if ( v411 <= 0x100 )
                                             {
-                                              sub_140021A40(SourceString, 0, 0x200u);
-                                              sub_140021C40((char *)SourceString, (char *)&v382[1], v411);
+                                              RtlFillMemory(SourceString, 0, 0x200u);
+                                              RtlCopyMemory((char *)SourceString, (char *)&v382[1], v411);
                                               v412 = 0;
                                               if ( wcsncmp(
                                                      (const wchar_t *)SourceString,
@@ -4100,8 +4100,8 @@ LABEL_461:
                                                         && v382->m128_i32[3] <= 0x100u )
                                                       {
                                                         _mm_lfence();
-                                                        sub_140021A40(SourceString, 0, 0x200u);
-                                                        sub_140021C40(
+                                                        RtlFillMemory(SourceString, 0, 0x200u);
+                                                        RtlCopyMemory(
                                                           (char *)SourceString,
                                                           (char *)&v382[1],
                                                           v382->m128_u32[3]);
@@ -4125,8 +4125,8 @@ LABEL_461:
                                                             && v384->m128_i32[2] <= 0x100u )
                                                           {
                                                             _mm_lfence();
-                                                            sub_140021A40(v520, 0, 0x200u);
-                                                            sub_140021C40(
+                                                            RtlFillMemory(v520, 0, 0x200u);
+                                                            RtlCopyMemory(
                                                               (char *)v520,
                                                               &v384->m128_i8[12],
                                                               v384->m128_u32[2]);
@@ -4216,9 +4216,9 @@ LABEL_500:
 LABEL_507:
   if ( (v206[3] & 2) != 0 )
   {
-    sub_140021A40(v506, 0, 0x40u);
-    sub_140021C40((char *)v506, (char *)v206 + (long)v206[8], v206[9]);
-    sub_140021A40(&v484, 0, 0x40u);
+    RtlFillMemory(v506, 0, 0x40u);
+    RtlCopyMemory((char *)v506, (char *)v206 + (long)v206[8], v206[9]);
+    RtlFillMemory(&v484, 0, 0x40u);
     v469.Length = (_mm_load_si128((const __m128i *)xmmword_140024090).m128i_u32[0]);
     cpuinfo[0] = 0x80000000LL;
     v419 = 0x80000000;

@@ -1,5 +1,5 @@
-// sub_140002370 @ 0x140002370  size=198
-LONGLONG __fastcall sub_140002370(LONGLONG a1, int *a2, int a3, int a4, unsigned int a5, unsigned int a6)
+// WaitForPowerCondition @ 0x140002370  size=198
+LONGLONG __fastcall WaitForPowerCondition(LONGLONG a1, int *a2, int a3, int a4, unsigned int a5, unsigned int a6)
 {
   int v9; // ebx
   LONGLONG v10; // r15

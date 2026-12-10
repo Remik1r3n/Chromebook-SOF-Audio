@@ -70,7 +70,7 @@ LONGLONG __fastcall sub_140031E84(LONGLONG a1, struct _UNICODE_STRING *a2, const
   {
     if ( PoolWithTag != nullptr )
     {
-      sub_140021A40(PoolWithTag, 0, 0x118u);
+      RtlFillMemory(PoolWithTag, 0, 0x118u);
       goto LABEL_9;
     }
   }
@@ -99,7 +99,7 @@ LABEL_9:
         }
         else
         {
-          sub_140021A40(v16, 0, Length);
+          RtlFillMemory(v16, 0, Length);
         }
         v17 = ZwEnumerateKey(v9, v5, KeyBasicInformation, v16, Length, &ResultLength);
         v8 = v17;
@@ -120,7 +120,7 @@ LABEL_9:
       v19 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, v18 + 2, 0x75417953u);
       v10 = (WCHAR *)v19;
       if ( byte_14002D960 == 0 && v19 != nullptr )
-        sub_140021A40(v19, 0, v18 + 2);
+        RtlFillMemory(v19, 0, v18 + 2);
       v20 = v14[3];
       v21 = (v20 + 2) >> 1;
       if ( v21 - 1 <= 0x7FFFFFFE )

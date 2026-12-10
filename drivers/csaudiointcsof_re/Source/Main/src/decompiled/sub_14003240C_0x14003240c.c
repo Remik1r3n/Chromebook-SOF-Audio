@@ -1,5 +1,5 @@
-// sub_14003240C @ 0x14003240c  size=268
-LONGLONG __fastcall sub_14003240C(LONGLONG a1, char *a2)
+// FreeIpcWindow @ 0x14003240c  size=268
+LONGLONG __fastcall FreeIpcWindow(LONGLONG a1, char *a2)
 {
   int v2; // edi
   __m128 **v4; // rcx
@@ -47,14 +47,14 @@ LONGLONG __fastcall sub_14003240C(LONGLONG a1, char *a2)
         (*(void (__fastcall **)(ULONGLONG))(*(ULONGLONG *)v12 + 16LL))(v12);
         i[34].m128_u64[1] = 0;
       }
-      sub_140021A40(i + 1, 0, 0x208u);
+      RtlFillMemory(i + 1, 0, 0x208u);
       v13 = i->m128_u64[0];
       if ( *(__m128 **)(i->m128_u64[0] + 8) != i || (__m128 *)*(v14 = (ULONGLONG *)i->m128_u64[1]) != i )
         __fastfail(3u);
       *v14 = v13;
       *(ULONGLONG *)(v13 + 8) = v14;
       v2 = 1;
-      sub_1400018D4(i);
+      FreePoolTag_SASM(i);
       return v2 == 0 ? 0xC0000034 : 0;
     }
   }

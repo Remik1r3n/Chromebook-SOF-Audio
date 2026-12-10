@@ -115,7 +115,7 @@ LABEL_16:
   }
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
   {
-    result = sub_140018D38(a1, v8, *(ULONG *)(a2 + 20));
+    result = IpcTransferBlock(a1, v8, *(ULONG *)(a2 + 20));
     if ( (int)result < 0 )
       goto LABEL_19;
   }
@@ -123,37 +123,37 @@ LABEL_16:
   v16 = *(ULONG *)(a2 + 36) + 6;
   v17 = *(ULONG *)(a2 + 20);
   v33 = a5;
-  v18 = sub_140018960(a1, v16, v17, v12, v15, a5, 1);
+  v18 = IpcAllocAndSend(a1, v16, v17, v12, v15, a5, 1);
   if ( v18 >= 0 )
   {
     _mm_lfence();
-    v18 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), 5120);
+    v18 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), 5120);
     if ( v18 < 0 )
     {
 LABEL_54:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 6, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 6, 0);
       goto LABEL_55;
     }
     _mm_lfence();
     v19 = *(ULONG *)(a2 + 20);
     v20 = *(ULONG *)(a2 + 36) + 4;
     v32 = 768 * (v13 >> 4);
-    v18 = sub_1400188C8(a1, v20, v19, v32);
+    v18 = IpcWriteAndWait(a1, v20, v19, v32);
     if ( v18 < 0 )
     {
 LABEL_53:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 5, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 5, 2);
       goto LABEL_54;
     }
     _mm_lfence();
-    v18 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v32);
+    v18 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v32);
     if ( v18 < 0 )
     {
 LABEL_52:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 4, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 4, 2);
       goto LABEL_53;
     }
     _mm_lfence();
@@ -162,7 +162,7 @@ LABEL_52:
     {
 LABEL_51:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 3, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 3, 2);
       goto LABEL_52;
     }
     _mm_lfence();
@@ -171,7 +171,7 @@ LABEL_51:
     {
 LABEL_50:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 2, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 2, 0);
       goto LABEL_51;
     }
     _mm_lfence();
@@ -182,51 +182,51 @@ LABEL_50:
     {
 LABEL_49:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 1, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 1, 0);
       goto LABEL_50;
     }
     _mm_lfence();
-    v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 36) + 6);
+    v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 36) + 6);
     if ( v18 >= 0 )
     {
       _mm_lfence();
-      v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 5);
+      v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 5);
       if ( v18 >= 0 )
       {
         _mm_lfence();
-        v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 2);
+        v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 2);
         if ( v18 >= 0 )
         {
           _mm_lfence();
-          v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 4);
+          v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 4);
           if ( v18 >= 0 )
           {
             _mm_lfence();
-            v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 1);
+            v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 1);
             if ( v18 >= 0 )
             {
               _mm_lfence();
-              v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 3);
+              v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 3);
               if ( v18 >= 0 )
               {
                 if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u
-                  || (_mm_lfence(), (v18 = sub_140018D38(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
+                  || (_mm_lfence(), (v18 = IpcTransferBlock(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
                 {
                   _mm_lfence();
-                  v18 = sub_14001A524(a1, *(ULONG *)(a2 + 28));
+                  v18 = IpcSetStreamParams(a1, *(ULONG *)(a2 + 28));
                   if ( v18 < 0 )
                   {
 LABEL_46:
                     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State < 0x3013000u )
                     {
                       _mm_lfence();
-                      sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+                      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
                     }
                     goto LABEL_48;
                   }
                   _mm_lfence();
                   v36 = (ULONG)(0);
-                  sub_140021A40((__m128 *)((char *)&v36 + 4), 0, 0xD4u);
+                  RtlFillMemory((__m128 *)((char *)&v36 + 4), 0, 0xD4u);
                   v52 = v36;
                   v55 = v37;
                   v56 = v38;
@@ -257,7 +257,7 @@ LABEL_46:
                   v51 = 0;
                   v52 = 0x80010000000000D8uLL;
                   v58 = (ULONG)(48000);
-                  v18 = sub_140018204(a1, (LONGLONG)&v52, 0xD8u, (LONGLONG)&v50, 12, 0);
+                  v18 = IpcSendCommand(a1, (LONGLONG)&v52, 0xD8u, (LONGLONG)&v50, 12, 0);
                   if ( v18 >= 0 && v51 == 0 )
                   {
                     v21 = *(UCHAR *)(a2 + 17) == 0;
@@ -317,12 +317,12 @@ LABEL_19:
     }
 LABEL_48:
     _mm_lfence();
-    sub_14001A424(a1, *(ULONG *)(a2 + 36), 0);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36), 0);
     goto LABEL_49;
   }
 LABEL_55:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
-    sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
   return (unsigned int)v18;
 }
 

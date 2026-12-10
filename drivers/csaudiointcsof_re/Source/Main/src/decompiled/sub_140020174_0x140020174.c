@@ -56,7 +56,7 @@ LONGLONG __fastcall HdaDspClBootFirmware(LONGLONG a1)
     v13 = *(ULONGLONG *)(a1 + 2160);
     *(ULONG *)(a1 + 3044) = 3;
     v11(v13, v12, 1);
-    v9 = sub_140002370(a1, (int *)(*(ULONGLONG *)(a1 + 2312) + *(int *)(a1 + 2540)), 5, 0xFFFFFF, 0x1F4u, 0x2DC6C0u);
+    v9 = WaitForPowerCondition(a1, (int *)(*(ULONGLONG *)(a1 + 2312) + *(int *)(a1 + 2540)), 5, 0xFFFFFF, 0x1F4u, 0x2DC6C0u);
     if ( v9 < 0 )
     {
       _mm_lfence();

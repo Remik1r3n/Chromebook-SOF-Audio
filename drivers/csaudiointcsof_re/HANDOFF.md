@@ -83,7 +83,7 @@ Linux 侧（有 clang 时）门禁仍是 clang mock-WDK 语法检查，C 模式�
 三层门禁都要 0：布局层 19 文件 / 17 簇 / 单 TU。当前状态：**全 0**。
 
 改源码的正确姿势：**永远改管线或 pristine 之后的生成规则，不要手改 `Source/Main/src/` 里的再生文件**——
-`rebuild_src.sh` 会从 `tools/pristine/` 恢复后重建，手改会丢。例外：`tools/rename_map.txt`（追加新命名）、
+`rebuild_src.sh` 会从 `tools/pristine/` 恢复后重建，手改会丢。例外：`tools/rename_map.txt`（143 条，追加新命名）、
 `tools/fix_context.py` 里的 FIELD_NAMES（字段语义名）、`tools/semantic_names.py`（启发式规则）。
 
 - 306 函数全部反编译；17 地址簇 → 17 语义 TU（`Source/Main/*.cpp`），28,107 行
@@ -92,7 +92,7 @@ Linux 侧（有 clang 时）门禁仍是 clang mock-WDK 语法检查，C 模式�
   `#define __STDC_WANT_SECURE_LIB__ 0` + `_NO_CRT_STDIO_INLINE` 压掉 UCRT 的 swprintf_s 内联（与驱动自身 thunk 冲突 C2084）、
   WCHAR 在 _MSC_VER 下 = wchar_t、spinlock/事件/池函数给真实原型替代 K&R extern（C2660）。
 
-- rename_map.txt 121 条语义命名；入口链/电源/固件/板卡/StartDevice 全部有名
+- rename_map.txt 143 条语义命名；入口链/电源/固件/板卡/StartDevice 全部有名
   （DriverEntry@0x140001AD0 → sub_14003517C(CRT) → WdfBindAndInit@0x140001AFC → DriverInitMain；
   AddDevice@0x140030000、StartDevice、CreateAdapterContext、DetectCodec、LoadSofFirmware、DetectBoardAndLoadVolLim 等）
 - `struct CSAUDIO_CONTEXT`（0xC90 字节，pack(1)）42 个语义字段，`_Static_assert` 验证偏移全对
@@ -178,6 +178,6 @@ cluster_16 的 58 个未命名函数、把热点函数手写成可读代码（�
 ## 8. 联系上下文
 
 - 用户要求：中文沟通；交付物在 `C:/Users/remik1r3n/Downloads/coolstar_prod/`；工作区保持整洁
-  （2026-12-10 已清理：`tools/wdk_dl/`、`Source/Main/x64|obj/`、`adapter.i`、本地 `dist/`、`reference/` 俱删，`csaudiointcsof_re/` = 729 git 文件、6.8M、git status clean）
+  （2026-12-10 两轮清理：`tools/wdk_dl/`、`Source/Main/x64|obj/`、`adapter.i`、本地 `dist/`、`reference/`、12 个管道不读的分析留档俱删，`csaudiointcsof_re/` = 722 git 文件、6.0M、git status clean；项目根 `coolstar_prod/` 225M→92M）
 - 十阶段计划：① 事实基线 ② mock-WDK 门禁 ③ 参考仓库+PATTERNS ④-⑦ 分簇语义清洗 ⑧ Windows 构建 ⑨ diff/QEMU ⑩ 签名重打包
   —— **①-⑩ 全部完成**（⑨ 的 QEMU 冒烟、⑩ 的正式叶重签/实机验证待外部环境）

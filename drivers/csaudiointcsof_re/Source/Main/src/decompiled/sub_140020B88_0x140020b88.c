@@ -9,7 +9,7 @@ NTSTATUS __fastcall LoadSmartAmpDsm(LONGLONG a1, unsigned int a2)
   unsigned int v7; // r9d
   __m128 Str1[32]; // [rsp+20h] [rbp-E0h] BYREF
 
-  sub_140021A40(Str1, 0, 0x200u);
+  RtlFillMemory(Str1, 0, 0x200u);
   result = ReadSystemProductName((char *)Str1);
   v5 = result;
   _mm_lfence();

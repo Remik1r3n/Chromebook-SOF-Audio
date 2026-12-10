@@ -1,5 +1,5 @@
-// sub_140021F00 @ 0x140021f00  size=199
-LONGLONG __fastcall sub_140021F00(ULONGLONG *a1, LONGLONG a2, ULONGLONG a3)
+// RtlCompareMemory @ 0x140021f00  size=199
+LONGLONG __fastcall RtlCompareMemory(ULONGLONG *a1, LONGLONG a2, ULONGLONG a3)
 {
   LONGLONG v3; // rdx
   bool v4; // cf

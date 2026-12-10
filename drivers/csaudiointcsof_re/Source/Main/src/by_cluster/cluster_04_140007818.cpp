@@ -52,21 +52,21 @@ LONGLONG __fastcall DspCoreResetLeave(LONGLONG a1, int a2)
   int v6; // eax
   int v8; // eax
 
-  v4 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v4 & ~a2);
-  v5 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), 0, a2, 0x1F4u, 0xC350u);
+  v4 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v4 & ~a2);
+  v5 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), 0, a2, 0x1F4u, 0xC350u);
   _mm_lfence();
   if ( v5 >= 0 )
   {
-    v6 = sub_14000233C(a1, 4u);
+    v6 = HdaRegRead32(a1, 4u);
     _mm_lfence();
     if ( (v6 & a2) != 0 )
     {
       DbgPrint("error: reset leave failed: core_mask %x adspcs 0x%x\n", a2, v6);
       return 3221225630LL;
     }
-    v8 = sub_14000233C(a1, 4u);
-    sub_14000234C(a1, 4u, v8 & ~(a2 << 8));
+    v8 = HdaRegRead32(a1, 4u);
+    HdaRegWrite32(a1, 4u, v8 & ~(a2 << 8));
     if ( !sub_140006438(a1, a2) )
     {
       _mm_lfence();
@@ -98,17 +98,17 @@ LONGLONG __fastcall DspCoreResetEnter(LONGLONG a1, int a2)
 
   v3 = a2 << 8;
   v4 = ~(a2 << 8);
-  v6 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v3 | v4 & v6);
-  v7 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, a2 | ~a2 & v7);
-  v8 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v3 | v4 & v8);
-  v9 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), a2, a2, 0x1F4u, 0xC350u);
+  v6 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v3 | v4 & v6);
+  v7 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, a2 | ~a2 & v7);
+  v8 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v3 | v4 & v8);
+  v9 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), a2, a2, 0x1F4u, 0xC350u);
   _mm_lfence();
   if ( v9 >= 0 )
   {
-    v10 = sub_14000233C(a1, 4u);
+    v10 = HdaRegRead32(a1, 4u);
     if ( (a2 & v10) != a2 )
     {
       DbgPrint("error: reset enter failed: core_mask %x adspcs 0x%x\n", a2, v10);
@@ -142,8 +142,8 @@ LONGLONG __fastcall sub_140007AD8(ULONGLONG *a1, char a2)
   v5 = (void (__fastcall *)(ULONGLONG, ULONGLONG, unsigned int *, LONGLONG, int))a1[298];
   v11 = v11 & 0xFFFFFFFD | (a2 != 0 ? 2 : 0);
   v5(a1[293], 0, &v11, 72, 4);
-  v6 = sub_14000233C((LONGLONG)a1, 0x1030u);
-  sub_14000234C((LONGLONG)a1, 0x1030u, (a2 != 0 ? 0x2000 : 0) | v6 & 0xFFFFDFFF);
+  v6 = HdaRegRead32((LONGLONG)a1, 0x1030u);
+  HdaRegWrite32((LONGLONG)a1, 0x1030u, (a2 != 0 ? 0x2000 : 0) | v6 & 0xFFFFDFFF);
   v7 = (void (__fastcall *)(LONGLONG, ULONGLONG, unsigned int *, LONGLONG, int))a1[299];
   v8 = a1[293];
   v11 = 0;
@@ -163,10 +163,10 @@ LONGLONG __fastcall sub_140007C08(LONGLONG a1)
   int v2; // eax
   int v3; // eax
 
-  v2 = sub_14000233C(a1, 8u);
-  sub_14000234C(a1, 8u, v2 & 0xFFFFFFFE);
-  v3 = sub_14000233C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8);
-  return sub_14000234C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8, v3 & 0xFFFFFFFC);
+  v2 = HdaRegRead32(a1, 8u);
+  HdaRegWrite32(a1, 8u, v2 & 0xFFFFFFFE);
+  v3 = HdaRegRead32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8);
+  return HdaRegWrite32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8, v3 & 0xFFFFFFFC);
 }
 
 
@@ -178,10 +178,10 @@ LONGLONG __fastcall sub_140007C58(LONGLONG a1)
   int v2; // eax
   int v3; // eax
 
-  v2 = sub_14000233C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8);
-  sub_14000234C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8, v2 | 3);
-  v3 = sub_14000233C(a1, 8u);
-  return sub_14000234C(a1, 8u, v3 | 1u);
+  v2 = HdaRegRead32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8);
+  HdaRegWrite32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8, v2 | 3);
+  v3 = HdaRegRead32(a1, 8u);
+  return HdaRegWrite32(a1, 8u, v3 | 1u);
 }
 
 
@@ -207,10 +207,10 @@ LONGLONG __fastcall sub_140007CA8(ULONG *Argument2)
   v3 = *((void ***)Argument2 + 364);
   if ( v3 != nullptr )
   {
-    sub_14001FC34(v3);
+    FreeSofObject(v3);
     *((ULONGLONG *)Argument2 + 364) = 0;
     Argument2[757] = 0;
-    sub_140021A40((__m128 *)(Argument2 + 730), 0, 0x6Cu);
+    RtlFillMemory((__m128 *)(Argument2 + 730), 0, 0x6Cu);
     *((ULONGLONG *)Argument2 + 379) = 0;
   }
   v4 = sub_14000236C((unsigned int *)(*((ULONGLONG *)Argument2 + 291) + 4LL));
@@ -5100,7 +5100,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
   v365 = (char ***)(v1 + 336);
   if ( *((ULONGLONG *)v1 + 42) == 0 )
   {
-    if ( (int)sub_14001FC64((ULONGLONG *)v1 + 42, (const WCHAR *)v1 + 1020) < 0 )
+    if ( (int)AllocSofObject((ULONGLONG *)v1 + 42, (const WCHAR *)v1 + 1020) < 0 )
     {
       v366 = -1073741206;
       goto LABEL_188;
@@ -5140,7 +5140,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
       v376 = 64;
       if ( v374 < 0x40 )
         v376 = *(ULONG *)(v368 + 8);
-      sub_140021C40(v1318, *v367, v376);
+      RtlCopyMemory(v1318, *v367, v376);
       v377 = v374 + HIDWORD(v1317);
       if ( v374 + HIDWORD(v1317) >= 0x40 )
       {
@@ -5298,7 +5298,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
           v379 = (char)v1242;
         }
         v377 = v379 & 0x3F;
-        sub_140021C40(v1318, (char *)v1191 + (unsigned int)(v400 << 6), v377);
+        RtlCopyMemory(v1318, (char *)v1191 + (unsigned int)(v400 << 6), v377);
         v378 = (v400 << 6) + v1317 + 64;
         v1317 = (ULONG)(v378);
       }
@@ -5311,7 +5311,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
       v425 = 8 * (v378 + v377);
       v1179 = (ULONG)(v424);
       v426 = (unsigned int)(v424 << 6);
-      sub_140021A40((__m128 *)&v1318[v377], 0, (v424 << 6) - v377);
+      RtlFillMemory((__m128 *)&v1318[v377], 0, (v424 << 6) - v377);
       v427 = 0;
       v1318[HIDWORD(v1317)] = 0x80;
       v1318[v426 - 1] = v425;
@@ -5436,7 +5436,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
       }
       while ( v460 < 0x40 );
       v464 = (unsigned int *)(Pa + 264);
-      sub_140021A40((__m128 *)&dword_14002DFE0[0], 0, 0x100u);
+      RtlFillMemory((__m128 *)&dword_14002DFE0[0], 0, 0x100u);
       v465 = (unsigned int *)(Pa + 268);
       v466 = dword_14002DEE0[0];
       for ( ii = 64; ii != 0; --ii )
@@ -5491,7 +5491,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
       v1247 = Pa - (char *)&unk_14002E0E4;
       do
       {
-        sub_140021A40((__m128 *)&dword_14002E0E0[0], 0, 0x100u);
+        RtlFillMemory((__m128 *)&dword_14002E0E0[0], 0, 0x100u);
         v485 = &dword_14002DFE0[0];
         for ( jj = 64; jj != 0; --jj )
         {
@@ -5536,7 +5536,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
           ++v485;
         }
         v504 = &dword_14002DFE0[0];
-        sub_140021A40((__m128 *)&dword_14002DFE0[0], 0, 0x100u);
+        RtlFillMemory((__m128 *)&dword_14002DFE0[0], 0, 0x100u);
         v505 = v1247;
         v506 = &dword_14002E0E0[0];
         for ( mm = 64; mm != 0; --mm )
@@ -5588,7 +5588,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
         v484 = v1255;
       }
       while ( !v525 );
-      sub_140021A40((__m128 *)&dword_14002E0E0[0], 0, 0x100u);
+      RtlFillMemory((__m128 *)&dword_14002E0E0[0], 0, 0x100u);
       v526 = (unsigned int *)&unk_14002DEE4;
       for ( nn = 64; nn != 0; --nn )
       {
@@ -5677,8 +5677,8 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
         v553 = (ULONGLONG *)((char *)v553 + 1);
         v554 |= (UCHAR)~v556;
       }
-      if ( (v554 | (unsigned int)sub_140021F00(v553, (LONGLONG)(v1 + 24), 0x14u)) != 0
-        || (unsigned int)sub_140021F00((ULONGLONG *)v1363, (LONGLONG)v1319, 0x20u) != 0 )
+      if ( (v554 | (unsigned int)RtlCompareMemory(v553, (LONGLONG)(v1 + 24), 0x14u)) != 0
+        || (unsigned int)RtlCompareMemory((ULONGLONG *)v1363, (LONGLONG)v1319, 0x20u) != 0 )
       {
         v366 = -1073700864;
       }
@@ -5730,7 +5730,7 @@ LABEL_188:
   if ( v564 < 0x40 )
     v565 = v564;
   v1191 = (PVOID)v565;
-  sub_140021C40(v1324, v567, v565);
+  RtlCopyMemory(v1324, v567, v565);
   v568 = v564 + HIDWORD(v1323);
   if ( v564 + HIDWORD(v1323) >= 0x40 )
   {
@@ -5887,7 +5887,7 @@ LABEL_188:
       v571 = v1179;
     }
     v568 = v571 & 0x3F;
-    sub_140021C40(v1324, (char *)v1191 + (unsigned int)(v591 << 6), v568);
+    RtlCopyMemory(v1324, (char *)v1191 + (unsigned int)(v591 << 6), v568);
     v569 = (v591 << 6) + v1323 + 64;
     v1323 = (ULONG)(v569);
   }
@@ -5899,7 +5899,7 @@ LABEL_188:
   v614 = 8 * (v569 + v568);
   v1181 = ((v568 & 0x3F) > 0x37) + 1;
   v615 = v1181 << 6;
-  sub_140021A40((__m128 *)&v1324[v568], 0, (v1181 << 6) - v568);
+  RtlFillMemory((__m128 *)&v1324[v568], 0, (v1181 << 6) - v568);
   v616 = 0;
   v1324[HIDWORD(v1323)] = 0x80;
   v1324[v615 - 1] = v614;
@@ -6023,7 +6023,7 @@ LABEL_188:
   }
   while ( v649 < 0x40 );
   v653 = (unsigned int *)(Pb + 264);
-  sub_140021A40((__m128 *)&dword_14002E2E0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E2E0[0], 0, 0x100u);
   v654 = (unsigned int *)(Pb + 268);
   v655 = dword_14002E1E0[0];
   v1179 = (char *)&dword_14002E2E0[0] - (Pb + 264);
@@ -6075,7 +6075,7 @@ LABEL_188:
   v1255 = Pb - (char *)&unk_14002E3E4;
   do
   {
-    sub_140021A40((__m128 *)&dword_14002E3E0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E3E0[0], 0, 0x100u);
     v674 = v1179;
     v675 = &dword_14002E2E0[0];
     for ( i11 = 64; i11 != 0; --i11 )
@@ -6124,7 +6124,7 @@ LABEL_188:
       ++v675;
     }
     v694 = &dword_14002E2E0[0];
-    sub_140021A40((__m128 *)&dword_14002E2E0[0], 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E2E0[0], 0, 0x100u);
     v695 = &dword_14002E3E0[0];
     for ( i12 = 64; i12 != 0; --i12 )
     {
@@ -6173,7 +6173,7 @@ LABEL_188:
     --v673;
   }
   while ( v673 != 0 );
-  sub_140021A40((__m128 *)&dword_14002E3E0[0], 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E3E0[0], 0, 0x100u);
   v714 = (unsigned int *)&unk_14002E1E4;
   v715 = -1073700864;
   for ( i13 = 64; i13 != 0; --i13 )
@@ -6268,8 +6268,8 @@ LABEL_188:
     v745 |= (UCHAR)~v747;
   }
   v748 = (char *)v1242;
-  if ( (v745 | (unsigned int)sub_140021F00(v744, (LONGLONG)(v728 + 3), 0x14u)) != 0
-    || (unsigned int)sub_140021F00((ULONGLONG *)v1368, (LONGLONG)v1325, 0x20u) != 0 )
+  if ( (v745 | (unsigned int)RtlCompareMemory(v744, (LONGLONG)(v728 + 3), 0x14u)) != 0
+    || (unsigned int)RtlCompareMemory((ULONGLONG *)v1368, (LONGLONG)v1325, 0x20u) != 0 )
   {
     goto LABEL_187;
   }
@@ -6286,9 +6286,9 @@ LABEL_187:
   v1181 = -1073741206;
   if ( (v750 & 1) == 0 )
     goto LABEL_604;
-  sub_140021A40((__m128 *)v1358, 0, 0x100u);
-  sub_140021C40(v1358, (char *)v1242 + (unsigned int)v1242[6], (unsigned int)v1242[7]);
-  sub_140021A40((__m128 *)v1371, 0, 0x200u);
+  RtlFillMemory((__m128 *)v1358, 0, 0x100u);
+  RtlCopyMemory(v1358, (char *)v1242 + (unsigned int)v1242[6], (unsigned int)v1242[7]);
+  RtlFillMemory((__m128 *)v1371, 0, 0x200u);
   v752 = 0;
   v753 = -1;
   do
@@ -6321,11 +6321,11 @@ LABEL_187:
     PoolWithTag = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
     Pc = PoolWithTag;
     if ( byte_14002D960[0] == 0 && PoolWithTag != nullptr )
-      sub_140021A40(PoolWithTag, 0, 0x118u);
+      RtlFillMemory(PoolWithTag, 0, 0x118u);
     v758 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
     v759 = v758;
     if ( byte_14002D960[0] == 0 && v758 != nullptr )
-      sub_140021A40(v758, 0, 0x110u);
+      RtlFillMemory(v758, 0, 0x110u);
     v760 = Pc;
     i20 = 0;
     v983 = 0;
@@ -6342,13 +6342,13 @@ LABEL_187:
           v761 = v759->m128_u32[2];
           if ( v761 <= 4 )
           {
-            sub_140021C40((char *)&i20, &v759->m128_i8[12], v761);
-            sub_140021A40((__m128 *)Str1, 0, 0x200u);
+            RtlCopyMemory((char *)&i20, &v759->m128_i8[12], v761);
+            RtlFillMemory((__m128 *)Str1, 0, 0x200u);
             v762 = -1;
             do
               ++v762;
             while ( v1371[v762] != 0 );
-            sub_140021C40((char *)Str1, (char *)v1371, 2 * v762);
+            RtlCopyMemory((char *)Str1, (char *)v1371, 2 * v762);
             v763 = -1;
             v764 = 0;
             do
@@ -6458,9 +6458,9 @@ LABEL_233:
                 i18 = v778;
               }
 LABEL_249:
-              sub_140021A40((__m128 *)v1358, 0, 0x200u);
-              sub_140021C40(v1358, (char *)Str1, 2LL * v1172);
-              sub_140021C40(&v1358[2 * v1172], (char *)&Str1[v768], 2LL * (i18 - v768));
+              RtlFillMemory((__m128 *)v1358, 0, 0x200u);
+              RtlCopyMemory(v1358, (char *)Str1, 2LL * v1172);
+              RtlCopyMemory(&v1358[2 * v1172], (char *)&Str1[v768], 2LL * (i18 - v768));
               v784 = 4;
               v785 = Str1;
               v786 = v1358;
@@ -6500,8 +6500,8 @@ LABEL_249:
                   && v759->m128_i32[2] <= 0x100u )
                 {
                   _mm_lfence();
-                  sub_140021A40((__m128 *)v1365, 0, 0x200u);
-                  sub_140021C40((char *)v1365, &v759->m128_i8[12], v759->m128_u32[2]);
+                  RtlFillMemory((__m128 *)v1365, 0, 0x200u);
+                  RtlCopyMemory((char *)v1365, &v759->m128_i8[12], v759->m128_u32[2]);
                   v1179 = (ULONG)(0);
                   v795 = -1;
                   do
@@ -6613,9 +6613,9 @@ LABEL_279:
                       i18 = v809;
                     }
 LABEL_295:
-                    sub_140021A40((__m128 *)v1358, 0, 0x200u);
-                    sub_140021C40(v1358, (char *)v1365, 2LL * v1173);
-                    sub_140021C40(&v1358[2 * v1173], (char *)&v1365[v768], 2LL * (i18 - v768));
+                    RtlFillMemory((__m128 *)v1358, 0, 0x200u);
+                    RtlCopyMemory(v1358, (char *)v1365, 2LL * v1173);
+                    RtlCopyMemory(&v1358[2 * v1173], (char *)&v1365[v768], 2LL * (i18 - v768));
                     v815 = 4;
                     v816 = v1365;
                     v817 = v1358;
@@ -6705,12 +6705,12 @@ LABEL_509:
     v831 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
     v1191 = *(ULONG *)&v831;
     if ( byte_14002D960[0] == 0 && v831 != nullptr )
-      sub_140021A40(v831, 0, 0x118u);
+      RtlFillMemory(v831, 0, 0x118u);
     v832 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
     KeyValueInformation[0] = v832;
     if ( byte_14002D960[0] == 0 && v832 != nullptr )
     {
-      sub_140021A40(v832, 0, 0x110u);
+      RtlFillMemory(v832, 0, 0x110u);
       v832 = (__m128 *)KeyValueInformation[0];
     }
     i20 = 0;
@@ -6737,7 +6737,7 @@ LABEL_509:
       if ( v835 > 4 )
         goto LABEL_350;
       v836 = (char *)KeyValueInformation[0];
-      sub_140021C40((char *)&i20, (char *)KeyValueInformation[0] + 12, v835);
+      RtlCopyMemory((char *)&i20, (char *)KeyValueInformation[0] + 12, v835);
       if ( i20 != 0 )
       {
         for ( i17 = 0; i17 < i20; ++i17 )
@@ -6750,8 +6750,8 @@ LABEL_509:
             && *((ULONG *)v836 + 2) <= 0x100u )
           {
             _mm_lfence();
-            sub_140021A40(v1375, 0, 0x200u);
-            sub_140021C40((char *)v1375, v836 + 12, *((unsigned int *)v836 + 2));
+            RtlFillMemory(v1375, 0, 0x200u);
+            RtlCopyMemory((char *)v1375, v836 + 12, *((unsigned int *)v836 + 2));
             v838 = 0;
             v1174 = 0;
             v839 = 0;
@@ -6776,8 +6776,8 @@ LABEL_509:
               while ( (int)v839 < v840 );
               v1174 = v842;
             }
-            sub_140021A40((__m128 *)v1358, 0, 0x200u);
-            sub_140021C40(v1358, (char *)v1375 + 2 * v1174, 2 * ((LONGLONG)Pd - v1174));
+            RtlFillMemory((__m128 *)v1358, 0, 0x200u);
+            RtlCopyMemory(v1358, (char *)v1375 + 2 * v1174, 2 * ((LONGLONG)Pd - v1174));
             v843 = 4;
             v844 = v1375;
             v845 = (__m128 *)v1358;
@@ -6847,9 +6847,9 @@ LABEL_603:
 LABEL_604:
       if ( (*((ULONG *)v748 + 3) & 2) != 0 )
       {
-        sub_140021A40(v1360, 0, 0x40u);
-        sub_140021C40((char *)v1360, &v748[*((unsigned int *)v748 + 8)], *((unsigned int *)v748 + 9));
-        sub_140021A40(&v1280, 0, 0x40u);
+        RtlFillMemory(v1360, 0, 0x40u);
+        RtlCopyMemory((char *)v1360, &v748[*((unsigned int *)v748 + 8)], *((unsigned int *)v748 + 9));
+        RtlFillMemory(&v1280, 0, 0x40u);
         KeyValueInformation[0] = (ULONG)(_mm_load_si128((const __m128i *)xmmword_140024090).m128i_u32[0]);
         cpuinfo[0] = 0x80000000LL;
         v945 = 0x80000000;
@@ -6943,7 +6943,7 @@ LABEL_623:
         }
         *((ULONG *)v728 + 725) = 1;
         v728[389] = 0;
-        sub_140021A40((__m128 *)v728 + 195, 0, 0x50u);
+        RtlFillMemory((__m128 *)v728 + 195, 0, 0x50u);
         *(_OWORD *)(v728 + 381)  = (_OWORD){0};
         *(_OWORD *)(v728 + 383)  = (_OWORD){0};
         *(_OWORD *)(v728 + 385)  = (_OWORD){0};
@@ -6951,9 +6951,9 @@ LABEL_623:
         *((ULONG *)v728 + 762) = 528384;
         *((ULONG *)v728 + 727) = 0;
         v1279 = nullptr;
-        v965 = sub_14001FC64(&v1279, L"\\SystemRoot\\system32\\DRIVERS\\sof_enable4ch.txt");
+        v965 = AllocSofObject(&v1279, L"\\SystemRoot\\system32\\DRIVERS\\sof_enable4ch.txt");
         if ( v1279 != nullptr )
-          sub_14001FC34(v1279);
+          FreeSofObject(v1279);
         *((ULONG *)v728 + 726) = v965 >= 0;
         v966 = *((ULONG *)v728 + 600);
         if ( (unsigned int)(v966 - 4) > 2 )
@@ -6988,9 +6988,9 @@ LABEL_644:
         }
         if ( *((ULONG *)v728 + 600) == 4 )
         {
-          if ( (int)sub_14001FC64(&v1278, L"\\SystemRoot\\system32\\DRIVERS\\sof-tgl-waves.ri") >= 0 )
+          if ( (int)AllocSofObject(&v1278, L"\\SystemRoot\\system32\\DRIVERS\\sof-tgl-waves.ri") >= 0 )
           {
-            sub_14001FC34(v1278);
+            FreeSofObject(v1278);
             DbgPrint("Loading Waves MaxxAudio firmware for Tiger Lake (mask: %d)\n", v968);
             v967 = L"\\SystemRoot\\system32\\DRIVERS\\sof-tgl-waves.ri";
             *((ULONG *)v728 + 727) = v968;
@@ -6999,9 +6999,9 @@ LABEL_644:
           if ( *((ULONG *)v728 + 600) == 4 )
             goto LABEL_644;
         }
-        if ( (int)sub_14001FC64(&v1278, L"\\SystemRoot\\system32\\DRIVERS\\sof-adl-waves.ri") < 0 )
+        if ( (int)AllocSofObject(&v1278, L"\\SystemRoot\\system32\\DRIVERS\\sof-adl-waves.ri") < 0 )
           goto LABEL_644;
-        sub_14001FC34(v1278);
+        FreeSofObject(v1278);
         DbgPrint("Loading Waves MaxxAudio firmware for Alder / Raptor Lake (mask: %d)\n", v968);
         v967 = L"\\SystemRoot\\system32\\DRIVERS\\sof-adl-waves.ri";
         *((ULONG *)v728 + 727) = v968;
@@ -7061,12 +7061,12 @@ LABEL_645:
       v858 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
       Pe = v858;
       if ( byte_14002D960[0] == 0 && v858 != nullptr )
-        sub_140021A40(v858, 0, 0x118u);
+        RtlFillMemory(v858, 0, 0x118u);
       v859 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
       KeyValueInformation[0] = v859;
       if ( byte_14002D960[0] == 0 && v859 != nullptr )
       {
-        sub_140021A40(v859, 0, 0x110u);
+        RtlFillMemory(v859, 0, 0x110u);
         v859 = (__m128 *)KeyValueInformation[0];
       }
       if ( v858 != nullptr && v859 != nullptr )
@@ -7086,8 +7086,8 @@ LABEL_645:
                 _mm_lfence();
                 if ( Pe->m128_i32[3] <= 0x100u )
                 {
-                  sub_140021A40(v1372, 0, 0x200u);
-                  sub_140021C40((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
+                  RtlFillMemory(v1372, 0, 0x200u);
+                  RtlCopyMemory((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
                   RtlInitUnicodeString(&v1299, (PCWSTR)v1372);
                   v1248 = nullptr;
                   v1265.RootDirectory = v1251;
@@ -7106,8 +7106,8 @@ LABEL_645:
                         v1179 = (ULONG)(*((ULONG *)v861 + 2));
                         if ( (unsigned int)v1179 <= 0x100 )
                         {
-                          sub_140021A40(v1376, 0, 0x200u);
-                          sub_140021C40((char *)v1376, v861 + 12, (unsigned int)v1179);
+                          RtlFillMemory(v1376, 0, 0x200u);
+                          RtlCopyMemory((char *)v1376, v861 + 12, (unsigned int)v1179);
                           v862 = v1376;
                           do
                           {
@@ -7201,8 +7201,8 @@ LABEL_402:
                                 _mm_lfence();
                                 if ( Pe->m128_i32[3] <= 0x100u )
                                 {
-                                  sub_140021A40(v1372, 0, 0x200u);
-                                  sub_140021C40((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
+                                  RtlFillMemory(v1372, 0, 0x200u);
+                                  RtlCopyMemory((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
                                   RtlInitUnicodeString(&v1289, (PCWSTR)v1372);
                                   v1265.RootDirectory = v1248;
                                   v1265.Length = 48;
@@ -7222,8 +7222,8 @@ LABEL_402:
                                           _mm_lfence();
                                           if ( Pe->m128_i32[3] <= 0x100u )
                                           {
-                                            sub_140021A40(v1372, 0, 0x200u);
-                                            sub_140021C40((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
+                                            RtlFillMemory(v1372, 0, 0x200u);
+                                            RtlCopyMemory((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
                                             if ( wcsncmp((const wchar_t *)v1372, (const wchar_t *)v728 + 935, 7u) == 0 )
                                             {
                                               RtlInitUnicodeString(&v1290, (PCWSTR)v1372);
@@ -7250,8 +7250,8 @@ LABEL_402:
                                                     && Pe->m128_i32[3] <= 0x100u )
                                                   {
                                                     _mm_lfence();
-                                                    sub_140021A40(v1372, 0, 0x200u);
-                                                    sub_140021C40((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
+                                                    RtlFillMemory(v1372, 0, 0x200u);
+                                                    RtlCopyMemory((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
                                                     RtlInitUnicodeString(&v1291, (PCWSTR)v1372);
                                                     v1265.RootDirectory = v1263;
                                                     v1265.Length = 48;
@@ -7272,8 +7272,8 @@ LABEL_402:
                                                         && *((ULONG *)v861 + 2) <= 0x100u )
                                                       {
                                                         _mm_lfence();
-                                                        sub_140021A40(v1378, 0, 0x200u);
-                                                        sub_140021C40(
+                                                        RtlFillMemory(v1378, 0, 0x200u);
+                                                        RtlCopyMemory(
                                                           (char *)v1378,
                                                           v861 + 12,
                                                           *((unsigned int *)v861 + 2));
@@ -7378,12 +7378,12 @@ LABEL_511:
     v893 = v892;
     Pf = v892;
     if ( byte_14002D960[0] == 0 && v892 != nullptr )
-      sub_140021A40(v892, 0, 0x118u);
+      RtlFillMemory(v892, 0, 0x118u);
     v894 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
     KeyValueInformation[0] = v894;
     if ( byte_14002D960[0] == 0 && v894 != nullptr )
     {
-      sub_140021A40(v894, 0, 0x110u);
+      RtlFillMemory(v894, 0, 0x110u);
       v894 = (__m128 *)KeyValueInformation[0];
     }
     if ( v893 != nullptr && v894 != nullptr )
@@ -7403,8 +7403,8 @@ LABEL_511:
               _mm_lfence();
               if ( Pf->m128_i32[3] <= 0x100u )
               {
-                sub_140021A40(v1373, 0, 0x200u);
-                sub_140021C40((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
+                RtlFillMemory(v1373, 0, 0x200u);
+                RtlCopyMemory((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
                 RtlInitUnicodeString(&v1294, (PCWSTR)v1373);
                 v1249 = nullptr;
                 v1266.RootDirectory = v1254;
@@ -7423,8 +7423,8 @@ LABEL_511:
                       v1179 = (ULONG)(*((ULONG *)v896 + 2));
                       if ( (unsigned int)v1179 <= 0x100 )
                       {
-                        sub_140021A40(v1379, 0, 0x200u);
-                        sub_140021C40((char *)v1379, v896 + 12, (unsigned int)v1179);
+                        RtlFillMemory(v1379, 0, 0x200u);
+                        RtlCopyMemory((char *)v1379, v896 + 12, (unsigned int)v1179);
                         v897 = v1379;
                         do
                         {
@@ -7445,8 +7445,8 @@ LABEL_511:
                               _mm_lfence();
                               if ( Pf->m128_i32[3] <= 0x100u )
                               {
-                                sub_140021A40(v1373, 0, 0x200u);
-                                sub_140021C40((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
+                                RtlFillMemory(v1373, 0, 0x200u);
+                                RtlCopyMemory((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
                                 RtlInitUnicodeString(&v1296, (PCWSTR)v1373);
                                 v1266.RootDirectory = v1249;
                                 v1266.Length = 48;
@@ -7466,8 +7466,8 @@ LABEL_511:
                                         _mm_lfence();
                                         if ( Pf->m128_i32[3] <= 0x100u )
                                         {
-                                          sub_140021A40(v1373, 0, 0x200u);
-                                          sub_140021C40((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
+                                          RtlFillMemory(v1373, 0, 0x200u);
+                                          RtlCopyMemory((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
                                           if ( wcsncmp((const wchar_t *)v1373, (const wchar_t *)v728 + 935, 7u) == 0 )
                                           {
                                             RtlInitUnicodeString(&v1297, (PCWSTR)v1373);
@@ -7494,8 +7494,8 @@ LABEL_511:
                                                   && Pf->m128_i32[3] <= 0x100u )
                                                 {
                                                   _mm_lfence();
-                                                  sub_140021A40(v1373, 0, 0x200u);
-                                                  sub_140021C40((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
+                                                  RtlFillMemory(v1373, 0, 0x200u);
+                                                  RtlCopyMemory((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
                                                   RtlInitUnicodeString(&v1298, (PCWSTR)v1373);
                                                   v1266.RootDirectory = v1252;
                                                   v1266.Length = 48;
@@ -7516,8 +7516,8 @@ LABEL_511:
                                                       && *((ULONG *)v896 + 2) <= 0x100u )
                                                     {
                                                       _mm_lfence();
-                                                      sub_140021A40(v1380, 0, 0x200u);
-                                                      sub_140021C40(
+                                                      RtlFillMemory(v1380, 0, 0x200u);
+                                                      RtlCopyMemory(
                                                         (char *)v1380,
                                                         v896 + 12,
                                                         *((unsigned int *)v896 + 2));
@@ -7610,12 +7610,12 @@ LABEL_506:
   v910 = v909;
   Pg = v909;
   if ( byte_14002D960[0] == 0 && v909 != nullptr )
-    sub_140021A40(v909, 0, 0x118u);
+    RtlFillMemory(v909, 0, 0x118u);
   v911 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
   KeyValueInformation[0] = v911;
   if ( byte_14002D960[0] == 0 && v911 != nullptr )
   {
-    sub_140021A40(v911, 0, 0x110u);
+    RtlFillMemory(v911, 0, 0x110u);
     v911 = (__m128 *)KeyValueInformation[0];
   }
   if ( v910 != nullptr && v911 != nullptr )
@@ -7635,8 +7635,8 @@ LABEL_506:
             _mm_lfence();
             if ( Pg->m128_i32[3] <= 0x100u )
             {
-              sub_140021A40(v1374, 0, 0x200u);
-              sub_140021C40((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
+              RtlFillMemory(v1374, 0, 0x200u);
+              RtlCopyMemory((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
               RtlInitUnicodeString(&v1301, (PCWSTR)v1374);
               v1250 = nullptr;
               v1267.RootDirectory = v1259;
@@ -7655,8 +7655,8 @@ LABEL_506:
                     v1179 = (ULONG)(*((ULONG *)v913 + 2));
                     if ( (unsigned int)v1179 <= 0x100 )
                     {
-                      sub_140021A40(v1377, 0, 0x200u);
-                      sub_140021C40((char *)v1377, v913 + 12, (unsigned int)v1179);
+                      RtlFillMemory(v1377, 0, 0x200u);
+                      RtlCopyMemory((char *)v1377, v913 + 12, (unsigned int)v1179);
                       v914 = v1377;
                       do
                       {
@@ -7750,8 +7750,8 @@ LABEL_562:
                             _mm_lfence();
                             if ( Pg->m128_i32[3] <= 0x100u )
                             {
-                              sub_140021A40(v1374, 0, 0x200u);
-                              sub_140021C40((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
+                              RtlFillMemory(v1374, 0, 0x200u);
+                              RtlCopyMemory((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
                               RtlInitUnicodeString(&v1303, (PCWSTR)v1374);
                               v1267.RootDirectory = v1250;
                               v1267.Length = 48;
@@ -7771,8 +7771,8 @@ LABEL_562:
                                       _mm_lfence();
                                       if ( Pg->m128_i32[3] <= 0x100u )
                                       {
-                                        sub_140021A40(v1374, 0, 0x200u);
-                                        sub_140021C40((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
+                                        RtlFillMemory(v1374, 0, 0x200u);
+                                        RtlCopyMemory((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
                                         if ( wcsncmp((const wchar_t *)v1374, (const wchar_t *)v728 + 935, 7u) == 0 )
                                         {
                                           RtlInitUnicodeString(&v1304, (PCWSTR)v1374);
@@ -7793,8 +7793,8 @@ LABEL_562:
                                                 && Pg->m128_i32[3] <= 0x100u )
                                               {
                                                 _mm_lfence();
-                                                sub_140021A40(v1374, 0, 0x200u);
-                                                sub_140021C40((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
+                                                RtlFillMemory(v1374, 0, 0x200u);
+                                                RtlCopyMemory((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
                                                 RtlInitUnicodeString(&v1305, (PCWSTR)v1374);
                                                 v1267.RootDirectory = v1258;
                                                 v1267.Length = 48;
@@ -7815,8 +7815,8 @@ LABEL_562:
                                                     && *((ULONG *)v913 + 2) <= 0x100u )
                                                   {
                                                     _mm_lfence();
-                                                    sub_140021A40(v1381, 0, 0x200u);
-                                                    sub_140021C40((char *)v1381, v913 + 12, *((unsigned int *)v913 + 2));
+                                                    RtlFillMemory(v1381, 0, 0x200u);
+                                                    RtlCopyMemory((char *)v1381, v913 + 12, *((unsigned int *)v913 + 2));
                                                     v938 = v1381;
                                                     do
                                                     {

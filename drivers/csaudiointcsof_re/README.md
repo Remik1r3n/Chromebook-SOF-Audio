@@ -130,9 +130,14 @@ Ready-made fully-analyzed IDA database:
   `.inf` (only DriverVer date differs from original). Rebuilt installer:
   `../csaudiointcsof.1.0.5-1-installer.rebuilt.exe` 1109943 B sha256 `10bda383…45c7`
   (7z-reseal of original NSIS payload with swapped driver files; re-extract verified).
-- **Semantic naming**: `tools/rename_map.txt` 121 entries; full entry/power/firmware/
+- **Semantic naming**: `tools/rename_map.txt` 143 entries; full entry/power/firmware/
   board/codec chains named (DriverEntry → CRT init → WdfBindAndInit → DriverInitMain;
   AddDevice, StartDevice, CreateAdapterContext, DetectCodec, LoadSofFirmware, …).
+  2026-12-10 第二轮命名（+22 条，241→220 个未命名）：CRT 内联 RtlFillMemory/
+  RtlCopyMemory/RtlCompareMemory、HDA 寄存器读写 HdaRegRead32/Write32、IPC 命令族
+  IpcSendCommand/IpcSendCommandCore/IpcWriteAndWait/IpcTransferBlock/IpcAllocAndSend/
+  IpcSetStreamParams、池分配释放 AllocSofObject/FreeSofObject/FreePoolTag_SASM、
+  HdaReadRegBytes/FreeIpcWindow/ParseIpcResponse、WaitForPowerCondition 等。
 - **Structures**: `CSAUDIO_CONTEXT` (0xC90 B, pack(1)) with 42 semantic fields,
   `_Static_assert`-locked offsets; 206 access sites rewritten to field access.
 - **Globals/GUIDs**: `globals.cpp` 94 symbols with real .data initializers from

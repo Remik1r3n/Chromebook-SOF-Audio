@@ -1,5 +1,5 @@
-// sub_140021C40 @ 0x140021c40  size=682
-__m128 *__fastcall sub_140021C40(char *a1, char *a2, ULONGLONG a3)
+// RtlCopyMemory @ 0x140021c40  size=682
+__m128 *__fastcall RtlCopyMemory(char *a1, char *a2, ULONGLONG a3)
 {
   __m128 *result; // rax
   LONGLONG v4; // r11

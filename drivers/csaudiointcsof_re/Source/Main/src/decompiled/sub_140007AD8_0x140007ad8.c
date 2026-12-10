@@ -15,8 +15,8 @@ LONGLONG __fastcall sub_140007AD8(ULONGLONG *a1, char a2)
   v5 = (void (__fastcall *)(ULONGLONG, ULONGLONG, unsigned int *, LONGLONG, int))a1[298];
   v11 = v11 & 0xFFFFFFFD | (a2 != 0 ? 2 : 0);
   v5(a1[293], 0, &v11, 72, 4);
-  v6 = sub_14000233C((LONGLONG)a1, 0x1030u);
-  sub_14000234C((LONGLONG)a1, 0x1030u, (a2 != 0 ? 0x2000 : 0) | v6 & 0xFFFFDFFF);
+  v6 = HdaRegRead32((LONGLONG)a1, 0x1030u);
+  HdaRegWrite32((LONGLONG)a1, 0x1030u, (a2 != 0 ? 0x2000 : 0) | v6 & 0xFFFFDFFF);
   v7 = (void (__fastcall *)(LONGLONG, ULONGLONG, unsigned int *, LONGLONG, int))a1[299];
   v8 = a1[293];
   v11 = 0;

@@ -8,9 +8,9 @@ LONGLONG __fastcall sub_140032520(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
       a4,
       *(ULONGLONG *)(a2 + 128),
       *(ULONG *)(a2 + 136));
-  sub_14003240C(a1, *(char **)(a2 + 56));
+  FreeIpcWindow(a1, *(char **)(a2 + 56));
   (*(void (__fastcall **)(LONGLONG, LONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, a4);
-  sub_14003240C(a1, *(char **)(a2 + 8));
+  FreeIpcWindow(a1, *(char **)(a2 + 8));
   (*(void (__fastcall **)(LONGLONG, LONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, a3);
   return 0;
 }

@@ -36,8 +36,8 @@ void __fastcall sub_140031470(LONGLONG a1)
       (*(void (__fastcall **)(ULONGLONG))(*(ULONGLONG *)v5 + 16LL))(v5);
       v6[34].m128_u64[1] = 0;
     }
-    sub_140021A40(v6 + 1, 0, 0x208u);
-    sub_1400018D4(v6);
+    RtlFillMemory(v6 + 1, 0, 0x208u);
+    FreePoolTag_SASM(v6);
   }
 }
 

@@ -314,7 +314,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
   v22 = *v8;
   if ( v20 < 0x40 )
     v21 = v20;
-  sub_140021C40(v267, *v8, (unsigned int)v21);
+  RtlCopyMemory(v267, *v8, (unsigned int)v21);
   v23 = 4;
   v24 = v20 + HIDWORD(v266);
   if ( v20 + HIDWORD(v266) >= 0x40 )
@@ -466,7 +466,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
       v46 = v237;
     }
     v24 = v46 & 0x3F;
-    sub_140021C40(v267, &v239[v45 << 6], v24);
+    RtlCopyMemory(v267, &v239[v45 << 6], v24);
     v25 = (v45 << 6) + v266 + 64;
     v266 = (ULONG)(v25);
   }
@@ -479,7 +479,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
   v68 = 8 * (v25 + v24);
   v242 = v67;
   v69 = (unsigned int)(v67 << 6);
-  sub_140021A40((__m128 *)&v267[v24], 0, (v67 << 6) - v24);
+  RtlFillMemory((__m128 *)&v267[v24], 0, (v67 << 6) - v24);
   v267[HIDWORD(v266)] = 0x80;
   v267[v69 - 1] = v68;
   v267[v69 - 2] = BYTE1(v68);
@@ -607,7 +607,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
   }
   while ( v104 < 0x40 );
   v109 = v244 + 66;
-  sub_140021A40((__m128 *)&dword_14002EBE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002EBE0, 0, 0x100u);
   v110 = v244 + 67;
   v111 = dword_14002EAE0;
   for ( jj = 64; jj != 0; --jj )
@@ -653,7 +653,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
   }
   for ( mm = 8; mm != 0; --mm )
   {
-    sub_140021A40((__m128 *)&dword_14002ECE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002ECE0, 0, 0x100u);
     v126 = &dword_14002EBE0;
     for ( nn = 64; nn != 0; --nn )
     {
@@ -693,7 +693,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
       ++v126;
     }
     v142 = &dword_14002EBE0;
-    sub_140021A40((__m128 *)&dword_14002EBE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002EBE0, 0, 0x100u);
     v143 = &dword_14002ECE0;
     for ( i2 = 64; i2 != 0; --i2 )
     {
@@ -733,7 +733,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
       ++v143;
     }
   }
-  sub_140021A40((__m128 *)&dword_14002ECE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002ECE0, 0, 0x100u);
   v159 = (unsigned int *)&unk_14002EAE4;
   for ( i4 = 64; i4 != 0; --i4 )
   {
@@ -820,8 +820,8 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
     v184 = (ULONGLONG *)((char *)v184 + 1);
     v185 |= (UCHAR)~v187;
   }
-  if ( ((unsigned int)sub_140021F00(v184, a1 + 24, 0x14u) | v185) == 0
-    && (unsigned int)sub_140021F00((ULONGLONG *)v276, (LONGLONG)v268, 0x20u) == 0 )
+  if ( ((unsigned int)RtlCompareMemory(v184, a1 + 24, 0x14u) | v185) == 0
+    && (unsigned int)RtlCompareMemory((ULONGLONG *)v276, (LONGLONG)v268, 0x20u) == 0 )
   {
     v188 = v245;
     if ( v245[4] == 3 )
@@ -831,9 +831,9 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
       v189 = v245[5];
       if ( *(ULONG *)(a1 + 408) == v189 )
       {
-        sub_140021A40((__m128 *)v278, 0, 0x100u);
-        sub_140021C40(v278, (char *)v245 + (long)v245[6], v245[7]);
-        sub_140021A40((__m128 *)Str1, 0, 0x200u);
+        RtlFillMemory((__m128 *)v278, 0, 0x100u);
+        RtlCopyMemory(v278, (char *)v245 + (long)v245[6], v245[7]);
+        RtlFillMemory((__m128 *)Str1, 0, 0x200u);
         v190 = -1;
         v191 = -1;
         v192 = 0;
@@ -962,9 +962,9 @@ LABEL_116:
               v217 = v190;
             }
 LABEL_132:
-            sub_140021A40((__m128 *)v278, 0, 0x200u);
-            sub_140021C40(v278, (char *)Str1, 2LL * v208);
-            sub_140021C40(&v278[2 * v208], (char *)&Str1[v211], 2LL * (v217 - v211));
+            RtlFillMemory((__m128 *)v278, 0, 0x200u);
+            RtlCopyMemory(v278, (char *)Str1, 2LL * v208);
+            RtlCopyMemory(&v278[2 * v208], (char *)&Str1[v211], 2LL * (v217 - v211));
             v219 = Str1;
             v220 = v278;
             do
@@ -1007,8 +1007,8 @@ LABEL_132:
 LABEL_143:
           if ( (v188[3] & 2) == 0 )
             goto LABEL_144;
-          sub_140021A40(&v273, 0, 0x40u);
-          sub_140021C40((char *)&v273, (char *)v188 + (long)v188[8], v188[9]);
+          RtlFillMemory(&v273, 0, 0x40u);
+          RtlCopyMemory((char *)&v273, (char *)v188 + (long)v188[8], v188[9]);
           v231 = (UCHAR *)(a1 + 344);
           do
           {
@@ -1022,7 +1022,7 @@ LABEL_143:
           if ( v233 == 0 )
           {
 LABEL_144:
-            sub_140021A40(&v250, 0, 0x6Cu);
+            RtlFillMemory(&v250, 0, 0x6Cu);
             v252 = (*(LONGLONG (__fastcall **)(LONGLONG, LONGLONG))(*(ULONGLONG *)a5 + 64LL))(a5, a4);
             v250.m128_u64[0] = 0x600100000000006CLL;
             v234 = *(USHORT *)(a2 + 48);
@@ -1049,7 +1049,7 @@ LABEL_145:
 LABEL_149:
             v258 = *(UCHAR *)(a2 + 40);
             v262 = 1;
-            result = sub_140018204(a1, (LONGLONG)&v250, 0x6Cu, (LONGLONG)v269, 20, 0);
+            result = IpcSendCommand(a1, (LONGLONG)&v250, 0x6Cu, (LONGLONG)v269, 20, 0);
             if ( LODWORD(v269[1]) != 0 )
               return 3221225858LL;
             return result;

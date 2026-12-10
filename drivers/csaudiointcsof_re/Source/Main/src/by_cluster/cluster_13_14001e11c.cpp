@@ -44,7 +44,7 @@ NTSTATUS __fastcall ReadTopologyOverrideRegistry(ULONGLONG *a1, const WCHAR *a2)
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, 0x110u);
+    RtlFillMemory(PoolWithTag, 0, 0x110u);
 LABEL_6:
     RtlInitUnicodeString(&ValueName, a2);
     v8 = ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, v7, 0x110u, &ResultLength);
@@ -83,7 +83,7 @@ LONGLONG __fastcall sub_14001E26C(__m128 *a1)
   LONGLONG result; // rax
   char *v3; // rbx
 
-  sub_140021A40(a1, 0, 0xF0u);
+  RtlFillMemory(a1, 0, 0xF0u);
   a1[14].m128_i8[8] = 1;
   result = (ULONG)(0);
   a1[14].m128_i16[5] = 2;

@@ -1,5 +1,5 @@
-// sub_14001FC64 @ 0x14001fc64  size=544
-LONGLONG __fastcall sub_14001FC64(ULONGLONG *a1, const WCHAR *a2)
+// AllocSofObject @ 0x14001fc64  size=544
+LONGLONG __fastcall AllocSofObject(ULONGLONG *a1, const WCHAR *a2)
 {
   _OWORD *PoolWithTag; // rax
   _OWORD *v5; // rdi
@@ -69,7 +69,7 @@ LONGLONG __fastcall sub_14001FC64(ULONGLONG *a1, const WCHAR *a2)
         }
         else
         {
-          sub_140021A40(v10, 0, v8);
+          RtlFillMemory(v10, 0, v8);
           *(ULONGLONG *)v5 = v11;
         }
         ByteOffset.QuadPart = 0;
@@ -101,7 +101,7 @@ LONGLONG __fastcall sub_14001FC64(ULONGLONG *a1, const WCHAR *a2)
     }
   }
 LABEL_13:
-  sub_14001FC34((void **)v5);
+  FreeSofObject((void **)v5);
   return (unsigned int)v7;
 }
 

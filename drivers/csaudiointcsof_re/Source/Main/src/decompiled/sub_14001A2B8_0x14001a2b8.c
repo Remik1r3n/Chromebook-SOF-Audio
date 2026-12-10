@@ -19,7 +19,7 @@ LONGLONG __fastcall sub_14001A2B8(LONGLONG a1, unsigned int a2, unsigned int a3,
   v12 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x94u);
+  RtlFillMemory(PoolWithTag, 0, 0x94u);
   v12->m128_i32[0] = 148;
   v12[4].m128_i32[0] = 32;
   v12->m128_i32[1] = 805371904;
@@ -37,7 +37,7 @@ LONGLONG __fastcall sub_14001A2B8(LONGLONG a1, unsigned int a2, unsigned int a3,
   *(ULONGLONG *)((char *)v12[7].m128_u64 + 4) = 2;
   *(ULONGLONG *)((char *)&v12[7].m128_u64[1] + 4) = 12;
   *(__m128 *)((char *)v12 + (long)v12[4].m128_u32[0] + 100) = v10;
-  v14 = sub_140018204(a1, (LONGLONG)v12, v12->m128_u32[0], (LONGLONG)v15, 20, 0);
+  v14 = IpcSendCommand(a1, (LONGLONG)v12, v12->m128_u32[0], (LONGLONG)v15, 20, 0);
   if ( v16 != 0 )
     v14 = -1073741438;
   ExFreePool(v12);

@@ -13,7 +13,7 @@ void __fastcall CallbackFunction(ULONGLONG *CallbackContext, char *Argument1, UL
     memset(v6, 0, sizeof(v6));
     if ( v4 < 0x30 )
       v5 = v4;
-    sub_140021C40((char *)v6, Argument1, v5);
+    RtlCopyMemory((char *)v6, Argument1, v5);
     qmemcpy(v7, v6, sizeof(v7));
     sub_14001781C(CallbackContext, (LONGLONG)v7);
   }

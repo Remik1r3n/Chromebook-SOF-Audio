@@ -1,5 +1,5 @@
-// sub_140021A40 @ 0x140021a40  size=263
-LONGLONG __fastcall sub_140021A40(__m128 *a1, UCHAR a2, ULONGLONG a3)
+// RtlFillMemory @ 0x140021a40  size=263
+LONGLONG __fastcall RtlFillMemory(__m128 *a1, UCHAR a2, ULONGLONG a3)
 {
   LONGLONG result; // rax
   LONGLONG v4; // rdx

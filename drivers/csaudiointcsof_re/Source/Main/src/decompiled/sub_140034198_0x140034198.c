@@ -20,7 +20,7 @@ LONGLONG __fastcall sub_140034198(LONGLONG a1, LONGLONG a2, LONGLONG a3)
   *(ULONGLONG *)(a1 + 2892) = 0;
   *(ULONGLONG *)(a1 + 2912) = 0;
   *(ULONG *)(a1 + 2920) = 0;
-  sub_140021A40((__m128 *)(a1 + 2924), 0, 0x68u);
+  RtlFillMemory((__m128 *)(a1 + 2924), 0, 0x68u);
   *(ULONG *)(a1 + 3028) = 0;
   *(ULONGLONG *)(a1 + 3032) = 0;
   v6 = *(void (__fastcall **)(LONGLONG, LONGLONG, LONGLONG, LONGLONG, _OWORD *, LONGLONG))(a2 + 40);
@@ -81,7 +81,7 @@ LONGLONG __fastcall sub_140034198(LONGLONG a1, LONGLONG a2, LONGLONG a3)
       v10 = 104;
       if ( *((ULONGLONG *)&v15 + 1) < 0x68u )
         v10 = *((ULONGLONG *)&v15 + 1);
-      sub_140021C40((char *)(a1 + 2404), (char *)v15, v10);
+      RtlCopyMemory((char *)(a1 + 2404), (char *)v15, v10);
     }
     *(ULONG *)(a1 + 2404) = 609439558;
     *(ULONG *)(a1 + 2408) = 104;

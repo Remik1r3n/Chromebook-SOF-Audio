@@ -1,5 +1,5 @@
-// sub_1400182E8 @ 0x1400182e8  size=224
-LONGLONG __fastcall sub_1400182E8(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a4, LONGLONG a5)
+// IpcSendCommandCore @ 0x1400182e8  size=224
+LONGLONG __fastcall IpcSendCommandCore(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a4, LONGLONG a5)
 {
   LONGLONG v5; // rax
   LONGLONG v6; // rbx
@@ -38,7 +38,7 @@ LONGLONG __fastcall sub_1400182E8(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a
     if ( *(ULONGLONG *)(v6 + 24) != 0 )
     {
       _mm_lfence();
-      sub_140021C40(a4, *(char **)(v6 + 8), *(ULONGLONG *)(v6 + 24));
+      RtlCopyMemory(a4, *(char **)(v6 + 8), *(ULONGLONG *)(v6 + 24));
       v11 = 0;
     }
   }

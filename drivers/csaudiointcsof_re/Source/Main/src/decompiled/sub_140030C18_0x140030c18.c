@@ -53,7 +53,7 @@ LONGLONG __fastcall sub_140030C18(void *a1, void *a2, int a3)
   }
   if ( PoolWithTag == nullptr )
     return (unsigned int)-1073741670;
-  sub_140021A40(PoolWithTag, 0, 0x118u);
+  RtlFillMemory(PoolWithTag, 0, 0x118u);
 LABEL_7:
   for ( i = 0; ; ++i )
   {
@@ -77,7 +77,7 @@ LABEL_7:
       }
       else
       {
-        sub_140021A40(v12, 0, Length);
+        RtlFillMemory(v12, 0, Length);
       }
       v13 = ZwEnumerateKey(a1, i, KeyBasicInformation, v12, Length, &ResultLength);
       v6 = v13;
@@ -99,7 +99,7 @@ LABEL_7:
     v15 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, v14 + 2, 0x75417953u);
     v5 = (WCHAR *)v15;
     if ( byte_14002D960 == 0 && v15 != nullptr )
-      sub_140021A40(v15, 0, v14 + 2);
+      RtlFillMemory(v15, 0, v14 + 2);
     v16 = v9[3];
     v17 = (v16 + 2) >> 1;
     if ( v17 - 1 <= 0x7FFFFFFE )

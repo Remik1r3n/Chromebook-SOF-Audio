@@ -16,7 +16,7 @@ LONGLONG __fastcall sub_1400338E0(LONGLONG a1, LONGLONG a2)
     v6 = *(ULONG *)(a2 + 32);
     result = 0;
     if ( (v6 & 0x200) != 0 )
-      return sub_1400340C4(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+      return DspSetPowerState(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
     v7 = *(ULONG *)(a2 + 48);
     if ( v7 == 0 )
     {

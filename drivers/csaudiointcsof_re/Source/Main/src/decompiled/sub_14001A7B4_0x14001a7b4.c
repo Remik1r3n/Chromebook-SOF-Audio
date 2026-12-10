@@ -27,9 +27,9 @@ LABEL_4:
       }
       else if ( v11 != nullptr )
       {
-        sub_140021A40(v11, 0, v4);
+        RtlFillMemory(v11, 0, v4);
 LABEL_7:
-        sub_140021A40(v10, 0, v4);
+        RtlFillMemory(v10, 0, v4);
         v10->m128_i32[0] = v4;
         v10->m128_i32[1] = 1342242816;
         v13 = 0;
@@ -47,7 +47,7 @@ LABEL_7:
           }
           while ( v13 < a3 );
         }
-        v15 = sub_140018204(a1, (LONGLONG)v10, v10->m128_u32[0], (LONGLONG)v12, v4, 0);
+        v15 = IpcSendCommand(a1, (LONGLONG)v10, v10->m128_u32[0], (LONGLONG)v12, v4, 0);
         if ( v12->m128_i32[2] != 0 )
           v15 = -1073741438;
         ExFreePool(v12);
@@ -61,7 +61,7 @@ LABEL_13:
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, v4);
+    RtlFillMemory(PoolWithTag, 0, v4);
     goto LABEL_4;
   }
   return 3221225495LL;

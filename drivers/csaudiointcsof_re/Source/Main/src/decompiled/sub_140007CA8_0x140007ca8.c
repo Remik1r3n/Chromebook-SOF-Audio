@@ -18,10 +18,10 @@ LONGLONG __fastcall sub_140007CA8(ULONG *Argument2)
   v3 = *((void ***)Argument2 + 364);
   if ( v3 != nullptr )
   {
-    sub_14001FC34(v3);
+    FreeSofObject(v3);
     *((ULONGLONG *)Argument2 + 364) = 0;
     Argument2[757] = 0;
-    sub_140021A40((__m128 *)(Argument2 + 730), 0, 0x6Cu);
+    RtlFillMemory((__m128 *)(Argument2 + 730), 0, 0x6Cu);
     *((ULONGLONG *)Argument2 + 379) = 0;
   }
   v4 = sub_14000236C((unsigned int *)(*((ULONGLONG *)Argument2 + 291) + 4LL));

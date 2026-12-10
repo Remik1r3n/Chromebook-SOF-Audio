@@ -9,7 +9,7 @@ LONGLONG __fastcall sub_140020764(LONGLONG a1, const WCHAR *a2)
   v3 = (ULONGLONG *)(a1 + 2912);
   if ( *v3 != 0 )
     return 0;
-  result = sub_14001FC64(v3, a2);
+  result = AllocSofObject(v3, a2);
   v5 = result;
   _mm_lfence();
   if ( (int)result >= 0 )

@@ -15,7 +15,7 @@ LONGLONG __fastcall sub_1400309E8(LONGLONG a1, LONGLONG a2, ULONGLONG a3, ULONGL
   v9 = (ULONGLONG *)v8;
   if ( v8 != nullptr )
   {
-    sub_140021A40(v8, 0, 0x230u);
+    RtlFillMemory(v8, 0, 0x230u);
     v11 = v9 + 2;
     v12 = 260;
     v13 = a2 - (ULONGLONG)(v9 + 2);
@@ -52,7 +52,7 @@ LONGLONG __fastcall sub_1400309E8(LONGLONG a1, LONGLONG a2, ULONGLONG a3, ULONGL
     }
     else
     {
-      sub_1400018D4(v9);
+      FreePoolTag_SASM(v9);
     }
   }
   else

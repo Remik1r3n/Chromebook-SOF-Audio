@@ -17,7 +17,7 @@ ULONGLONG *__fastcall sub_14000101C(ULONGLONG *a1, char a2)
 {
   sub_1400308F8(a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -348,7 +348,7 @@ ULONGLONG *__fastcall sub_14000138C(ULONGLONG *a1, char a2)
 {
   sub_14003281C(a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -393,7 +393,7 @@ ULONGLONG *__fastcall sub_14000143C(ULONGLONG *a1, char a2)
 {
   sub_140032D38(a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -403,7 +403,7 @@ void *__fastcall sub_140001470(void *a1, char a2)
 {
   sub_140033C84((LONGLONG)a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -625,13 +625,13 @@ __m128 *__fastcall AllocatePoolObject(SIZE_T NumberOfBytes, int a2, ULONG a3)
   PoolWithTag = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)(a2 | 0x400), NumberOfBytes, a3);
   v5 = PoolWithTag;
   if ( byte_14002D960 == 0 && PoolWithTag != nullptr )
-    sub_140021A40(PoolWithTag, 0, NumberOfBytes);
+    RtlFillMemory(PoolWithTag, 0, NumberOfBytes);
   return v5;
 }
 
 
-// ===== sub_1400018D4 @ 0x1400018d4 =====
-void __fastcall sub_1400018D4(void *a1)
+// ===== FreePoolTag_SASM @ 0x1400018d4 =====
+void __fastcall FreePoolTag_SASM(void *a1)
 {
   if ( a1 != nullptr )
     ExFreePoolWithTag(a1, 0x5341534Du);
@@ -1083,7 +1083,7 @@ LONGLONG __fastcall CUnknown_Destructor(LONGLONG a1)
   v2 = *(void ***)(a1 + 336);
   if ( v2 != nullptr )
   {
-    sub_14001FC34(v2);
+    FreeSofObject(v2);
     ((struct CSAUDIO_CONTEXT *)a1)->pCallbackCtx = 0;
   }
   (*(void (__fastcall **)(ULONGLONG))(a1 + 2216))(((struct CSAUDIO_CONTEXT *)a1)->pIpcWindow);
@@ -1192,15 +1192,15 @@ void __fastcall sub_140002334(LONGLONG a1, int a2)
 }
 
 
-// ===== sub_14000233C @ 0x14000233c =====
-LONGLONG __fastcall sub_14000233C(LONGLONG a1, unsigned int a2)
+// ===== HdaRegRead32 @ 0x14000233c =====
+LONGLONG __fastcall HdaRegRead32(LONGLONG a1, unsigned int a2)
 {
   return *(unsigned int *)(a2 + ((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset);
 }
 
 
-// ===== sub_14000234C @ 0x14000234c =====
-LONGLONG __fastcall sub_14000234C(LONGLONG a1, unsigned int a2, int a3)
+// ===== HdaRegWrite32 @ 0x14000234c =====
+LONGLONG __fastcall HdaRegWrite32(LONGLONG a1, unsigned int a2, int a3)
 {
   LONGLONG result; // rax
 
@@ -1224,8 +1224,8 @@ LONGLONG __fastcall sub_14000236C(unsigned int *a1)
 }
 
 
-// ===== sub_140002370 @ 0x140002370 =====
-LONGLONG __fastcall sub_140002370(LONGLONG a1, int *a2, int a3, int a4, unsigned int a5, unsigned int a6)
+// ===== WaitForPowerCondition @ 0x140002370 =====
+LONGLONG __fastcall WaitForPowerCondition(LONGLONG a1, int *a2, int a3, int a4, unsigned int a5, unsigned int a6)
 {
   int v9; // ebx
   LONGLONG v10; // r15
@@ -1273,7 +1273,7 @@ LONGLONG __fastcall sub_140002438(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
   v9 = (char *)PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x1000u);
+  RtlFillMemory(PoolWithTag, 0, 0x1000u);
   v11 = *(ULONG *)(a3 + 40);
   v12 = 0;
   if ( v11 > 0 )
@@ -1300,7 +1300,7 @@ LONGLONG __fastcall sub_140002438(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
   if ( v14 >= 0 )
   {
     if ( v16 != nullptr )
-      sub_140021C40(v16, v9, 0x1000u);
+      RtlCopyMemory(v16, v9, 0x1000u);
     else
       v14 = -1073741801;
   }
@@ -1934,7 +1934,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
   v22 = *v5;
   if ( v20 < 0x40 )
     v21 = v20;
-  sub_140021C40(v500, *v5, v21);
+  RtlCopyMemory(v500, *v5, v21);
   v23 = v20 + HIDWORD(v499);
   if ( v20 + HIDWORD(v499) >= 0x40 )
   {
@@ -2097,7 +2097,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
       v25 = v465;
     }
     v23 = v25 & 0x3F;
-    sub_140021C40(v500, (char *)(*(ULONGLONG *)&v469.Length + (unsigned int)(v48 << 6)), v23);
+    RtlCopyMemory(v500, (char *)(*(ULONGLONG *)&v469.Length + (unsigned int)(v48 << 6)), v23);
     v24 = (v48 << 6) + v499 + 64;
     v499 = (ULONG)(v24);
   }
@@ -2110,7 +2110,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
   v71 = 8 * (v24 + v23);
   v465 = v70;
   v72 = (unsigned int)(v70 << 6);
-  sub_140021A40((__m128 *)&v500[v23], 0, (v70 << 6) - v23);
+  RtlFillMemory((__m128 *)&v500[v23], 0, (v70 << 6) - v23);
   v73 = 0;
   v500[HIDWORD(v499)] = 0x80;
   v500[v72 - 1] = v71;
@@ -2242,7 +2242,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
   }
   while ( v110 < 0x40 );
   v115 = v95 + 66;
-  sub_140021A40((__m128 *)&dword_14002DCE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002DCE0, 0, 0x100u);
   v116 = v95 + 67;
   v117 = (char *)((char *)&dword_14002DCE0 - (char *)(v95 + 66));
   v118 = dword_14002DBE0;
@@ -2294,7 +2294,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
   KeyHandle = (void *)((char *)v95 - (char *)&unk_14002DDE4);
   do
   {
-    sub_140021A40((__m128 *)&dword_14002DDE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002DDE0, 0, 0x100u);
     v136 = &dword_14002DCE0;
     for ( jj = 64; jj != 0; --jj )
     {
@@ -2337,7 +2337,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
       ++v136;
     }
     v154 = &dword_14002DCE0;
-    sub_140021A40((__m128 *)&dword_14002DCE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002DCE0, 0, 0x100u);
     v155 = &dword_14002DDE0;
     for ( mm = 64; mm != 0; --mm )
     {
@@ -2385,7 +2385,7 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
     --*(ULONGLONG *)&v469.Length;
   }
   while ( *(ULONGLONG *)&v469.Length != 0 );
-  sub_140021A40((__m128 *)&dword_14002DDE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002DDE0, 0, 0x100u);
   v173 = (unsigned int *)&unk_14002DBE4;
   for ( nn = 64; nn != 0; --nn )
   {
@@ -2474,9 +2474,9 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
     v202 = (ULONGLONG *)((char *)v202 + 1);
     v203 |= v205 ^ 0xFF;
   }
-  if ( ((unsigned int)sub_140021F00(v202, v188 + 24, 0x14u) | v203) != 0 )
+  if ( ((unsigned int)RtlCompareMemory(v202, v188 + 24, 0x14u) | v203) != 0 )
     return 3221225860LL;
-  if ( (unsigned int)sub_140021F00((ULONGLONG *)v509, (LONGLONG)v501, 0x20u) != 0 )
+  if ( (unsigned int)RtlCompareMemory((ULONGLONG *)v509, (LONGLONG)v501, 0x20u) != 0 )
     return 3221225860LL;
   v206 = v474;
   v207 = 0;
@@ -2484,9 +2484,9 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
     return 3221225860LL;
   if ( (v474[3] & 1) != 0 )
   {
-    sub_140021A40(SourceString, 0, 0x100u);
-    sub_140021C40((char *)SourceString, (char *)v474 + (long)v474[6], v474[7]);
-    sub_140021A40(v513, 0, 0x200u);
+    RtlFillMemory(SourceString, 0, 0x100u);
+    RtlCopyMemory((char *)SourceString, (char *)v474 + (long)v474[6], v474[7]);
+    RtlFillMemory(v513, 0, 0x200u);
     v208 = 0;
     v209 = -1;
     do
@@ -2522,10 +2522,10 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
       v214 = PoolWithTag;
       v469.Length = (PoolWithTag);
       if ( byte_14002D960 == 0 && PoolWithTag != nullptr )
-        sub_140021A40(PoolWithTag, 0, 0x118u);
+        RtlFillMemory(PoolWithTag, 0, 0x118u);
       v215 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
       if ( byte_14002D960 == 0 && v215 != nullptr )
-        sub_140021A40(v215, 0, 0x110u);
+        RtlFillMemory(v215, 0, 0x110u);
       v464 = 0;
       v216 = 0;
       v459 = 0;
@@ -2542,13 +2542,13 @@ LONGLONG __fastcall sub_140002768(LONGLONG a1, int a2, LONGLONG a3, LONGLONG a4,
             v217 = v215->m128_u32[2];
             if ( v217 <= 4 )
             {
-              sub_140021C40((char *)&v464, &v215->m128_i8[12], v217);
-              sub_140021A40((__m128 *)Str1, 0, 0x200u);
+              RtlCopyMemory((char *)&v464, &v215->m128_i8[12], v217);
+              RtlFillMemory((__m128 *)Str1, 0, 0x200u);
               v218 = -1;
               do
                 ++v218;
               while ( v513[0].m128_i16[v218] != 0 );
-              sub_140021C40((char *)Str1, (char *)v513, 2 * v218);
+              RtlCopyMemory((char *)Str1, (char *)v513, 2 * v218);
               v219 = -1;
               v220 = 0;
               do
@@ -2659,9 +2659,9 @@ LABEL_129:
                   v242 = v237;
                 }
 LABEL_145:
-                sub_140021A40(SourceString, 0, 0x200u);
-                sub_140021C40((char *)SourceString, (char *)Str1, 2LL * v233);
-                sub_140021C40((char *)SourceString + 2 * v233, (char *)&Str1[v225], 2LL * (v242 - v225));
+                RtlFillMemory(SourceString, 0, 0x200u);
+                RtlCopyMemory((char *)SourceString, (char *)Str1, 2LL * v233);
+                RtlCopyMemory((char *)SourceString + 2 * v233, (char *)&Str1[v225], 2LL * (v242 - v225));
                 v244 = 4;
                 v245 = Str1;
                 v246 = SourceString;
@@ -2701,8 +2701,8 @@ LABEL_145:
                   && v215->m128_i32[2] <= 0x100u )
                 {
                   _mm_lfence();
-                  sub_140021A40((__m128 *)v511, 0, 0x200u);
-                  sub_140021C40((char *)v511, &v215->m128_i8[12], v215->m128_u32[2]);
+                  RtlFillMemory((__m128 *)v511, 0, 0x200u);
+                  RtlCopyMemory((char *)v511, &v215->m128_i8[12], v215->m128_u32[2]);
                   v255 = -1;
                   do
                     ++v255;
@@ -2811,9 +2811,9 @@ LABEL_173:
                       v274 = v269;
                     }
 LABEL_189:
-                    sub_140021A40(SourceString, 0, 0x200u);
-                    sub_140021C40((char *)SourceString, (char *)v511, 2LL * v265);
-                    sub_140021C40((char *)SourceString + 2 * v265, (char *)&v511[v225], 2LL * (v274 - v225));
+                    RtlFillMemory(SourceString, 0, 0x200u);
+                    RtlCopyMemory((char *)SourceString, (char *)v511, 2LL * v265);
+                    RtlCopyMemory((char *)SourceString + 2 * v265, (char *)&v511[v225], 2LL * (v274 - v225));
                     v276 = 4;
                     v277 = v511;
                     v278 = SourceString;
@@ -2914,11 +2914,11 @@ LABEL_210:
       v293 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
       v294 = v293;
       if ( byte_14002D960 == 0 && v293 != nullptr )
-        sub_140021A40(v293, 0, 0x118u);
+        RtlFillMemory(v293, 0, 0x118u);
       v295 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
       v296 = v295;
       if ( byte_14002D960 == 0 && v295 != nullptr )
-        sub_140021A40(v295, 0, 0x110u);
+        RtlFillMemory(v295, 0, 0x110u);
       v464 = 0;
       v297 = 0;
       v460 = 0;
@@ -2935,7 +2935,7 @@ LABEL_210:
             v298 = v296->m128_u32[2];
             if ( v298 <= 4 )
             {
-              sub_140021C40((char *)&v464, &v296->m128_i8[12], v298);
+              RtlCopyMemory((char *)&v464, &v296->m128_i8[12], v298);
               if ( v464 != 0 )
               {
                 for ( i4 = 0; i4 < v464; ++i4 )
@@ -2948,8 +2948,8 @@ LABEL_210:
                     && v296->m128_i32[2] <= 0x100u )
                   {
                     _mm_lfence();
-                    sub_140021A40(v514, 0, 0x200u);
-                    sub_140021C40((char *)v514, &v296->m128_i8[12], v296->m128_u32[2]);
+                    RtlFillMemory(v514, 0, 0x200u);
+                    RtlCopyMemory((char *)v514, &v296->m128_i8[12], v296->m128_u32[2]);
                     v300 = 0;
                     v301 = 0;
                     v302 = -1;
@@ -2971,8 +2971,8 @@ LABEL_210:
                       }
                       while ( v300 < v302 );
                     }
-                    sub_140021A40(SourceString, 0, 0x200u);
-                    sub_140021C40((char *)SourceString, (char *)v514 + 2 * v301, 2 * (v302 - v301));
+                    RtlFillMemory(SourceString, 0, 0x200u);
+                    RtlCopyMemory((char *)SourceString, (char *)v514 + 2 * v301, 2 * (v302 - v301));
                     v305 = 4;
                     v306 = v514;
                     v307 = SourceString;
@@ -3066,10 +3066,10 @@ LABEL_506:
           {
             v321 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
             if ( byte_14002D960 == 0 && v321 != nullptr )
-              sub_140021A40(v321, 0, 0x118u);
+              RtlFillMemory(v321, 0, 0x118u);
             v322 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
             if ( byte_14002D960 == 0 && v322 != nullptr )
-              sub_140021A40(v322, 0, 0x110u);
+              RtlFillMemory(v322, 0, 0x110u);
             if ( v321 != nullptr && v322 != nullptr )
             {
               v207 = ZwQueryKey(*(HANDLE *)&DestinationString.Length, KeyFullInformation, KeyInformation, 0x30u, &v464);
@@ -3094,8 +3094,8 @@ LABEL_506:
                       v325 = v321->m128_u32[3];
                       if ( v325 <= 0x100 )
                       {
-                        sub_140021A40(SourceString, 0, 0x200u);
-                        sub_140021C40((char *)SourceString, (char *)&v321[1], v325);
+                        RtlFillMemory(SourceString, 0, 0x200u);
+                        RtlCopyMemory((char *)SourceString, (char *)&v321[1], v325);
                         RtlInitUnicodeString(&v479, (PCWSTR)SourceString);
                         ObjectAttributes.RootDirectory = *(HANDLE *)&DestinationString.Length;
                         ObjectAttributes.Length = 48;
@@ -3114,8 +3114,8 @@ LABEL_506:
                               v326 = v322->m128_u32[2];
                               if ( v326 <= 0x100 )
                               {
-                                sub_140021A40(v515, 0, 0x200u);
-                                sub_140021C40((char *)v515, &v322->m128_i8[12], v326);
+                                RtlFillMemory(v515, 0, 0x200u);
+                                RtlCopyMemory((char *)v515, &v322->m128_i8[12], v326);
                                 v327 = v515;
                                 do
                                 {
@@ -3212,8 +3212,8 @@ LABEL_301:
                                         v348 = v321->m128_u32[3];
                                         if ( v348 <= 0x100 )
                                         {
-                                          sub_140021A40(SourceString, 0, 0x200u);
-                                          sub_140021C40((char *)SourceString, (char *)&v321[1], v348);
+                                          RtlFillMemory(SourceString, 0, 0x200u);
+                                          RtlCopyMemory((char *)SourceString, (char *)&v321[1], v348);
                                           RtlInitUnicodeString(&v481, (PCWSTR)SourceString);
                                           ObjectAttributes.RootDirectory = KeyHandle;
                                           ObjectAttributes.Length = 48;
@@ -3248,8 +3248,8 @@ LABEL_301:
                                                     v350 = v321->m128_u32[3];
                                                     if ( v350 <= 0x100 )
                                                     {
-                                                      sub_140021A40(SourceString, 0, 0x200u);
-                                                      sub_140021C40((char *)SourceString, (char *)&v321[1], v350);
+                                                      RtlFillMemory(SourceString, 0, 0x200u);
+                                                      RtlCopyMemory((char *)SourceString, (char *)&v321[1], v350);
                                                       v351 = 0;
                                                       if ( wcsncmp(
                                                              (const wchar_t *)SourceString,
@@ -3286,8 +3286,8 @@ LABEL_301:
                                                                 && v321->m128_i32[3] <= 0x100u )
                                                               {
                                                                 _mm_lfence();
-                                                                sub_140021A40(SourceString, 0, 0x200u);
-                                                                sub_140021C40(
+                                                                RtlFillMemory(SourceString, 0, 0x200u);
+                                                                RtlCopyMemory(
                                                                   (char *)SourceString,
                                                                   (char *)&v321[1],
                                                                   v321->m128_u32[3]);
@@ -3316,8 +3316,8 @@ LABEL_301:
                                                                     && v322->m128_i32[2] <= 0x100u )
                                                                   {
                                                                     _mm_lfence();
-                                                                    sub_140021A40(v517, 0, 0x200u);
-                                                                    sub_140021C40(
+                                                                    RtlFillMemory(v517, 0, 0x200u);
+                                                                    RtlCopyMemory(
                                                                       (char *)v517,
                                                                       &v322->m128_i8[12],
                                                                       v322->m128_u32[2]);
@@ -3434,11 +3434,11 @@ LABEL_347:
       v359 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
       v360 = v359;
       if ( byte_14002D960 == 0 && v359 != nullptr )
-        sub_140021A40(v359, 0, 0x118u);
+        RtlFillMemory(v359, 0, 0x118u);
       v361 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
       v362 = v361;
       if ( byte_14002D960 == 0 && v361 != nullptr )
-        sub_140021A40(v361, 0, 0x110u);
+        RtlFillMemory(v361, 0, 0x110u);
       if ( v360 != nullptr && v362 != nullptr )
       {
         v207 = ZwQueryKey(*(HANDLE *)&v473.Length, KeyFullInformation, v490, 0x30u, &v464);
@@ -3455,9 +3455,9 @@ LABEL_347:
                 v363 = v360->m128_u32[3];
                 if ( v363 <= 0x100 )
                 {
-                  sub_140021A40(SourceString, 0, 0x200u);
+                  RtlFillMemory(SourceString, 0, 0x200u);
                   v364 = (char *)&v360[1];
-                  sub_140021C40((char *)SourceString, (char *)&v360[1], v363);
+                  RtlCopyMemory((char *)SourceString, (char *)&v360[1], v363);
                   RtlInitUnicodeString(&v483, (PCWSTR)SourceString);
                   ObjectAttributes.RootDirectory = *(HANDLE *)&v473.Length;
                   ObjectAttributes.Length = 48;
@@ -3476,8 +3476,8 @@ LABEL_347:
                         v365 = v362->m128_u32[2];
                         if ( v365 <= 0x100 )
                         {
-                          sub_140021A40(v518, 0, 0x200u);
-                          sub_140021C40((char *)v518, &v362->m128_i8[12], v365);
+                          RtlFillMemory(v518, 0, 0x200u);
+                          RtlCopyMemory((char *)v518, &v362->m128_i8[12], v365);
                           v366 = v518;
                           do
                           {
@@ -3502,8 +3502,8 @@ LABEL_347:
                                   v370 = v360->m128_u32[3];
                                   if ( v370 <= 0x100 )
                                   {
-                                    sub_140021A40(SourceString, 0, 0x200u);
-                                    sub_140021C40((char *)SourceString, v364, v370);
+                                    RtlFillMemory(SourceString, 0, 0x200u);
+                                    RtlCopyMemory((char *)SourceString, v364, v370);
                                     RtlInitUnicodeString(&v481, (PCWSTR)SourceString);
                                     ObjectAttributes.RootDirectory = KeyHandle;
                                     ObjectAttributes.Length = 48;
@@ -3538,8 +3538,8 @@ LABEL_347:
                                               v372 = v360->m128_u32[3];
                                               if ( v372 <= 0x100 )
                                               {
-                                                sub_140021A40(SourceString, 0, 0x200u);
-                                                sub_140021C40((char *)SourceString, (char *)&v360[1], v372);
+                                                RtlFillMemory(SourceString, 0, 0x200u);
+                                                RtlCopyMemory((char *)SourceString, (char *)&v360[1], v372);
                                                 v373 = 0;
                                                 if ( wcsncmp(
                                                        (const wchar_t *)SourceString,
@@ -3579,8 +3579,8 @@ LABEL_347:
                                                           && v360->m128_i32[3] <= 0x100u )
                                                         {
                                                           _mm_lfence();
-                                                          sub_140021A40(SourceString, 0, 0x200u);
-                                                          sub_140021C40(
+                                                          RtlFillMemory(SourceString, 0, 0x200u);
+                                                          RtlCopyMemory(
                                                             (char *)SourceString,
                                                             (char *)&v360[1],
                                                             v360->m128_u32[3]);
@@ -3604,8 +3604,8 @@ LABEL_347:
                                                               && v362->m128_i32[2] <= 0x100u )
                                                             {
                                                               _mm_lfence();
-                                                              sub_140021A40(v519, 0, 0x200u);
-                                                              sub_140021C40(
+                                                              RtlFillMemory(v519, 0, 0x200u);
+                                                              RtlCopyMemory(
                                                                 (char *)v519,
                                                                 &v362->m128_i8[12],
                                                                 v362->m128_u32[2]);
@@ -3710,11 +3710,11 @@ LABEL_412:
     v381 = 0;
     v382 = v380;
     if ( byte_14002D960 == 0 && v380 != nullptr )
-      sub_140021A40(v380, 0, 0x118u);
+      RtlFillMemory(v380, 0, 0x118u);
     v383 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
     v384 = v383;
     if ( byte_14002D960 == 0 && v383 != nullptr )
-      sub_140021A40(v383, 0, 0x110u);
+      RtlFillMemory(v383, 0, 0x110u);
     if ( v382 != nullptr && v384 != nullptr )
     {
       v207 = ZwQueryKey(*(HANDLE *)&v473.Length, KeyFullInformation, v490, 0x30u, &v464);
@@ -3732,8 +3732,8 @@ LABEL_412:
               v386 = v382->m128_u32[3];
               if ( v386 <= 0x100 )
               {
-                sub_140021A40(SourceString, 0, 0x200u);
-                sub_140021C40((char *)SourceString, (char *)&v382[1], v386);
+                RtlFillMemory(SourceString, 0, 0x200u);
+                RtlCopyMemory((char *)SourceString, (char *)&v382[1], v386);
                 RtlInitUnicodeString(&v483, (PCWSTR)SourceString);
                 ObjectAttributes.RootDirectory = *(HANDLE *)&v473.Length;
                 ObjectAttributes.Length = 48;
@@ -3752,8 +3752,8 @@ LABEL_412:
                       v387 = v384->m128_u32[2];
                       if ( v387 <= 0x100 )
                       {
-                        sub_140021A40(v516, 0, 0x200u);
-                        sub_140021C40((char *)v516, &v384->m128_i8[12], v387);
+                        RtlFillMemory(v516, 0, 0x200u);
+                        RtlCopyMemory((char *)v516, &v384->m128_i8[12], v387);
                         v388 = v516;
                         do
                         {
@@ -3850,8 +3850,8 @@ LABEL_461:
                                 v409 = v382->m128_u32[3];
                                 if ( v409 <= 0x100 )
                                 {
-                                  sub_140021A40(SourceString, 0, 0x200u);
-                                  sub_140021C40((char *)SourceString, (char *)&v382[1], v409);
+                                  RtlFillMemory(SourceString, 0, 0x200u);
+                                  RtlCopyMemory((char *)SourceString, (char *)&v382[1], v409);
                                   RtlInitUnicodeString(&v481, (PCWSTR)SourceString);
                                   ObjectAttributes.RootDirectory = KeyHandle;
                                   ObjectAttributes.Length = 48;
@@ -3886,8 +3886,8 @@ LABEL_461:
                                             v411 = v382->m128_u32[3];
                                             if ( v411 <= 0x100 )
                                             {
-                                              sub_140021A40(SourceString, 0, 0x200u);
-                                              sub_140021C40((char *)SourceString, (char *)&v382[1], v411);
+                                              RtlFillMemory(SourceString, 0, 0x200u);
+                                              RtlCopyMemory((char *)SourceString, (char *)&v382[1], v411);
                                               v412 = 0;
                                               if ( wcsncmp(
                                                      (const wchar_t *)SourceString,
@@ -3924,8 +3924,8 @@ LABEL_461:
                                                         && v382->m128_i32[3] <= 0x100u )
                                                       {
                                                         _mm_lfence();
-                                                        sub_140021A40(SourceString, 0, 0x200u);
-                                                        sub_140021C40(
+                                                        RtlFillMemory(SourceString, 0, 0x200u);
+                                                        RtlCopyMemory(
                                                           (char *)SourceString,
                                                           (char *)&v382[1],
                                                           v382->m128_u32[3]);
@@ -3949,8 +3949,8 @@ LABEL_461:
                                                             && v384->m128_i32[2] <= 0x100u )
                                                           {
                                                             _mm_lfence();
-                                                            sub_140021A40(v520, 0, 0x200u);
-                                                            sub_140021C40(
+                                                            RtlFillMemory(v520, 0, 0x200u);
+                                                            RtlCopyMemory(
                                                               (char *)v520,
                                                               &v384->m128_i8[12],
                                                               v384->m128_u32[2]);
@@ -4040,9 +4040,9 @@ LABEL_500:
 LABEL_507:
   if ( (v206[3] & 2) != 0 )
   {
-    sub_140021A40(v506, 0, 0x40u);
-    sub_140021C40((char *)v506, (char *)v206 + (long)v206[8], v206[9]);
-    sub_140021A40(&v484, 0, 0x40u);
+    RtlFillMemory(v506, 0, 0x40u);
+    RtlCopyMemory((char *)v506, (char *)v206 + (long)v206[8], v206[9]);
+    RtlFillMemory(&v484, 0, 0x40u);
     v469.Length = (_mm_load_si128((const __m128i *)&xmmword_140024090).m128i_u32[0]);
     cpuinfo[0] = 0x80000000LL;
     v419 = 0x80000000;
@@ -4343,24 +4343,24 @@ LABEL_35:
     {
       v12 = Argument2 + 746;
       if ( Argument2[746] < 0x3013000u )
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32), 1);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 4, 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 3, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 2, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 1, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32), 1);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 4, 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 3, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 2, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32) - 1, 0);
       v13 = Argument2 + 746;
       if ( *v12 < 0x3013000u
-        || (sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 32), 1), v13 = Argument2 + 746, *v12 < 0x3013000u) )
+        || (HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 32), 1), v13 = Argument2 + 746, *v12 < 0x3013000u) )
       {
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
         v12 = v13;
       }
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 0);
       v14 = *v12 < 0x3013000u;
       goto LABEL_33;
     }
@@ -4369,44 +4369,44 @@ LABEL_35:
       if ( v9 != 0 )
       {
         if ( Argument2[746] < 0x3013000u )
-          sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 0);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 0);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 2);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 6, 2);
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 7, 2);
+          HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 2);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 6, 2);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 7, 2);
         v15 = *(ULONG *)(v7 + 36) + 8;
 LABEL_32:
-        sub_14001A424((LONGLONG)Argument2, v15, 0);
+        HdaSetStreamFormat((LONGLONG)Argument2, v15, 0);
         v14 = Argument2[746] < 0x3013000u;
 LABEL_33:
         if ( !v14 )
-          sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+          HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
         goto LABEL_35;
       }
     }
     else if ( v9 == 0 )
     {
       if ( Argument2[746] < 0x3013000u )
-        sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 2);
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
+        HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
       v15 = *(ULONG *)(v7 + 36) + 4;
       goto LABEL_32;
     }
     if ( Argument2[746] < 0x3013000u )
-      sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 0);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
-    sub_14001A424((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 2);
+      HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 28), 1);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36), 0);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 1, 0);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 2, 0);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 3, 2);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 4, 2);
+    HdaSetStreamFormat((LONGLONG)Argument2, *(ULONG *)(v7 + 36) + 5, 2);
     v15 = *(ULONG *)(v7 + 36) + 6;
     goto LABEL_32;
   }
@@ -4443,7 +4443,7 @@ bool __fastcall sub_140006438(LONGLONG a1, int a2)
 {
   int v3; // eax
 
-  v3 = sub_14000233C(a1, 4u);
+  v3 = HdaRegRead32(a1, 4u);
   return (v3 & ((a2 | (a2 << 8)) << 16)) == (a2 | (a2 << 8)) << 16 && ((a2 | (a2 << 8)) & v3) == 0;
 }
 
@@ -4454,9 +4454,9 @@ LONGLONG __fastcall HdaDspCorePowerDown(LONGLONG a1, int a2)
   int v4; // eax
   int v5; // ebx
 
-  v4 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v4 & ~(a2 << 16));
-  v5 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), 0, a2 << 24, 0x1F4u, 0xC350u);
+  v4 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v4 & ~(a2 << 16));
+  v5 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), 0, a2 << 24, 0x1F4u, 0xC350u);
   if ( v5 < 0 )
     DbgPrint("error: %s: timeout on HDA_DSP_REG_ADSPCS read\n", "hda_dsp_core_power_down");
   return (unsigned int)v5;
@@ -4773,7 +4773,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
   v19 = *v2;
   if ( v17 < 0x40 )
     v18 = *((ULONG *)v5 + 2);
-  sub_140021C40(v259, *v2, v18);
+  RtlCopyMemory(v259, *v2, v18);
   v20 = v17 + HIDWORD(v258);
   if ( v17 + HIDWORD(v258) >= 0x40 )
   {
@@ -4925,7 +4925,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
       v22 = v245;
     }
     v20 = v22 & 0x3F;
-    sub_140021C40(v259, &v247[v44 << 6], v20);
+    RtlCopyMemory(v259, &v247[v44 << 6], v20);
     v21 = (v44 << 6) + v258 + 64;
     v258 = (ULONG)(v21);
   }
@@ -4938,7 +4938,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
   v68 = 8 * (v21 + v20);
   v246 = v67;
   v69 = (unsigned int)(v67 << 6);
-  sub_140021A40((__m128 *)&v259[v20], 0, (v67 << 6) - v20);
+  RtlFillMemory((__m128 *)&v259[v20], 0, (v67 << 6) - v20);
   v259[HIDWORD(v258)] = 0x80;
   v259[v69 - 1] = v68;
   v259[v69 - 2] = BYTE1(v68);
@@ -5065,7 +5065,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
   }
   while ( v105 < 0x40 );
   v110 = v250 + 66;
-  sub_140021A40((__m128 *)&dword_14002E5E0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E5E0, 0, 0x100u);
   v111 = v250 + 67;
   v112 = (char *)((char *)&dword_14002E5E0 - (char *)(v250 + 66));
   v113 = dword_14002E4E0;
@@ -5114,7 +5114,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
   }
   for ( kk = 8; kk != 0; --kk )
   {
-    sub_140021A40((__m128 *)&dword_14002E6E0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E6E0, 0, 0x100u);
     v129 = &dword_14002E5E0;
     for ( mm = 64; mm != 0; --mm )
     {
@@ -5160,7 +5160,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
       ++v129;
     }
     v146 = &dword_14002E5E0;
-    sub_140021A40((__m128 *)&dword_14002E5E0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E5E0, 0, 0x100u);
     v147 = &dword_14002E6E0;
     for ( nn = 64; nn != 0; --nn )
     {
@@ -5206,7 +5206,7 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
       ++v147;
     }
   }
-  sub_140021A40((__m128 *)&dword_14002E6E0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E6E0, 0, 0x100u);
   for ( i1 = 64; i1 != 0; --i1 )
   {
     v165 = &dword_14002E6E0;
@@ -5293,8 +5293,8 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
     v190 = (ULONGLONG *)((char *)v190 + 1);
     v191 |= (UCHAR)~v193;
   }
-  if ( ((unsigned int)sub_140021F00(v190, a1 + 24, 0x14u) | v191) != 0
-    || (unsigned int)sub_140021F00((ULONGLONG *)v266, (LONGLONG)v260, 0x20u) != 0
+  if ( ((unsigned int)RtlCompareMemory(v190, a1 + 24, 0x14u) | v191) != 0
+    || (unsigned int)RtlCompareMemory((ULONGLONG *)v266, (LONGLONG)v260, 0x20u) != 0
     || v251[4] != 3 )
   {
     goto LABEL_151;
@@ -5304,9 +5304,9 @@ LONGLONG __fastcall HdaDspCorePowerUp(LONGLONG a1, int a2)
     v194 = v251[5];
     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32ChipId != v194 )
       goto LABEL_151;
-    sub_140021A40((__m128 *)v268, 0, 0x100u);
-    sub_140021C40(v268, (char *)v251 + (long)v251[6], v251[7]);
-    sub_140021A40((__m128 *)Str1, 0, 0x200u);
+    RtlFillMemory((__m128 *)v268, 0, 0x100u);
+    RtlCopyMemory(v268, (char *)v251 + (long)v251[6], v251[7]);
+    RtlFillMemory((__m128 *)Str1, 0, 0x200u);
     v195 = -1;
     v196 = -1;
     v197 = 0;
@@ -5435,9 +5435,9 @@ LABEL_117:
           v222 = v195;
         }
 LABEL_133:
-        sub_140021A40((__m128 *)v268, 0, 0x200u);
-        sub_140021C40(v268, (char *)Str1, 2LL * v213);
-        sub_140021C40(&v268[2 * v213], (char *)&Str1[v216], 2LL * (v222 - v216));
+        RtlFillMemory((__m128 *)v268, 0, 0x200u);
+        RtlCopyMemory(v268, (char *)Str1, 2LL * v213);
+        RtlCopyMemory(&v268[2 * v213], (char *)&Str1[v216], 2LL * (v222 - v216));
         v224 = 4;
         v225 = Str1;
         v226 = v268;
@@ -5480,8 +5480,8 @@ LABEL_133:
   }
   if ( (v251[3] & 2) == 0 )
     goto LABEL_144;
-  sub_140021A40(&v263, 0, 0x40u);
-  sub_140021C40((char *)&v263, (char *)v251 + (long)v251[8], v251[9]);
+  RtlFillMemory(&v263, 0, 0x40u);
+  RtlCopyMemory((char *)&v263, (char *)v251 + (long)v251[8], v251[9]);
   v237 = (UCHAR *)(a1 + 344);
   do
   {
@@ -5504,13 +5504,13 @@ LABEL_144:
     v240 = ((struct CSAUDIO_CONTEXT *)a1)->u32PowerMask & a2;
     if ( v240 != 0 )
     {
-      v242 = sub_14000233C(a1, 4u);
-      sub_14000234C(a1, 4u, (v240 << 16) | ~(v240 << 16) & v242);
+      v242 = HdaRegRead32(a1, 4u);
+      HdaRegWrite32(a1, 4u, (v240 << 16) | ~(v240 << 16) & v242);
       sub_140006400(a1, 0x3E8u);
-      v243 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), v240 << 24, v240 << 24, 0x1F4u, 0xC350u);
+      v243 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), v240 << 24, v240 << 24, 0x1F4u, 0xC350u);
       if ( v243 < 0 )
         DbgPrint("error: %s: timeout on HDA_DSP_REG_ADSPCS read\n", "hda_dsp_core_power_up");
-      v244 = sub_14000233C(a1, 4u);
+      v244 = HdaRegRead32(a1, 4u);
       if ( (v244 & (v240 << 24)) != v240 << 24 )
       {
         DbgPrint("error: power up core failed core_mask %x adspcs 0x%x\n", v240, v244);
@@ -5572,21 +5572,21 @@ LONGLONG __fastcall DspCoreResetLeave(LONGLONG a1, int a2)
   int v6; // eax
   int v8; // eax
 
-  v4 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v4 & ~a2);
-  v5 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), 0, a2, 0x1F4u, 0xC350u);
+  v4 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v4 & ~a2);
+  v5 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), 0, a2, 0x1F4u, 0xC350u);
   _mm_lfence();
   if ( v5 >= 0 )
   {
-    v6 = sub_14000233C(a1, 4u);
+    v6 = HdaRegRead32(a1, 4u);
     _mm_lfence();
     if ( (v6 & a2) != 0 )
     {
       DbgPrint("error: reset leave failed: core_mask %x adspcs 0x%x\n", a2, v6);
       return 3221225630LL;
     }
-    v8 = sub_14000233C(a1, 4u);
-    sub_14000234C(a1, 4u, v8 & ~(a2 << 8));
+    v8 = HdaRegRead32(a1, 4u);
+    HdaRegWrite32(a1, 4u, v8 & ~(a2 << 8));
     if ( !sub_140006438(a1, a2) )
     {
       _mm_lfence();
@@ -5616,17 +5616,17 @@ LONGLONG __fastcall DspCoreResetEnter(LONGLONG a1, int a2)
 
   v3 = a2 << 8;
   v4 = ~(a2 << 8);
-  v6 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v3 | v4 & v6);
-  v7 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, a2 | ~a2 & v7);
-  v8 = sub_14000233C(a1, 4u);
-  sub_14000234C(a1, 4u, v3 | v4 & v8);
-  v9 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), a2, a2, 0x1F4u, 0xC350u);
+  v6 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v3 | v4 & v6);
+  v7 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, a2 | ~a2 & v7);
+  v8 = HdaRegRead32(a1, 4u);
+  HdaRegWrite32(a1, 4u, v3 | v4 & v8);
+  v9 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + 4LL), a2, a2, 0x1F4u, 0xC350u);
   _mm_lfence();
   if ( v9 >= 0 )
   {
-    v10 = sub_14000233C(a1, 4u);
+    v10 = HdaRegRead32(a1, 4u);
     if ( (a2 & v10) != a2 )
     {
       DbgPrint("error: reset enter failed: core_mask %x adspcs 0x%x\n", a2, v10);
@@ -5658,8 +5658,8 @@ LONGLONG __fastcall sub_140007AD8(ULONGLONG *a1, char a2)
   v5 = (void (__fastcall *)(ULONGLONG, ULONGLONG, unsigned int *, LONGLONG, int))a1[298];
   v11 = v11 & 0xFFFFFFFD | (a2 != 0 ? 2 : 0);
   v5(a1[293], 0, &v11, 72, 4);
-  v6 = sub_14000233C((LONGLONG)a1, 0x1030u);
-  sub_14000234C((LONGLONG)a1, 0x1030u, (a2 != 0 ? 0x2000 : 0) | v6 & 0xFFFFDFFF);
+  v6 = HdaRegRead32((LONGLONG)a1, 0x1030u);
+  HdaRegWrite32((LONGLONG)a1, 0x1030u, (a2 != 0 ? 0x2000 : 0) | v6 & 0xFFFFDFFF);
   v7 = (void (__fastcall *)(LONGLONG, ULONGLONG, unsigned int *, LONGLONG, int))a1[299];
   v8 = a1[293];
   v11 = 0;
@@ -5677,10 +5677,10 @@ LONGLONG __fastcall sub_140007C08(LONGLONG a1)
   int v2; // eax
   int v3; // eax
 
-  v2 = sub_14000233C(a1, 8u);
-  sub_14000234C(a1, 8u, v2 & 0xFFFFFFFE);
-  v3 = sub_14000233C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8);
-  return sub_14000234C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8, v3 & 0xFFFFFFFC);
+  v2 = HdaRegRead32(a1, 8u);
+  HdaRegWrite32(a1, 8u, v2 & 0xFFFFFFFE);
+  v3 = HdaRegRead32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8);
+  return HdaRegWrite32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8, v3 & 0xFFFFFFFC);
 }
 
 
@@ -5690,10 +5690,10 @@ LONGLONG __fastcall sub_140007C58(LONGLONG a1)
   int v2; // eax
   int v3; // eax
 
-  v2 = sub_14000233C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8);
-  sub_14000234C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8, v2 | 3);
-  v3 = sub_14000233C(a1, 8u);
-  return sub_14000234C(a1, 8u, v3 | 1u);
+  v2 = HdaRegRead32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8);
+  HdaRegWrite32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E8, v2 | 3);
+  v3 = HdaRegRead32(a1, 8u);
+  return HdaRegWrite32(a1, 8u, v3 | 1u);
 }
 
 
@@ -5717,10 +5717,10 @@ LONGLONG __fastcall sub_140007CA8(ULONG *Argument2)
   v3 = *((void ***)Argument2 + 364);
   if ( v3 != nullptr )
   {
-    sub_14001FC34(v3);
+    FreeSofObject(v3);
     *((ULONGLONG *)Argument2 + 364) = 0;
     Argument2[757] = 0;
-    sub_140021A40((__m128 *)(Argument2 + 730), 0, 0x6Cu);
+    RtlFillMemory((__m128 *)(Argument2 + 730), 0, 0x6Cu);
     *((ULONGLONG *)Argument2 + 379) = 0;
   }
   v4 = sub_14000236C((unsigned int *)(*((ULONGLONG *)Argument2 + 291) + 4LL));
@@ -10608,7 +10608,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
   v365 = (char ***)(v1 + 336);
   if ( *((ULONGLONG *)v1 + 42) == 0 )
   {
-    if ( (int)sub_14001FC64((ULONGLONG *)v1 + 42, (const WCHAR *)v1 + 1020) < 0 )
+    if ( (int)AllocSofObject((ULONGLONG *)v1 + 42, (const WCHAR *)v1 + 1020) < 0 )
     {
       v366 = -1073741206;
       goto LABEL_188;
@@ -10648,7 +10648,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
       v376 = 64;
       if ( v374 < 0x40 )
         v376 = *(ULONG *)(v368 + 8);
-      sub_140021C40(v1318, *v367, v376);
+      RtlCopyMemory(v1318, *v367, v376);
       v377 = v374 + HIDWORD(v1317);
       if ( v374 + HIDWORD(v1317) >= 0x40 )
       {
@@ -10806,7 +10806,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
           v379 = (char)v1242;
         }
         v377 = v379 & 0x3F;
-        sub_140021C40(v1318, (char *)v1191 + (unsigned int)(v400 << 6), v377);
+        RtlCopyMemory(v1318, (char *)v1191 + (unsigned int)(v400 << 6), v377);
         v378 = (v400 << 6) + v1317 + 64;
         v1317 = (ULONG)(v378);
       }
@@ -10819,7 +10819,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
       v425 = 8 * (v378 + v377);
       v1179 = (ULONG)(v424);
       v426 = (unsigned int)(v424 << 6);
-      sub_140021A40((__m128 *)&v1318[v377], 0, (v424 << 6) - v377);
+      RtlFillMemory((__m128 *)&v1318[v377], 0, (v424 << 6) - v377);
       v427 = 0;
       v1318[HIDWORD(v1317)] = 0x80;
       v1318[v426 - 1] = v425;
@@ -10944,7 +10944,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
       }
       while ( v460 < 0x40 );
       v464 = (unsigned int *)(Pa + 264);
-      sub_140021A40((__m128 *)&dword_14002DFE0, 0, 0x100u);
+      RtlFillMemory((__m128 *)&dword_14002DFE0, 0, 0x100u);
       v465 = (unsigned int *)(Pa + 268);
       v466 = dword_14002DEE0;
       for ( ii = 64; ii != 0; --ii )
@@ -10999,7 +10999,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
       v1247 = Pa - (char *)&unk_14002E0E4;
       do
       {
-        sub_140021A40((__m128 *)&dword_14002E0E0, 0, 0x100u);
+        RtlFillMemory((__m128 *)&dword_14002E0E0, 0, 0x100u);
         v485 = &dword_14002DFE0;
         for ( jj = 64; jj != 0; --jj )
         {
@@ -11044,7 +11044,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
           ++v485;
         }
         v504 = &dword_14002DFE0;
-        sub_140021A40((__m128 *)&dword_14002DFE0, 0, 0x100u);
+        RtlFillMemory((__m128 *)&dword_14002DFE0, 0, 0x100u);
         v505 = v1247;
         v506 = &dword_14002E0E0;
         for ( mm = 64; mm != 0; --mm )
@@ -11096,7 +11096,7 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
         v484 = v1255;
       }
       while ( !v525 );
-      sub_140021A40((__m128 *)&dword_14002E0E0, 0, 0x100u);
+      RtlFillMemory((__m128 *)&dword_14002E0E0, 0, 0x100u);
       v526 = (unsigned int *)&unk_14002DEE4;
       for ( nn = 64; nn != 0; --nn )
       {
@@ -11185,8 +11185,8 @@ LONGLONG __fastcall LoadSofFirmware(char *a1)
         v553 = (ULONGLONG *)((char *)v553 + 1);
         v554 |= (UCHAR)~v556;
       }
-      if ( (v554 | (unsigned int)sub_140021F00(v553, (LONGLONG)(v1 + 24), 0x14u)) != 0
-        || (unsigned int)sub_140021F00((ULONGLONG *)v1363, (LONGLONG)v1319, 0x20u) != 0 )
+      if ( (v554 | (unsigned int)RtlCompareMemory(v553, (LONGLONG)(v1 + 24), 0x14u)) != 0
+        || (unsigned int)RtlCompareMemory((ULONGLONG *)v1363, (LONGLONG)v1319, 0x20u) != 0 )
       {
         v366 = -1073700864;
       }
@@ -11238,7 +11238,7 @@ LABEL_188:
   if ( v564 < 0x40 )
     v565 = v564;
   v1191 = (PVOID)v565;
-  sub_140021C40(v1324, v567, v565);
+  RtlCopyMemory(v1324, v567, v565);
   v568 = v564 + HIDWORD(v1323);
   if ( v564 + HIDWORD(v1323) >= 0x40 )
   {
@@ -11395,7 +11395,7 @@ LABEL_188:
       v571 = v1179;
     }
     v568 = v571 & 0x3F;
-    sub_140021C40(v1324, (char *)v1191 + (unsigned int)(v591 << 6), v568);
+    RtlCopyMemory(v1324, (char *)v1191 + (unsigned int)(v591 << 6), v568);
     v569 = (v591 << 6) + v1323 + 64;
     v1323 = (ULONG)(v569);
   }
@@ -11407,7 +11407,7 @@ LABEL_188:
   v614 = 8 * (v569 + v568);
   v1181 = ((v568 & 0x3F) > 0x37) + 1;
   v615 = v1181 << 6;
-  sub_140021A40((__m128 *)&v1324[v568], 0, (v1181 << 6) - v568);
+  RtlFillMemory((__m128 *)&v1324[v568], 0, (v1181 << 6) - v568);
   v616 = 0;
   v1324[HIDWORD(v1323)] = 0x80;
   v1324[v615 - 1] = v614;
@@ -11531,7 +11531,7 @@ LABEL_188:
   }
   while ( v649 < 0x40 );
   v653 = (unsigned int *)(Pb + 264);
-  sub_140021A40((__m128 *)&dword_14002E2E0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E2E0, 0, 0x100u);
   v654 = (unsigned int *)(Pb + 268);
   v655 = dword_14002E1E0;
   v1179 = (char *)&dword_14002E2E0 - (Pb + 264);
@@ -11583,7 +11583,7 @@ LABEL_188:
   v1255 = Pb - (char *)&unk_14002E3E4;
   do
   {
-    sub_140021A40((__m128 *)&dword_14002E3E0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E3E0, 0, 0x100u);
     v674 = v1179;
     v675 = &dword_14002E2E0;
     for ( i11 = 64; i11 != 0; --i11 )
@@ -11632,7 +11632,7 @@ LABEL_188:
       ++v675;
     }
     v694 = &dword_14002E2E0;
-    sub_140021A40((__m128 *)&dword_14002E2E0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E2E0, 0, 0x100u);
     v695 = &dword_14002E3E0;
     for ( i12 = 64; i12 != 0; --i12 )
     {
@@ -11681,7 +11681,7 @@ LABEL_188:
     --v673;
   }
   while ( v673 != 0 );
-  sub_140021A40((__m128 *)&dword_14002E3E0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E3E0, 0, 0x100u);
   v714 = (unsigned int *)&unk_14002E1E4;
   v715 = -1073700864;
   for ( i13 = 64; i13 != 0; --i13 )
@@ -11776,8 +11776,8 @@ LABEL_188:
     v745 |= (UCHAR)~v747;
   }
   v748 = (char *)v1242;
-  if ( (v745 | (unsigned int)sub_140021F00(v744, (LONGLONG)(v728 + 3), 0x14u)) != 0
-    || (unsigned int)sub_140021F00((ULONGLONG *)v1368, (LONGLONG)v1325, 0x20u) != 0 )
+  if ( (v745 | (unsigned int)RtlCompareMemory(v744, (LONGLONG)(v728 + 3), 0x14u)) != 0
+    || (unsigned int)RtlCompareMemory((ULONGLONG *)v1368, (LONGLONG)v1325, 0x20u) != 0 )
   {
     goto LABEL_187;
   }
@@ -11794,9 +11794,9 @@ LABEL_187:
   v1181 = -1073741206;
   if ( (v750 & 1) == 0 )
     goto LABEL_604;
-  sub_140021A40((__m128 *)v1358, 0, 0x100u);
-  sub_140021C40(v1358, (char *)v1242 + (unsigned int)v1242[6], (unsigned int)v1242[7]);
-  sub_140021A40((__m128 *)v1371, 0, 0x200u);
+  RtlFillMemory((__m128 *)v1358, 0, 0x100u);
+  RtlCopyMemory(v1358, (char *)v1242 + (unsigned int)v1242[6], (unsigned int)v1242[7]);
+  RtlFillMemory((__m128 *)v1371, 0, 0x200u);
   v752 = 0;
   v753 = -1;
   do
@@ -11829,11 +11829,11 @@ LABEL_187:
     PoolWithTag = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
     Pc = PoolWithTag;
     if ( byte_14002D960 == 0 && PoolWithTag != nullptr )
-      sub_140021A40(PoolWithTag, 0, 0x118u);
+      RtlFillMemory(PoolWithTag, 0, 0x118u);
     v758 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
     v759 = v758;
     if ( byte_14002D960 == 0 && v758 != nullptr )
-      sub_140021A40(v758, 0, 0x110u);
+      RtlFillMemory(v758, 0, 0x110u);
     v760 = Pc;
     i20 = 0;
     v983 = 0;
@@ -11850,13 +11850,13 @@ LABEL_187:
           v761 = v759->m128_u32[2];
           if ( v761 <= 4 )
           {
-            sub_140021C40((char *)&i20, &v759->m128_i8[12], v761);
-            sub_140021A40((__m128 *)Str1, 0, 0x200u);
+            RtlCopyMemory((char *)&i20, &v759->m128_i8[12], v761);
+            RtlFillMemory((__m128 *)Str1, 0, 0x200u);
             v762 = -1;
             do
               ++v762;
             while ( v1371[v762] != 0 );
-            sub_140021C40((char *)Str1, (char *)v1371, 2 * v762);
+            RtlCopyMemory((char *)Str1, (char *)v1371, 2 * v762);
             v763 = -1;
             v764 = 0;
             do
@@ -11966,9 +11966,9 @@ LABEL_233:
                 i18 = v778;
               }
 LABEL_249:
-              sub_140021A40((__m128 *)v1358, 0, 0x200u);
-              sub_140021C40(v1358, (char *)Str1, 2LL * v1172);
-              sub_140021C40(&v1358[2 * v1172], (char *)&Str1[v768], 2LL * (i18 - v768));
+              RtlFillMemory((__m128 *)v1358, 0, 0x200u);
+              RtlCopyMemory(v1358, (char *)Str1, 2LL * v1172);
+              RtlCopyMemory(&v1358[2 * v1172], (char *)&Str1[v768], 2LL * (i18 - v768));
               v784 = 4;
               v785 = Str1;
               v786 = v1358;
@@ -12008,8 +12008,8 @@ LABEL_249:
                   && v759->m128_i32[2] <= 0x100u )
                 {
                   _mm_lfence();
-                  sub_140021A40((__m128 *)v1365, 0, 0x200u);
-                  sub_140021C40((char *)v1365, &v759->m128_i8[12], v759->m128_u32[2]);
+                  RtlFillMemory((__m128 *)v1365, 0, 0x200u);
+                  RtlCopyMemory((char *)v1365, &v759->m128_i8[12], v759->m128_u32[2]);
                   v1179 = (ULONG)(0);
                   v795 = -1;
                   do
@@ -12121,9 +12121,9 @@ LABEL_279:
                       i18 = v809;
                     }
 LABEL_295:
-                    sub_140021A40((__m128 *)v1358, 0, 0x200u);
-                    sub_140021C40(v1358, (char *)v1365, 2LL * v1173);
-                    sub_140021C40(&v1358[2 * v1173], (char *)&v1365[v768], 2LL * (i18 - v768));
+                    RtlFillMemory((__m128 *)v1358, 0, 0x200u);
+                    RtlCopyMemory(v1358, (char *)v1365, 2LL * v1173);
+                    RtlCopyMemory(&v1358[2 * v1173], (char *)&v1365[v768], 2LL * (i18 - v768));
                     v815 = 4;
                     v816 = v1365;
                     v817 = v1358;
@@ -12213,12 +12213,12 @@ LABEL_509:
     v831 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
     v1191 = *(ULONG *)&v831;
     if ( byte_14002D960 == 0 && v831 != nullptr )
-      sub_140021A40(v831, 0, 0x118u);
+      RtlFillMemory(v831, 0, 0x118u);
     v832 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
     KeyValueInformation[0] = v832;
     if ( byte_14002D960 == 0 && v832 != nullptr )
     {
-      sub_140021A40(v832, 0, 0x110u);
+      RtlFillMemory(v832, 0, 0x110u);
       v832 = (__m128 *)KeyValueInformation[0];
     }
     i20 = 0;
@@ -12245,7 +12245,7 @@ LABEL_509:
       if ( v835 > 4 )
         goto LABEL_350;
       v836 = (char *)KeyValueInformation[0];
-      sub_140021C40((char *)&i20, (char *)KeyValueInformation[0] + 12, v835);
+      RtlCopyMemory((char *)&i20, (char *)KeyValueInformation[0] + 12, v835);
       if ( i20 != 0 )
       {
         for ( i17 = 0; i17 < i20; ++i17 )
@@ -12258,8 +12258,8 @@ LABEL_509:
             && *((ULONG *)v836 + 2) <= 0x100u )
           {
             _mm_lfence();
-            sub_140021A40(v1375, 0, 0x200u);
-            sub_140021C40((char *)v1375, v836 + 12, *((unsigned int *)v836 + 2));
+            RtlFillMemory(v1375, 0, 0x200u);
+            RtlCopyMemory((char *)v1375, v836 + 12, *((unsigned int *)v836 + 2));
             v838 = 0;
             v1174 = 0;
             v839 = 0;
@@ -12284,8 +12284,8 @@ LABEL_509:
               while ( (int)v839 < v840 );
               v1174 = v842;
             }
-            sub_140021A40((__m128 *)v1358, 0, 0x200u);
-            sub_140021C40(v1358, (char *)v1375 + 2 * v1174, 2 * ((LONGLONG)Pd - v1174));
+            RtlFillMemory((__m128 *)v1358, 0, 0x200u);
+            RtlCopyMemory(v1358, (char *)v1375 + 2 * v1174, 2 * ((LONGLONG)Pd - v1174));
             v843 = 4;
             v844 = v1375;
             v845 = (__m128 *)v1358;
@@ -12355,9 +12355,9 @@ LABEL_603:
 LABEL_604:
       if ( (*((ULONG *)v748 + 3) & 2) != 0 )
       {
-        sub_140021A40(v1360, 0, 0x40u);
-        sub_140021C40((char *)v1360, &v748[*((unsigned int *)v748 + 8)], *((unsigned int *)v748 + 9));
-        sub_140021A40(&v1280, 0, 0x40u);
+        RtlFillMemory(v1360, 0, 0x40u);
+        RtlCopyMemory((char *)v1360, &v748[*((unsigned int *)v748 + 8)], *((unsigned int *)v748 + 9));
+        RtlFillMemory(&v1280, 0, 0x40u);
         KeyValueInformation[0] = (ULONG)(_mm_load_si128((const __m128i *)&xmmword_140024090).m128i_u32[0]);
         cpuinfo[0] = 0x80000000LL;
         v945 = 0x80000000;
@@ -12451,7 +12451,7 @@ LABEL_623:
         }
         *((ULONG *)v728 + 725) = 1;
         v728[389] = 0;
-        sub_140021A40((__m128 *)v728 + 195, 0, 0x50u);
+        RtlFillMemory((__m128 *)v728 + 195, 0, 0x50u);
         *(_OWORD *)(v728 + 381)  = (_OWORD){0};
         *(_OWORD *)(v728 + 383)  = (_OWORD){0};
         *(_OWORD *)(v728 + 385)  = (_OWORD){0};
@@ -12459,9 +12459,9 @@ LABEL_623:
         *((ULONG *)v728 + 762) = 528384;
         *((ULONG *)v728 + 727) = 0;
         v1279 = nullptr;
-        v965 = sub_14001FC64(&v1279, L"\\SystemRoot\\system32\\DRIVERS\\sof_enable4ch.txt");
+        v965 = AllocSofObject(&v1279, L"\\SystemRoot\\system32\\DRIVERS\\sof_enable4ch.txt");
         if ( v1279 != nullptr )
-          sub_14001FC34(v1279);
+          FreeSofObject(v1279);
         *((ULONG *)v728 + 726) = v965 >= 0;
         v966 = *((ULONG *)v728 + 600);
         if ( (unsigned int)(v966 - 4) > 2 )
@@ -12496,9 +12496,9 @@ LABEL_644:
         }
         if ( *((ULONG *)v728 + 600) == 4 )
         {
-          if ( (int)sub_14001FC64(&v1278, L"\\SystemRoot\\system32\\DRIVERS\\sof-tgl-waves.ri") >= 0 )
+          if ( (int)AllocSofObject(&v1278, L"\\SystemRoot\\system32\\DRIVERS\\sof-tgl-waves.ri") >= 0 )
           {
-            sub_14001FC34(v1278);
+            FreeSofObject(v1278);
             DbgPrint("Loading Waves MaxxAudio firmware for Tiger Lake (mask: %d)\n", v968);
             v967 = L"\\SystemRoot\\system32\\DRIVERS\\sof-tgl-waves.ri";
             *((ULONG *)v728 + 727) = v968;
@@ -12507,9 +12507,9 @@ LABEL_644:
           if ( *((ULONG *)v728 + 600) == 4 )
             goto LABEL_644;
         }
-        if ( (int)sub_14001FC64(&v1278, L"\\SystemRoot\\system32\\DRIVERS\\sof-adl-waves.ri") < 0 )
+        if ( (int)AllocSofObject(&v1278, L"\\SystemRoot\\system32\\DRIVERS\\sof-adl-waves.ri") < 0 )
           goto LABEL_644;
-        sub_14001FC34(v1278);
+        FreeSofObject(v1278);
         DbgPrint("Loading Waves MaxxAudio firmware for Alder / Raptor Lake (mask: %d)\n", v968);
         v967 = L"\\SystemRoot\\system32\\DRIVERS\\sof-adl-waves.ri";
         *((ULONG *)v728 + 727) = v968;
@@ -12569,12 +12569,12 @@ LABEL_645:
       v858 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x118u, 0x5341534Du);
       Pe = v858;
       if ( byte_14002D960 == 0 && v858 != nullptr )
-        sub_140021A40(v858, 0, 0x118u);
+        RtlFillMemory(v858, 0, 0x118u);
       v859 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
       KeyValueInformation[0] = v859;
       if ( byte_14002D960 == 0 && v859 != nullptr )
       {
-        sub_140021A40(v859, 0, 0x110u);
+        RtlFillMemory(v859, 0, 0x110u);
         v859 = (__m128 *)KeyValueInformation[0];
       }
       if ( v858 != nullptr && v859 != nullptr )
@@ -12594,8 +12594,8 @@ LABEL_645:
                 _mm_lfence();
                 if ( Pe->m128_i32[3] <= 0x100u )
                 {
-                  sub_140021A40(v1372, 0, 0x200u);
-                  sub_140021C40((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
+                  RtlFillMemory(v1372, 0, 0x200u);
+                  RtlCopyMemory((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
                   RtlInitUnicodeString(&v1299, (PCWSTR)v1372);
                   v1248 = nullptr;
                   v1265.RootDirectory = v1251;
@@ -12614,8 +12614,8 @@ LABEL_645:
                         v1179 = (ULONG)(*((ULONG *)v861 + 2));
                         if ( (unsigned int)v1179 <= 0x100 )
                         {
-                          sub_140021A40(v1376, 0, 0x200u);
-                          sub_140021C40((char *)v1376, v861 + 12, (unsigned int)v1179);
+                          RtlFillMemory(v1376, 0, 0x200u);
+                          RtlCopyMemory((char *)v1376, v861 + 12, (unsigned int)v1179);
                           v862 = v1376;
                           do
                           {
@@ -12709,8 +12709,8 @@ LABEL_402:
                                 _mm_lfence();
                                 if ( Pe->m128_i32[3] <= 0x100u )
                                 {
-                                  sub_140021A40(v1372, 0, 0x200u);
-                                  sub_140021C40((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
+                                  RtlFillMemory(v1372, 0, 0x200u);
+                                  RtlCopyMemory((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
                                   RtlInitUnicodeString(&v1289, (PCWSTR)v1372);
                                   v1265.RootDirectory = v1248;
                                   v1265.Length = 48;
@@ -12730,8 +12730,8 @@ LABEL_402:
                                           _mm_lfence();
                                           if ( Pe->m128_i32[3] <= 0x100u )
                                           {
-                                            sub_140021A40(v1372, 0, 0x200u);
-                                            sub_140021C40((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
+                                            RtlFillMemory(v1372, 0, 0x200u);
+                                            RtlCopyMemory((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
                                             if ( wcsncmp((const wchar_t *)v1372, (const wchar_t *)v728 + 935, 7u) == 0 )
                                             {
                                               RtlInitUnicodeString(&v1290, (PCWSTR)v1372);
@@ -12758,8 +12758,8 @@ LABEL_402:
                                                     && Pe->m128_i32[3] <= 0x100u )
                                                   {
                                                     _mm_lfence();
-                                                    sub_140021A40(v1372, 0, 0x200u);
-                                                    sub_140021C40((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
+                                                    RtlFillMemory(v1372, 0, 0x200u);
+                                                    RtlCopyMemory((char *)v1372, (char *)&Pe[1], Pe->m128_u32[3]);
                                                     RtlInitUnicodeString(&v1291, (PCWSTR)v1372);
                                                     v1265.RootDirectory = v1263;
                                                     v1265.Length = 48;
@@ -12780,8 +12780,8 @@ LABEL_402:
                                                         && *((ULONG *)v861 + 2) <= 0x100u )
                                                       {
                                                         _mm_lfence();
-                                                        sub_140021A40(v1378, 0, 0x200u);
-                                                        sub_140021C40(
+                                                        RtlFillMemory(v1378, 0, 0x200u);
+                                                        RtlCopyMemory(
                                                           (char *)v1378,
                                                           v861 + 12,
                                                           *((unsigned int *)v861 + 2));
@@ -12886,12 +12886,12 @@ LABEL_511:
     v893 = v892;
     Pf = v892;
     if ( byte_14002D960 == 0 && v892 != nullptr )
-      sub_140021A40(v892, 0, 0x118u);
+      RtlFillMemory(v892, 0, 0x118u);
     v894 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
     KeyValueInformation[0] = v894;
     if ( byte_14002D960 == 0 && v894 != nullptr )
     {
-      sub_140021A40(v894, 0, 0x110u);
+      RtlFillMemory(v894, 0, 0x110u);
       v894 = (__m128 *)KeyValueInformation[0];
     }
     if ( v893 != nullptr && v894 != nullptr )
@@ -12911,8 +12911,8 @@ LABEL_511:
               _mm_lfence();
               if ( Pf->m128_i32[3] <= 0x100u )
               {
-                sub_140021A40(v1373, 0, 0x200u);
-                sub_140021C40((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
+                RtlFillMemory(v1373, 0, 0x200u);
+                RtlCopyMemory((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
                 RtlInitUnicodeString(&v1294, (PCWSTR)v1373);
                 v1249 = nullptr;
                 v1266.RootDirectory = v1254;
@@ -12931,8 +12931,8 @@ LABEL_511:
                       v1179 = (ULONG)(*((ULONG *)v896 + 2));
                       if ( (unsigned int)v1179 <= 0x100 )
                       {
-                        sub_140021A40(v1379, 0, 0x200u);
-                        sub_140021C40((char *)v1379, v896 + 12, (unsigned int)v1179);
+                        RtlFillMemory(v1379, 0, 0x200u);
+                        RtlCopyMemory((char *)v1379, v896 + 12, (unsigned int)v1179);
                         v897 = v1379;
                         do
                         {
@@ -12953,8 +12953,8 @@ LABEL_511:
                               _mm_lfence();
                               if ( Pf->m128_i32[3] <= 0x100u )
                               {
-                                sub_140021A40(v1373, 0, 0x200u);
-                                sub_140021C40((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
+                                RtlFillMemory(v1373, 0, 0x200u);
+                                RtlCopyMemory((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
                                 RtlInitUnicodeString(&v1296, (PCWSTR)v1373);
                                 v1266.RootDirectory = v1249;
                                 v1266.Length = 48;
@@ -12974,8 +12974,8 @@ LABEL_511:
                                         _mm_lfence();
                                         if ( Pf->m128_i32[3] <= 0x100u )
                                         {
-                                          sub_140021A40(v1373, 0, 0x200u);
-                                          sub_140021C40((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
+                                          RtlFillMemory(v1373, 0, 0x200u);
+                                          RtlCopyMemory((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
                                           if ( wcsncmp((const wchar_t *)v1373, (const wchar_t *)v728 + 935, 7u) == 0 )
                                           {
                                             RtlInitUnicodeString(&v1297, (PCWSTR)v1373);
@@ -13002,8 +13002,8 @@ LABEL_511:
                                                   && Pf->m128_i32[3] <= 0x100u )
                                                 {
                                                   _mm_lfence();
-                                                  sub_140021A40(v1373, 0, 0x200u);
-                                                  sub_140021C40((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
+                                                  RtlFillMemory(v1373, 0, 0x200u);
+                                                  RtlCopyMemory((char *)v1373, (char *)&Pf[1], Pf->m128_u32[3]);
                                                   RtlInitUnicodeString(&v1298, (PCWSTR)v1373);
                                                   v1266.RootDirectory = v1252;
                                                   v1266.Length = 48;
@@ -13024,8 +13024,8 @@ LABEL_511:
                                                       && *((ULONG *)v896 + 2) <= 0x100u )
                                                     {
                                                       _mm_lfence();
-                                                      sub_140021A40(v1380, 0, 0x200u);
-                                                      sub_140021C40(
+                                                      RtlFillMemory(v1380, 0, 0x200u);
+                                                      RtlCopyMemory(
                                                         (char *)v1380,
                                                         v896 + 12,
                                                         *((unsigned int *)v896 + 2));
@@ -13118,12 +13118,12 @@ LABEL_506:
   v910 = v909;
   Pg = v909;
   if ( byte_14002D960 == 0 && v909 != nullptr )
-    sub_140021A40(v909, 0, 0x118u);
+    RtlFillMemory(v909, 0, 0x118u);
   v911 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x110u, 0x5341534Du);
   KeyValueInformation[0] = v911;
   if ( byte_14002D960 == 0 && v911 != nullptr )
   {
-    sub_140021A40(v911, 0, 0x110u);
+    RtlFillMemory(v911, 0, 0x110u);
     v911 = (__m128 *)KeyValueInformation[0];
   }
   if ( v910 != nullptr && v911 != nullptr )
@@ -13143,8 +13143,8 @@ LABEL_506:
             _mm_lfence();
             if ( Pg->m128_i32[3] <= 0x100u )
             {
-              sub_140021A40(v1374, 0, 0x200u);
-              sub_140021C40((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
+              RtlFillMemory(v1374, 0, 0x200u);
+              RtlCopyMemory((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
               RtlInitUnicodeString(&v1301, (PCWSTR)v1374);
               v1250 = nullptr;
               v1267.RootDirectory = v1259;
@@ -13163,8 +13163,8 @@ LABEL_506:
                     v1179 = (ULONG)(*((ULONG *)v913 + 2));
                     if ( (unsigned int)v1179 <= 0x100 )
                     {
-                      sub_140021A40(v1377, 0, 0x200u);
-                      sub_140021C40((char *)v1377, v913 + 12, (unsigned int)v1179);
+                      RtlFillMemory(v1377, 0, 0x200u);
+                      RtlCopyMemory((char *)v1377, v913 + 12, (unsigned int)v1179);
                       v914 = v1377;
                       do
                       {
@@ -13258,8 +13258,8 @@ LABEL_562:
                             _mm_lfence();
                             if ( Pg->m128_i32[3] <= 0x100u )
                             {
-                              sub_140021A40(v1374, 0, 0x200u);
-                              sub_140021C40((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
+                              RtlFillMemory(v1374, 0, 0x200u);
+                              RtlCopyMemory((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
                               RtlInitUnicodeString(&v1303, (PCWSTR)v1374);
                               v1267.RootDirectory = v1250;
                               v1267.Length = 48;
@@ -13279,8 +13279,8 @@ LABEL_562:
                                       _mm_lfence();
                                       if ( Pg->m128_i32[3] <= 0x100u )
                                       {
-                                        sub_140021A40(v1374, 0, 0x200u);
-                                        sub_140021C40((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
+                                        RtlFillMemory(v1374, 0, 0x200u);
+                                        RtlCopyMemory((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
                                         if ( wcsncmp((const wchar_t *)v1374, (const wchar_t *)v728 + 935, 7u) == 0 )
                                         {
                                           RtlInitUnicodeString(&v1304, (PCWSTR)v1374);
@@ -13301,8 +13301,8 @@ LABEL_562:
                                                 && Pg->m128_i32[3] <= 0x100u )
                                               {
                                                 _mm_lfence();
-                                                sub_140021A40(v1374, 0, 0x200u);
-                                                sub_140021C40((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
+                                                RtlFillMemory(v1374, 0, 0x200u);
+                                                RtlCopyMemory((char *)v1374, (char *)&Pg[1], Pg->m128_u32[3]);
                                                 RtlInitUnicodeString(&v1305, (PCWSTR)v1374);
                                                 v1267.RootDirectory = v1258;
                                                 v1267.Length = 48;
@@ -13323,8 +13323,8 @@ LABEL_562:
                                                     && *((ULONG *)v913 + 2) <= 0x100u )
                                                   {
                                                     _mm_lfence();
-                                                    sub_140021A40(v1381, 0, 0x200u);
-                                                    sub_140021C40((char *)v1381, v913 + 12, *((unsigned int *)v913 + 2));
+                                                    RtlFillMemory(v1381, 0, 0x200u);
+                                                    RtlCopyMemory((char *)v1381, v913 + 12, *((unsigned int *)v913 + 2));
                                                     v938 = v1381;
                                                     do
                                                     {
@@ -13647,22 +13647,22 @@ LONGLONG DetectBoardAndLoadVolLim()
   if ( ReadSystemProductName(Str1) < 0 )
     return 0;
   if ( ReadSystemSKU(v234) < 0 )
-    sub_140021A40((__m128 *)v234, 0, 0x100u);
+    RtlFillMemory((__m128 *)v234, 0, 0x100u);
   if ( wcscmp(Str1, L"Snappy") == 0 )
   {
     if ( wcscmp(v234, L"sku2") == 0 || wcscmp(v234, L"sku5") == 0 )
     {
-      sub_140021A40((__m128 *)v237, 0, 0xEEu);
+      RtlFillMemory((__m128 *)v237, 0, 0xEEu);
       wcscpy(Str1, L"Bigdaddy");
     }
     if ( wcscmp(v234, L"sku7") == 0 )
     {
-      sub_140021A40((__m128 *)&Str1[5], 0, 0xF6u);
+      RtlFillMemory((__m128 *)&Str1[5], 0, 0xF6u);
       wcscpy(Str1, L"Alan");
     }
   }
   v218 = 0;
-  v1 = sub_14001FC64(&v218, L"\\SystemRoot\\system32\\DRIVERS\\intcsof3_vollim.bin");
+  v1 = AllocSofObject(&v218, L"\\SystemRoot\\system32\\DRIVERS\\intcsof3_vollim.bin");
   v2 = (char **)v218;
   v213 = 0;
   v220 = (char *)&unk_1400240D8;
@@ -13709,7 +13709,7 @@ LONGLONG DetectBoardAndLoadVolLim()
   v17 = 64;
   if ( (unsigned int)v5 < 0x40 )
     v17 = (unsigned int)v5;
-  sub_140021C40(v226, *v2, (unsigned int)v17);
+  RtlCopyMemory(v226, *v2, (unsigned int)v17);
   v18 = v5 + HIDWORD(v225);
   if ( (unsigned int)(v5 + HIDWORD(v225)) >= 0x40 )
   {
@@ -13865,7 +13865,7 @@ LONGLONG DetectBoardAndLoadVolLim()
       v20 = v210;
     }
     v18 = v20 & 0x3F;
-    sub_140021C40(v226, &v214[v42 << 6], v18);
+    RtlCopyMemory(v226, &v214[v42 << 6], v18);
     v19 = (v42 << 6) + v225 + 64;
     v225 = (ULONG)(v19);
   }
@@ -13878,7 +13878,7 @@ LONGLONG DetectBoardAndLoadVolLim()
   v66 = 8 * (v19 + v18);
   v211 = v65;
   v67 = (unsigned int)(v65 << 6);
-  sub_140021A40((__m128 *)&v226[v18], 0, (v65 << 6) - v18);
+  RtlFillMemory((__m128 *)&v226[v18], 0, (v65 << 6) - v18);
   v226[HIDWORD(v225)] = 0x80;
   v226[v67 - 1] = v66;
   v226[v67 - 2] = BYTE1(v66);
@@ -14006,7 +14006,7 @@ LONGLONG DetectBoardAndLoadVolLim()
   }
   while ( v104 < 0x40 );
   v109 = v89 + 66;
-  sub_140021A40((__m128 *)&dword_14002E8E0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E8E0, 0, 0x100u);
   v110 = v89 + 67;
   v111 = (char *)((char *)&dword_14002E8E0 - (char *)(v89 + 66));
   v112 = dword_14002E7E0;
@@ -14059,7 +14059,7 @@ LONGLONG DetectBoardAndLoadVolLim()
   v219 = (char *)v89 - (char *)&unk_14002E9E4;
   do
   {
-    sub_140021A40((__m128 *)&dword_14002E9E0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E9E0, 0, 0x100u);
     v131 = &dword_14002E8E0;
     for ( kk = 64; kk != 0; --kk )
     {
@@ -14101,7 +14101,7 @@ LONGLONG DetectBoardAndLoadVolLim()
       ++v131;
     }
     v150 = &dword_14002E8E0;
-    sub_140021A40((__m128 *)&dword_14002E8E0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002E8E0, 0, 0x100u);
     v151 = &dword_14002E9E0;
     for ( nn = 64; nn != 0; --nn )
     {
@@ -14146,7 +14146,7 @@ LONGLONG DetectBoardAndLoadVolLim()
     --v215;
   }
   while ( v215 != 0 );
-  sub_140021A40((__m128 *)&dword_14002E9E0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002E9E0, 0, 0x100u);
   v171 = (unsigned int *)&unk_14002E7E4;
   for ( i2 = 64; i2 != 0; --i2 )
   {
@@ -14233,8 +14233,8 @@ LONGLONG DetectBoardAndLoadVolLim()
     v197 = (ULONGLONG *)((char *)v197 + 1);
     v198 |= (UCHAR)~v200;
   }
-  if ( (v198 | (unsigned int)sub_140021F00(v197, (LONGLONG)&unk_1400242E0, 0x14u)) != 0
-    || (unsigned int)sub_140021F00((ULONGLONG *)v232, (LONGLONG)v227, 0x20u) != 0 )
+  if ( (v198 | (unsigned int)RtlCompareMemory(v197, (LONGLONG)&unk_1400242E0, 0x14u)) != 0
+    || (unsigned int)RtlCompareMemory((ULONGLONG *)v232, (LONGLONG)v227, 0x20u) != 0 )
   {
 LABEL_112:
     v209 = -2000;
@@ -14271,7 +14271,7 @@ LABEL_112:
     v209 = v213;
   }
   if ( v2 != nullptr )
-    sub_14001FC34((void **)v2);
+    FreeSofObject((void **)v2);
   return v209;
 }
 
@@ -14313,7 +14313,7 @@ NTSTATUS __fastcall ReadSystemProductName(char *a1)
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, 0x110u);
+    RtlFillMemory(PoolWithTag, 0, 0x110u);
 LABEL_6:
     RtlInitUnicodeString(&ValueName, L"SystemProductName");
     v5 = ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, v4, 0x110u, &ResultLength);
@@ -14323,7 +14323,7 @@ LABEL_6:
       {
         _mm_lfence();
         *(ULONGLONG *)a1 = 0;
-        sub_140021C40(a1, &v4->m128_i8[12], v4->m128_u32[2]);
+        RtlCopyMemory(a1, &v4->m128_i8[12], v4->m128_u32[2]);
       }
       else
       {
@@ -14374,7 +14374,7 @@ NTSTATUS __fastcall ReadSystemSKU(char *a1)
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, 0x110u);
+    RtlFillMemory(PoolWithTag, 0, 0x110u);
 LABEL_6:
     RtlInitUnicodeString(&ValueName, L"SystemSKU");
     v5 = ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, v4, 0x110u, &ResultLength);
@@ -14384,7 +14384,7 @@ LABEL_6:
       {
         _mm_lfence();
         *(ULONGLONG *)a1 = 0;
-        sub_140021C40(a1, &v4->m128_i8[12], v4->m128_u32[2]);
+        RtlCopyMemory(a1, &v4->m128_i8[12], v4->m128_u32[2]);
       }
       else
       {
@@ -14530,7 +14530,7 @@ void __fastcall CallbackFunction(ULONGLONG *CallbackContext, char *Argument1, UL
     memset(v6, 0, sizeof(v6));
     if ( v4 < 0x30 )
       v5 = v4;
-    sub_140021C40((char *)v6, Argument1, v5);
+    RtlCopyMemory((char *)v6, Argument1, v5);
     qmemcpy(v7, v6, sizeof(v7));
     sub_14001781C(CallbackContext, (LONGLONG)v7);
   }
@@ -14570,15 +14570,15 @@ char __fastcall CheckFirmwarePanic(LONGLONG a1)
   int v9; // eax
   int v10; // eax
 
-  v2 = sub_14000233C(a1, 0xD4u);
-  v3 = sub_14000233C(a1, 0xC0u);
-  sub_14000233C(a1, 0xC8u);
-  sub_14000233C(a1, 0xD0u);
+  v2 = HdaRegRead32(a1, 0xD4u);
+  v3 = HdaRegRead32(a1, 0xC0u);
+  HdaRegRead32(a1, 0xC8u);
+  HdaRegRead32(a1, 0xD0u);
   v4 = 0;
   if ( v2 < 0 )
   {
-    v5 = sub_14000233C(a1, 0xE8u);
-    sub_14000234C(a1, 0xE8u, v5 & 0xFFFFFFFD);
+    v5 = HdaRegRead32(a1, 0xE8u);
+    HdaRegWrite32(a1, 0xE8u, v5 & 0xFFFFFFFD);
     v4 = 1;
     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32FirmwareLoaded != 0 )
     {
@@ -14586,10 +14586,10 @@ char __fastcall CheckFirmwarePanic(LONGLONG a1)
       v6 = ((struct CSAUDIO_CONTEXT *)a1)->u32PanicCode;
       if ( v6 != 0 && *(UCHAR *)(v6 + 48) == 0 )
         *(UCHAR *)(v6 + 48) = 1;
-      v7 = sub_14000233C(a1, 0xD4u);
-      sub_14000234C(a1, 0xD4u, v7 | 0x80000000);
-      v8 = sub_14000233C(a1, 0xE8u);
-      sub_14000234C(a1, 0xE8u, v8 | 2);
+      v7 = HdaRegRead32(a1, 0xD4u);
+      HdaRegWrite32(a1, 0xD4u, v7 | 0x80000000);
+      v8 = HdaRegRead32(a1, 0xE8u);
+      HdaRegWrite32(a1, 0xE8u, v8 | 2);
     }
   }
   if ( v3 < 0 )
@@ -14598,10 +14598,10 @@ char __fastcall CheckFirmwarePanic(LONGLONG a1)
       DbgPrint("SOF firmware Paniced!!!");
     else
       sub_1400181B4(a1);
-    v9 = sub_14000233C(a1, 0xC0u);
-    sub_14000234C(a1, 0xC0u, v9 | 0x80000000);
-    v10 = sub_14000233C(a1, 0xC4u);
-    sub_14000234C(a1, 0xC4u, v10 | 0x80000000);
+    v9 = HdaRegRead32(a1, 0xC0u);
+    HdaRegWrite32(a1, 0xC0u, v9 | 0x80000000);
+    v10 = HdaRegRead32(a1, 0xC4u);
+    HdaRegWrite32(a1, 0xC4u, v10 | 0x80000000);
     return 1;
   }
   return v4;
@@ -14612,7 +14612,7 @@ char __fastcall CheckFirmwarePanic(LONGLONG a1)
 LONGLONG __fastcall sub_140017C58(LONGLONG a1, LONGLONG a2)
 {
   sub_140017CC8(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_BF8, *(ULONG *)(a2 + 16), *(char **)a2);
-  sub_14000234C(a1, 0xD0u, 0x80000000);
+  HdaRegWrite32(a1, 0xD0u, 0x80000000);
   return 0;
 }
 
@@ -14711,7 +14711,7 @@ LONGLONG __fastcall sub_140017D4C(LONGLONG a1, int a2)
   v5 = 0;
   v3 = 0x4008000000000020LL;
   v4 = a2;
-  result = sub_140018204(a1, (LONGLONG)&v3, 0x20u, (int)v7, 12, 1);
+  result = IpcSendCommand(a1, (LONGLONG)&v3, 0x20u, (int)v7, 12, 1);
   if ( v7[2] != 0 )
     return 3221225858LL;
   return result;
@@ -14812,7 +14812,7 @@ __m128 *__fastcall sub_140017F04(LONGLONG a1)
   if ( result == nullptr )
     return result;
   if ( byte_14002D960 == 0 )
-    sub_140021A40(result, 0, 0x1000u);
+    RtlFillMemory(result, 0, 0x1000u);
   for ( i = 1; ; i = 12 )
   {
     sub_140017C90(a1, v5, v3, i);
@@ -14848,7 +14848,7 @@ LABEL_12:
   result = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x180u, 0x5341534Du);
   v10 = result;
   if ( byte_14002D960 == 0 && result != nullptr )
-    result = (__m128 *)sub_140021A40(result, 0, 0x180u);
+    result = (__m128 *)RtlFillMemory(result, 0, 0x180u);
   ((struct CSAUDIO_CONTEXT *)a1)->f_C50 = v10;
   *(ULONGLONG *)(a1 + 3136) = 384;
   ((struct CSAUDIO_CONTEXT *)a1)->f_BD4 = 1;
@@ -14981,8 +14981,8 @@ __m128 *__fastcall sub_1400181B4(LONGLONG a1)
 }
 
 
-// ===== sub_140018204 @ 0x140018204 =====
-LONGLONG sub_140018204(LONGLONG a1, LONGLONG a2, ULONGLONG a3, LONGLONG a4, LONGLONG a5, char a6, ...)
+// ===== IpcSendCommand @ 0x140018204 =====
+LONGLONG IpcSendCommand(LONGLONG a1, LONGLONG a2, ULONGLONG a3, LONGLONG a4, LONGLONG a5, char a6, ...)
 {
   LONGLONG result; // rax
   unsigned int v11; // ebx
@@ -14998,7 +14998,7 @@ LONGLONG sub_140018204(LONGLONG a1, LONGLONG a2, ULONGLONG a3, LONGLONG a4, LONG
       qword_14002DBC0,
       ((struct CSAUDIO_CONTEXT *)a1)->f_C88,
       0);
-    v11 = sub_1400182E8(a1, a2, a3, a4, a5);
+    v11 = IpcSendCommandCore(a1, a2, a3, a4, a5);
     (*(void (__fastcall **)(LONGLONG, ULONGLONG))(qword_14002DBB8 + 2512))(qword_14002DBC0, ((struct CSAUDIO_CONTEXT *)a1)->f_C88);
     return v11;
   }
@@ -15010,8 +15010,8 @@ LONGLONG sub_140018204(LONGLONG a1, LONGLONG a2, ULONGLONG a3, LONGLONG a4, LONG
 }
 
 
-// ===== sub_1400182E8 @ 0x1400182e8 =====
-LONGLONG __fastcall sub_1400182E8(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a4, LONGLONG a5)
+// ===== IpcSendCommandCore @ 0x1400182e8 =====
+LONGLONG __fastcall IpcSendCommandCore(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a4, LONGLONG a5)
 {
   LONGLONG v5; // rax
   LONGLONG v6; // rbx
@@ -15050,7 +15050,7 @@ LONGLONG __fastcall sub_1400182E8(LONGLONG a1, LONGLONG a2, LONGLONG a3, char *a
     if ( *(ULONGLONG *)(v6 + 24) != 0 )
     {
       _mm_lfence();
-      sub_140021C40(a4, *(char **)(v6 + 8), *(ULONGLONG *)(v6 + 24));
+      RtlCopyMemory(a4, *(char **)(v6 + 8), *(ULONGLONG *)(v6 + 24));
       v11 = 0;
     }
   }
@@ -15083,15 +15083,15 @@ char __fastcall ReportFirmwarePanic(LONGLONG a1)
   int v9; // eax
   int v10; // eax
 
-  v2 = sub_14000233C(a1, 0x4Cu);
-  v3 = sub_14000233C(a1, 0x40u);
-  sub_14000233C(a1, 0x48u);
-  sub_14000233C(a1, 0x44u);
+  v2 = HdaRegRead32(a1, 0x4Cu);
+  v3 = HdaRegRead32(a1, 0x40u);
+  HdaRegRead32(a1, 0x48u);
+  HdaRegRead32(a1, 0x44u);
   v4 = 0;
   if ( (v2 & 0x40000000) != 0 )
   {
-    v5 = sub_14000233C(a1, 0x50u);
-    sub_14000234C(a1, 0x50u, v5 & 0xFFFFFFFD);
+    v5 = HdaRegRead32(a1, 0x50u);
+    HdaRegWrite32(a1, 0x50u, v5 & 0xFFFFFFFD);
     v4 = 1;
     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32FirmwareLoaded != 0 )
     {
@@ -15099,10 +15099,10 @@ char __fastcall ReportFirmwarePanic(LONGLONG a1)
       v6 = ((struct CSAUDIO_CONTEXT *)a1)->u32PanicCode;
       if ( v6 != 0 && *(UCHAR *)(v6 + 48) == 0 )
         *(UCHAR *)(v6 + 48) = 1;
-      v7 = sub_14000233C(a1, 0x4Cu);
-      sub_14000234C(a1, 0x4Cu, v7 | 0x40000000);
-      v8 = sub_14000233C(a1, 0x50u);
-      sub_14000234C(a1, 0x50u, v8 | 2);
+      v7 = HdaRegRead32(a1, 0x4Cu);
+      HdaRegWrite32(a1, 0x4Cu, v7 | 0x40000000);
+      v8 = HdaRegRead32(a1, 0x50u);
+      HdaRegWrite32(a1, 0x50u, v8 | 2);
     }
   }
   if ( v3 < 0 )
@@ -15111,10 +15111,10 @@ char __fastcall ReportFirmwarePanic(LONGLONG a1)
       DbgPrint("SOF firmware Paniced!!!");
     else
       sub_1400181B4(a1);
-    v9 = sub_14000233C(a1, 0x40u);
-    sub_14000234C(a1, 0x40u, v9 | 0x80000000);
-    v10 = sub_14000233C(a1, 0x50u);
-    sub_14000234C(a1, 0x50u, v10 | 1);
+    v9 = HdaRegRead32(a1, 0x40u);
+    HdaRegWrite32(a1, 0x40u, v9 | 0x80000000);
+    v10 = HdaRegRead32(a1, 0x50u);
+    HdaRegWrite32(a1, 0x50u, v10 | 1);
     return 1;
   }
   return v4;
@@ -15125,7 +15125,7 @@ char __fastcall ReportFirmwarePanic(LONGLONG a1)
 LONGLONG __fastcall sub_14001854C(LONGLONG a1, LONGLONG a2)
 {
   sub_140017CC8(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_BF8, *(ULONG *)(a2 + 16), *(char **)a2);
-  sub_14000234C(a1, 0x48u, 0x80000000);
+  HdaRegWrite32(a1, 0x48u, 0x80000000);
   return 0;
 }
 
@@ -15154,13 +15154,13 @@ LONGLONG __fastcall sub_140018584(LONGLONG a1, char *a2)
       }
       else
       {
-        sub_140021A40(PoolWithTag, 0, v5);
+        RtlFillMemory(PoolWithTag, 0, v5);
         ((struct CSAUDIO_CONTEXT *)a1)->pBufVolLim = v8;
       }
-      sub_140021C40(v8, a2, *(unsigned int *)a2);
+      RtlCopyMemory(v8, a2, *(unsigned int *)a2);
       return 0;
     }
-    if ( (unsigned int)sub_140021F00(v4, (LONGLONG)a2, (unsigned int)v5) == 0 )
+    if ( (unsigned int)RtlCompareMemory(v4, (LONGLONG)a2, (unsigned int)v5) == 0 )
       return 0;
   }
   return 4294967274LL;
@@ -15205,8 +15205,8 @@ LABEL_9:
 }
 
 
-// ===== sub_1400186E4 @ 0x1400186e4 =====
-LONGLONG __fastcall sub_1400186E4(LONGLONG a1, int a2, int a3)
+// ===== HdaSetConverterFormat @ 0x1400186e4 =====
+LONGLONG __fastcall HdaSetConverterFormat(LONGLONG a1, int a2, int a3)
 {
   LONGLONG result; // rax
   ULONG v4[4]; // [rsp+30h] [rbp-38h] BYREF
@@ -15216,7 +15216,7 @@ LONGLONG __fastcall sub_1400186E4(LONGLONG a1, int a2, int a3)
   v4[0] = 16;
   v4[1] = 805502976;
   v4[3] = a3;
-  result = sub_140018204(a1, (LONGLONG)v4, 0x10u, (LONGLONG)v5, 12, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v4, 0x10u, (LONGLONG)v5, 12, 0);
   if ( v5[2] != 0 )
     return 3221225858LL;
   return result;
@@ -15242,7 +15242,7 @@ LONGLONG __fastcall sub_140018758(LONGLONG a1, unsigned int a2, unsigned int a3)
   v7 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x9Cu);
+  RtlFillMemory(PoolWithTag, 0, 0x9Cu);
   v7->m128_i32[0] = 156;
   v7->m128_i32[1] = 805371904;
   v7->m128_i32[2] = a2;
@@ -15257,7 +15257,7 @@ LONGLONG __fastcall sub_140018758(LONGLONG a1, unsigned int a2, unsigned int a3)
   *(__m128 *)((char *)v7 + 116) = v11;
   *(ULONGLONG *)((char *)v7[8].m128_u64 + 4) = 0;
   *(__m128 *)((char *)&v7[8] + 12) = xmmword_140024460[0];
-  v9 = sub_140018204(a1, (LONGLONG)v7, v7->m128_u32[0], (LONGLONG)v12, 20, 0);
+  v9 = IpcSendCommand(a1, (LONGLONG)v7, v7->m128_u32[0], (LONGLONG)v12, 20, 0);
   if ( v13 != 0 )
     v9 = -1073741438;
   ExFreePool(v7);
@@ -15265,8 +15265,8 @@ LONGLONG __fastcall sub_140018758(LONGLONG a1, unsigned int a2, unsigned int a3)
 }
 
 
-// ===== sub_1400188C8 @ 0x1400188c8 =====
-LONGLONG __fastcall sub_1400188C8(LONGLONG a1, int a2, int a3, int a4)
+// ===== IpcWriteAndWait @ 0x1400188c8 =====
+LONGLONG __fastcall IpcWriteAndWait(LONGLONG a1, int a2, int a3, int a4)
 {
   int v4; // eax
   LONGLONG result; // rax
@@ -15288,15 +15288,15 @@ LONGLONG __fastcall sub_1400188C8(LONGLONG a1, int a2, int a3, int a4)
   v6[0] = 44;
   v6[3] = 12;
   v9 = v4;
-  result = sub_140018204(a1, (LONGLONG)v6, 0x2Cu, (LONGLONG)v11, 20, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v6, 0x2Cu, (LONGLONG)v11, 20, 0);
   if ( v12 != 0 )
     return 3221225858LL;
   return result;
 }
 
 
-// ===== sub_140018960 @ 0x140018960 =====
-LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5, int a6, int a7)
+// ===== IpcAllocAndSend @ 0x140018960 =====
+LONGLONG __fastcall IpcAllocAndSend(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5, int a6, int a7)
 {
   __m128 *PoolWithTag; // rax
   __m128 *v12; // rdi
@@ -15308,7 +15308,7 @@ LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v12 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x60u);
+  RtlFillMemory(PoolWithTag, 0, 0x60u);
   v12->m128_i32[3] = 2;
   v12->m128_i32[1] = 805371904;
   v12->m128_i32[0] = 96;
@@ -15325,7 +15325,7 @@ LONGLONG __fastcall sub_140018960(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v12[4].m128_i32[1] = a6;
   v12[4].m128_i32[2] = a7;
   v12[5] = xmmword_140024430[0];
-  v14 = sub_140018204(a1, (LONGLONG)v12, 0x60u, (LONGLONG)v15, 20, 0);
+  v14 = IpcSendCommand(a1, (LONGLONG)v12, 0x60u, (LONGLONG)v15, 20, 0);
   if ( v16 != 0 )
     v14 = -1073741438;
   ExFreePool(v12);
@@ -15357,7 +15357,7 @@ LONGLONG __fastcall sub_140018A98(LONGLONG a1, unsigned int a2, unsigned int a3,
   v8 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x9Cu);
+  RtlFillMemory(PoolWithTag, 0, 0x9Cu);
   v8->m128_i32[0] = 156;
   v8->m128_i32[1] = 805371904;
   v8->m128_i32[2] = a2;
@@ -15372,7 +15372,7 @@ LONGLONG __fastcall sub_140018A98(LONGLONG a1, unsigned int a2, unsigned int a3,
   *(__m128 *)((char *)v8 + 116) = v12;
   *(ULONGLONG *)((char *)v8[8].m128_u64 + 4) = 0;
   *(__m128 *)((char *)&v8[8] + 12) = xmmword_140024460[0];
-  v10 = sub_140018204(a1, (LONGLONG)v8, v8->m128_u32[0], (LONGLONG)v13, 20, 0);
+  v10 = IpcSendCommand(a1, (LONGLONG)v8, v8->m128_u32[0], (LONGLONG)v13, 20, 0);
   if ( v14 != 0 )
     v10 = -1073741438;
   ExFreePool(v8);
@@ -15393,7 +15393,7 @@ LONGLONG __fastcall sub_140018C10(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v10 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x5Cu);
+  RtlFillMemory(PoolWithTag, 0, 0x5Cu);
   v10->m128_i32[1] = 805371904;
   v10->m128_i32[0] = 92;
   v10->m128_i32[2] = a2;
@@ -15408,7 +15408,7 @@ LONGLONG __fastcall sub_140018C10(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
     v10[2].m128_i32[1] = 2;
   v10[4].m128_i32[0] = a5;
   *(__m128 *)((char *)&v10[4] + 12) = xmmword_140024420[0];
-  v12 = sub_140018204(a1, (LONGLONG)v10, 0x5Cu, (LONGLONG)v13, 20, 0);
+  v12 = IpcSendCommand(a1, (LONGLONG)v10, 0x5Cu, (LONGLONG)v13, 20, 0);
   if ( v14 != 0 )
     v12 = -1073741438;
   ExFreePool(v10);
@@ -15416,8 +15416,8 @@ LONGLONG __fastcall sub_140018C10(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
 }
 
 
-// ===== sub_140018D38 @ 0x140018d38 =====
-LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
+// ===== IpcTransferBlock @ 0x140018d38 =====
+LONGLONG __fastcall IpcTransferBlock(LONGLONG a1, int a2, int a3)
 {
   _OWORD v3; // xmm0
   char **v4; // r8
@@ -15722,7 +15722,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   v20 = *v4;
   if ( v18 < 0x40 )
     v19 = v18;
-  sub_140021C40(v254, *v4, (unsigned int)v19);
+  RtlCopyMemory(v254, *v4, (unsigned int)v19);
   v21 = 4;
   v22 = v18 + HIDWORD(v253);
   if ( v18 + HIDWORD(v253) >= 0x40 )
@@ -15874,7 +15874,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       v44 = v232;
     }
     v22 = v44 & 0x3F;
-    sub_140021C40(v254, &v235[v43 << 6], v22);
+    RtlCopyMemory(v254, &v235[v43 << 6], v22);
     v23 = (v43 << 6) + v253 + 64;
     v253 = (ULONG)(v23);
   }
@@ -15887,7 +15887,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   v66 = 8 * (v23 + v22);
   v238 = v65;
   v67 = (unsigned int)(v65 << 6);
-  sub_140021A40((__m128 *)&v254[v22], 0, (v65 << 6) - v22);
+  RtlFillMemory((__m128 *)&v254[v22], 0, (v65 << 6) - v22);
   v254[HIDWORD(v253)] = 0x80;
   v254[v67 - 1] = v66;
   v254[v67 - 2] = BYTE1(v66);
@@ -16015,7 +16015,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   }
   while ( v102 < 0x40 );
   v107 = v240 + 66;
-  sub_140021A40((__m128 *)&dword_14002EBE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002EBE0, 0, 0x100u);
   v108 = v240 + 67;
   v109 = dword_14002EAE0;
   for ( jj = 64; jj != 0; --jj )
@@ -16061,7 +16061,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   }
   for ( mm = 8; mm != 0; --mm )
   {
-    sub_140021A40((__m128 *)&dword_14002ECE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002ECE0, 0, 0x100u);
     v123 = &dword_14002EBE0;
     for ( nn = 64; nn != 0; --nn )
     {
@@ -16101,7 +16101,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       ++v123;
     }
     v139 = &dword_14002EBE0;
-    sub_140021A40((__m128 *)&dword_14002EBE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002EBE0, 0, 0x100u);
     v140 = &dword_14002ECE0;
     for ( i2 = 64; i2 != 0; --i2 )
     {
@@ -16141,7 +16141,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       ++v140;
     }
   }
-  sub_140021A40((__m128 *)&dword_14002ECE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002ECE0, 0, 0x100u);
   v156 = (unsigned int *)&unk_14002EAE4;
   for ( i4 = 64; i4 != 0; --i4 )
   {
@@ -16224,9 +16224,9 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
     v180 = (ULONGLONG *)((char *)v180 + 1);
     v181 |= (UCHAR)~v183;
   }
-  if ( ((unsigned int)sub_140021F00(v180, a1 + 24, 0x14u) | v181) != 0 )
+  if ( ((unsigned int)RtlCompareMemory(v180, a1 + 24, 0x14u) | v181) != 0 )
     goto LABEL_147;
-  if ( (unsigned int)sub_140021F00((ULONGLONG *)v263, (LONGLONG)v255, 0x20u) != 0 )
+  if ( (unsigned int)RtlCompareMemory((ULONGLONG *)v263, (LONGLONG)v255, 0x20u) != 0 )
     goto LABEL_147;
   v184 = v241;
   if ( v241[4] != 3 )
@@ -16236,9 +16236,9 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
     v185 = v241[5];
     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32ChipId != v185 )
       goto LABEL_147;
-    sub_140021A40((__m128 *)v265, 0, 0x100u);
-    sub_140021C40(v265, (char *)v241 + (long)v241[6], v241[7]);
-    sub_140021A40((__m128 *)Str1, 0, 0x200u);
+    RtlFillMemory((__m128 *)v265, 0, 0x100u);
+    RtlCopyMemory(v265, (char *)v241 + (long)v241[6], v241[7]);
+    RtlFillMemory((__m128 *)Str1, 0, 0x200u);
     v186 = -1;
     v187 = -1;
     v188 = 0;
@@ -16367,9 +16367,9 @@ LABEL_116:
           v213 = v186;
         }
 LABEL_132:
-        sub_140021A40((__m128 *)v265, 0, 0x200u);
-        sub_140021C40(v265, (char *)Str1, 2LL * v204);
-        sub_140021C40(&v265[2 * v204], (char *)&Str1[v207], 2LL * (v213 - v207));
+        RtlFillMemory((__m128 *)v265, 0, 0x200u);
+        RtlCopyMemory(v265, (char *)Str1, 2LL * v204);
+        RtlCopyMemory(&v265[2 * v204], (char *)&Str1[v207], 2LL * (v213 - v207));
         v215 = Str1;
         v216 = v265;
         do
@@ -16412,8 +16412,8 @@ LABEL_132:
   }
   if ( (v184[3] & 2) == 0 )
     goto LABEL_144;
-  sub_140021A40(&v260, 0, 0x40u);
-  sub_140021C40((char *)&v260, (char *)v184 + (long)v184[8], v184[9]);
+  RtlFillMemory(&v260, 0, 0x40u);
+  RtlCopyMemory((char *)&v260, (char *)v184 + (long)v184[8], v184[9]);
   v227 = (UCHAR *)(a1 + 344);
   do
   {
@@ -16444,7 +16444,7 @@ LABEL_144:
     v245[1] = 806354944;
     v245[0] = 48;
     v249 = 1;
-    result = sub_140018204(a1, (LONGLONG)v245, 0x30u, (LONGLONG)v256, 20, 0);
+    result = IpcSendCommand(a1, (LONGLONG)v245, 0x30u, (LONGLONG)v256, 20, 0);
     if ( LODWORD(v256[1]) != 0 )
       return 3221225858LL;
   }
@@ -16465,7 +16465,7 @@ LONGLONG __fastcall sub_14001A024(LONGLONG a1, unsigned int a2, unsigned int a3)
   v7 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x8Cu);
+  RtlFillMemory(PoolWithTag, 0, 0x8Cu);
   v7->m128_i32[0] = 140;
   v7->m128_i32[1] = 805371904;
   v7[4].m128_i32[0] = 24;
@@ -16481,7 +16481,7 @@ LONGLONG __fastcall sub_14001A024(LONGLONG a1, unsigned int a2, unsigned int a3)
   *(ULONGLONG *)((char *)&v7[6].m128_u64[1] + 4) = -65280;
   *(ULONGLONG *)((char *)v7[7].m128_u64 + 4) = -4244504320LL;
   *(__m128 *)((char *)&v7[6] + v7[4].m128_u32[0] + 4) = xmmword_140024450[0];
-  v9 = sub_140018204(a1, (LONGLONG)v7, v7->m128_u32[0], (LONGLONG)v10, 20, 0, -65280, -4244504320LL);
+  v9 = IpcSendCommand(a1, (LONGLONG)v7, v7->m128_u32[0], (LONGLONG)v10, 20, 0, -65280, -4244504320LL);
   if ( v11 != 0 )
     v9 = -1073741438;
   ExFreePool(v7);
@@ -16502,7 +16502,7 @@ LONGLONG __fastcall sub_14001A17C(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v10 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x64u);
+  RtlFillMemory(PoolWithTag, 0, 0x64u);
   v10->m128_i32[1] = 805371904;
   v10[2].m128_i32[1] = 2;
   v10->m128_i32[0] = 100;
@@ -16519,7 +16519,7 @@ LONGLONG __fastcall sub_14001A17C(LONGLONG a1, LONG a2, LONG a3, LONG a4, int a5
   v10[4].m128_i32[1] = 0;
   v10[4].m128_i32[2] = 0x10000;
   *(__m128 *)((char *)&v10[5] + 4) = xmmword_140024440[0];
-  v12 = sub_140018204(a1, (LONGLONG)v10, 0x64u, (LONGLONG)v13, 20, 0);
+  v12 = IpcSendCommand(a1, (LONGLONG)v10, 0x64u, (LONGLONG)v13, 20, 0);
   if ( v14 != 0 )
     v12 = -1073741438;
   ExFreePool(v10);
@@ -16548,7 +16548,7 @@ LONGLONG __fastcall sub_14001A2B8(LONGLONG a1, unsigned int a2, unsigned int a3,
   v12 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x94u);
+  RtlFillMemory(PoolWithTag, 0, 0x94u);
   v12->m128_i32[0] = 148;
   v12[4].m128_i32[0] = 32;
   v12->m128_i32[1] = 805371904;
@@ -16566,7 +16566,7 @@ LONGLONG __fastcall sub_14001A2B8(LONGLONG a1, unsigned int a2, unsigned int a3,
   *(ULONGLONG *)((char *)v12[7].m128_u64 + 4) = 2;
   *(ULONGLONG *)((char *)&v12[7].m128_u64[1] + 4) = 12;
   *(__m128 *)((char *)v12 + (long)v12[4].m128_u32[0] + 100) = v10;
-  v14 = sub_140018204(a1, (LONGLONG)v12, v12->m128_u32[0], (LONGLONG)v15, 20, 0);
+  v14 = IpcSendCommand(a1, (LONGLONG)v12, v12->m128_u32[0], (LONGLONG)v15, 20, 0);
   if ( v16 != 0 )
     v14 = -1073741438;
   ExFreePool(v12);
@@ -16574,8 +16574,8 @@ LONGLONG __fastcall sub_14001A2B8(LONGLONG a1, unsigned int a2, unsigned int a3,
 }
 
 
-// ===== sub_14001A424 @ 0x14001a424 =====
-LONGLONG __fastcall sub_14001A424(LONGLONG a1, int a2, int a3)
+// ===== HdaSetStreamFormat @ 0x14001a424 =====
+LONGLONG __fastcall HdaSetStreamFormat(LONGLONG a1, int a2, int a3)
 {
   int v3; // r8d
   LONGLONG result; // rax
@@ -16604,7 +16604,7 @@ LONGLONG __fastcall sub_14001A424(LONGLONG a1, int a2, int a3)
   }
   v6 = ((ULONGLONG)(ULONG)v6) | ((ULONGLONG)(a2) << 32);
   v5 = 12;
-  result = sub_140018204(a1, (LONGLONG)&v5, 0xCu, (LONGLONG)v7, 12, 0);
+  result = IpcSendCommand(a1, (LONGLONG)&v5, 0xCu, (LONGLONG)v7, 12, 0);
   if ( v8 != 0 )
     return 3221225858LL;
   return result;
@@ -16621,15 +16621,15 @@ LONGLONG __fastcall sub_14001A4BC(LONGLONG a1, int a2)
   v3[1] = 1610809344;
   v3[0] = 12;
   v3[2] = a2;
-  result = sub_140018204(a1, (LONGLONG)v3, 0xCu, (LONGLONG)v4, 20, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v3, 0xCu, (LONGLONG)v4, 20, 0);
   if ( v4[2] != 0 )
     return 3221225858LL;
   return result;
 }
 
 
-// ===== sub_14001A524 @ 0x14001a524 =====
-LONGLONG __fastcall sub_14001A524(LONGLONG a1, int a2)
+// ===== IpcSetStreamParams @ 0x14001a524 =====
+LONGLONG __fastcall IpcSetStreamParams(LONGLONG a1, int a2)
 {
   LONGLONG result; // rax
   ULONG v3[4]; // [rsp+30h] [rbp-38h] BYREF
@@ -16638,7 +16638,7 @@ LONGLONG __fastcall sub_14001A524(LONGLONG a1, int a2)
   v3[0] = 12;
   v3[2] = a2;
   v3[1] = 806551552;
-  result = sub_140018204(a1, (LONGLONG)v3, 0xCu, (LONGLONG)v4, 12, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v3, 0xCu, (LONGLONG)v4, 12, 0);
   if ( v4[2] != 0 )
     return 3221225858LL;
   return result;
@@ -16668,7 +16668,7 @@ LONGLONG __fastcall sub_14001A588(LONGLONG a1, unsigned int a2, LONGLONG a3, uns
   v10 = PoolWithTag;
   if ( PoolWithTag == nullptr )
     return 3221225495LL;
-  sub_140021A40(PoolWithTag, 0, 0x180u);
+  RtlFillMemory(PoolWithTag, 0, 0x180u);
   v10->m128_i32[3] = a2;
   v10[1].m128_i32[1] = v8;
   v10->m128_i32[1] = 1342373888;
@@ -16692,8 +16692,8 @@ LONGLONG __fastcall sub_14001A588(LONGLONG a1, unsigned int a2, LONGLONG a3, uns
     v10[3].m128_i32[2] = v16;
     v10[3].m128_i32[3] = v13;
     v10->m128_i32[0] = v16 + 124;
-    sub_140021C40(&v10[7].m128_i8[12], (char *)(v17 + v11), v16);
-    v12 = sub_1400182E8(a1, (LONGLONG)v10, v10->m128_u32[0], (char *)v10, v10->m128_u32[0]);
+    RtlCopyMemory(&v10[7].m128_i8[12], (char *)(v17 + v11), v16);
+    v12 = IpcSendCommandCore(a1, (LONGLONG)v10, v10->m128_u32[0], (char *)v10, v10->m128_u32[0]);
     if ( v12 < 0 )
       break;
     ++i;
@@ -16714,7 +16714,7 @@ LONGLONG __fastcall sub_14001A740(LONGLONG a1, int a2, int a3)
   v4[0] = 12;
   v4[2] = a2;
   v4[1] = a3 != 0 ? 1610874880 : 1610940416;
-  result = sub_140018204(a1, (LONGLONG)v4, 0xCu, (LONGLONG)v5, 12, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v4, 0xCu, (LONGLONG)v5, 12, 0);
   if ( v5[2] != 0 )
     return 3221225858LL;
   return result;
@@ -16750,9 +16750,9 @@ LABEL_4:
       }
       else if ( v11 != nullptr )
       {
-        sub_140021A40(v11, 0, v4);
+        RtlFillMemory(v11, 0, v4);
 LABEL_7:
-        sub_140021A40(v10, 0, v4);
+        RtlFillMemory(v10, 0, v4);
         v10->m128_i32[0] = v4;
         v10->m128_i32[1] = 1342242816;
         v13 = 0;
@@ -16770,7 +16770,7 @@ LABEL_7:
           }
           while ( v13 < a3 );
         }
-        v15 = sub_140018204(a1, (LONGLONG)v10, v10->m128_u32[0], (LONGLONG)v12, v4, 0);
+        v15 = IpcSendCommand(a1, (LONGLONG)v10, v10->m128_u32[0], (LONGLONG)v12, v4, 0);
         if ( v12->m128_i32[2] != 0 )
           v15 = -1073741438;
         ExFreePool(v12);
@@ -16784,7 +16784,7 @@ LABEL_13:
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, v4);
+    RtlFillMemory(PoolWithTag, 0, v4);
     goto LABEL_4;
   }
   return 3221225495LL;
@@ -17107,7 +17107,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
   v22 = *v8;
   if ( v20 < 0x40 )
     v21 = v20;
-  sub_140021C40(v267, *v8, (unsigned int)v21);
+  RtlCopyMemory(v267, *v8, (unsigned int)v21);
   v23 = 4;
   v24 = v20 + HIDWORD(v266);
   if ( v20 + HIDWORD(v266) >= 0x40 )
@@ -17259,7 +17259,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
       v46 = v237;
     }
     v24 = v46 & 0x3F;
-    sub_140021C40(v267, &v239[v45 << 6], v24);
+    RtlCopyMemory(v267, &v239[v45 << 6], v24);
     v25 = (v45 << 6) + v266 + 64;
     v266 = (ULONG)(v25);
   }
@@ -17272,7 +17272,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
   v68 = 8 * (v25 + v24);
   v242 = v67;
   v69 = (unsigned int)(v67 << 6);
-  sub_140021A40((__m128 *)&v267[v24], 0, (v67 << 6) - v24);
+  RtlFillMemory((__m128 *)&v267[v24], 0, (v67 << 6) - v24);
   v267[HIDWORD(v266)] = 0x80;
   v267[v69 - 1] = v68;
   v267[v69 - 2] = BYTE1(v68);
@@ -17400,7 +17400,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
   }
   while ( v104 < 0x40 );
   v109 = v244 + 66;
-  sub_140021A40((__m128 *)&dword_14002EBE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002EBE0, 0, 0x100u);
   v110 = v244 + 67;
   v111 = dword_14002EAE0;
   for ( jj = 64; jj != 0; --jj )
@@ -17446,7 +17446,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
   }
   for ( mm = 8; mm != 0; --mm )
   {
-    sub_140021A40((__m128 *)&dword_14002ECE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002ECE0, 0, 0x100u);
     v126 = &dword_14002EBE0;
     for ( nn = 64; nn != 0; --nn )
     {
@@ -17486,7 +17486,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
       ++v126;
     }
     v142 = &dword_14002EBE0;
-    sub_140021A40((__m128 *)&dword_14002EBE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002EBE0, 0, 0x100u);
     v143 = &dword_14002ECE0;
     for ( i2 = 64; i2 != 0; --i2 )
     {
@@ -17526,7 +17526,7 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
       ++v143;
     }
   }
-  sub_140021A40((__m128 *)&dword_14002ECE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002ECE0, 0, 0x100u);
   v159 = (unsigned int *)&unk_14002EAE4;
   for ( i4 = 64; i4 != 0; --i4 )
   {
@@ -17613,8 +17613,8 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
     v184 = (ULONGLONG *)((char *)v184 + 1);
     v185 |= (UCHAR)~v187;
   }
-  if ( ((unsigned int)sub_140021F00(v184, a1 + 24, 0x14u) | v185) == 0
-    && (unsigned int)sub_140021F00((ULONGLONG *)v276, (LONGLONG)v268, 0x20u) == 0 )
+  if ( ((unsigned int)RtlCompareMemory(v184, a1 + 24, 0x14u) | v185) == 0
+    && (unsigned int)RtlCompareMemory((ULONGLONG *)v276, (LONGLONG)v268, 0x20u) == 0 )
   {
     v188 = v245;
     if ( v245[4] == 3 )
@@ -17624,9 +17624,9 @@ LONGLONG __fastcall ValidateValidBits(LONGLONG a1, LONGLONG a2, int a3, LONGLONG
       v189 = v245[5];
       if ( ((struct CSAUDIO_CONTEXT *)a1)->u32ChipId == v189 )
       {
-        sub_140021A40((__m128 *)v278, 0, 0x100u);
-        sub_140021C40(v278, (char *)v245 + (long)v245[6], v245[7]);
-        sub_140021A40((__m128 *)Str1, 0, 0x200u);
+        RtlFillMemory((__m128 *)v278, 0, 0x100u);
+        RtlCopyMemory(v278, (char *)v245 + (long)v245[6], v245[7]);
+        RtlFillMemory((__m128 *)Str1, 0, 0x200u);
         v190 = -1;
         v191 = -1;
         v192 = 0;
@@ -17755,9 +17755,9 @@ LABEL_116:
               v217 = v190;
             }
 LABEL_132:
-            sub_140021A40((__m128 *)v278, 0, 0x200u);
-            sub_140021C40(v278, (char *)Str1, 2LL * v208);
-            sub_140021C40(&v278[2 * v208], (char *)&Str1[v211], 2LL * (v217 - v211));
+            RtlFillMemory((__m128 *)v278, 0, 0x200u);
+            RtlCopyMemory(v278, (char *)Str1, 2LL * v208);
+            RtlCopyMemory(&v278[2 * v208], (char *)&Str1[v211], 2LL * (v217 - v211));
             v219 = Str1;
             v220 = v278;
             do
@@ -17800,8 +17800,8 @@ LABEL_132:
 LABEL_143:
           if ( (v188[3] & 2) == 0 )
             goto LABEL_144;
-          sub_140021A40(&v273, 0, 0x40u);
-          sub_140021C40((char *)&v273, (char *)v188 + (long)v188[8], v188[9]);
+          RtlFillMemory(&v273, 0, 0x40u);
+          RtlCopyMemory((char *)&v273, (char *)v188 + (long)v188[8], v188[9]);
           v231 = (UCHAR *)(a1 + 344);
           do
           {
@@ -17815,7 +17815,7 @@ LABEL_143:
           if ( v233 == 0 )
           {
 LABEL_144:
-            sub_140021A40(&v250, 0, 0x6Cu);
+            RtlFillMemory(&v250, 0, 0x6Cu);
             v252 = (*(LONGLONG (__fastcall **)(LONGLONG, LONGLONG))(*(ULONGLONG *)a5 + 64LL))(a5, a4);
             v250.m128_u64[0] = 0x600100000000006CLL;
             v234 = *(USHORT *)(a2 + 48);
@@ -17842,7 +17842,7 @@ LABEL_145:
 LABEL_149:
             v258 = *(UCHAR *)(a2 + 40);
             v262 = 1;
-            result = sub_140018204(a1, (LONGLONG)&v250, 0x6Cu, (LONGLONG)v269, 20, 0);
+            result = IpcSendCommand(a1, (LONGLONG)&v250, 0x6Cu, (LONGLONG)v269, 20, 0);
             if ( LODWORD(v269[1]) != 0 )
               return 3221225858LL;
             return result;
@@ -17967,7 +17967,7 @@ LABEL_16:
   }
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
   {
-    result = sub_140018D38(a1, v8, *(ULONG *)(a2 + 20));
+    result = IpcTransferBlock(a1, v8, *(ULONG *)(a2 + 20));
     if ( (int)result < 0 )
       goto LABEL_19;
   }
@@ -17975,37 +17975,37 @@ LABEL_16:
   v16 = *(ULONG *)(a2 + 36) + 6;
   v17 = *(ULONG *)(a2 + 20);
   v33 = a5;
-  v18 = sub_140018960(a1, v16, v17, v12, v15, a5, 1);
+  v18 = IpcAllocAndSend(a1, v16, v17, v12, v15, a5, 1);
   if ( v18 >= 0 )
   {
     _mm_lfence();
-    v18 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), 5120);
+    v18 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), 5120);
     if ( v18 < 0 )
     {
 LABEL_54:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 6, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 6, 0);
       goto LABEL_55;
     }
     _mm_lfence();
     v19 = *(ULONG *)(a2 + 20);
     v20 = *(ULONG *)(a2 + 36) + 4;
     v32 = 768 * (v13 >> 4);
-    v18 = sub_1400188C8(a1, v20, v19, v32);
+    v18 = IpcWriteAndWait(a1, v20, v19, v32);
     if ( v18 < 0 )
     {
 LABEL_53:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 5, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 5, 2);
       goto LABEL_54;
     }
     _mm_lfence();
-    v18 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v32);
+    v18 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v32);
     if ( v18 < 0 )
     {
 LABEL_52:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 4, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 4, 2);
       goto LABEL_53;
     }
     _mm_lfence();
@@ -18014,7 +18014,7 @@ LABEL_52:
     {
 LABEL_51:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 3, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 3, 2);
       goto LABEL_52;
     }
     _mm_lfence();
@@ -18023,7 +18023,7 @@ LABEL_51:
     {
 LABEL_50:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 2, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 2, 0);
       goto LABEL_51;
     }
     _mm_lfence();
@@ -18034,51 +18034,51 @@ LABEL_50:
     {
 LABEL_49:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 1, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 1, 0);
       goto LABEL_50;
     }
     _mm_lfence();
-    v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 36) + 6);
+    v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 36) + 6);
     if ( v18 >= 0 )
     {
       _mm_lfence();
-      v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 5);
+      v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 5);
       if ( v18 >= 0 )
       {
         _mm_lfence();
-        v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 2);
+        v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 2);
         if ( v18 >= 0 )
         {
           _mm_lfence();
-          v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 4);
+          v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 4);
           if ( v18 >= 0 )
           {
             _mm_lfence();
-            v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 1);
+            v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 1);
             if ( v18 >= 0 )
             {
               _mm_lfence();
-              v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 3);
+              v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 3);
               if ( v18 >= 0 )
               {
                 if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u
-                  || (_mm_lfence(), (v18 = sub_140018D38(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
+                  || (_mm_lfence(), (v18 = IpcTransferBlock(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
                 {
                   _mm_lfence();
-                  v18 = sub_14001A524(a1, *(ULONG *)(a2 + 28));
+                  v18 = IpcSetStreamParams(a1, *(ULONG *)(a2 + 28));
                   if ( v18 < 0 )
                   {
 LABEL_46:
                     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State < 0x3013000u )
                     {
                       _mm_lfence();
-                      sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+                      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
                     }
                     goto LABEL_48;
                   }
                   _mm_lfence();
                   v36 = (ULONG)(0);
-                  sub_140021A40((__m128 *)((char *)&v36 + 4), 0, 0xD4u);
+                  RtlFillMemory((__m128 *)((char *)&v36 + 4), 0, 0xD4u);
                   v52 = v36;
                   v55 = v37;
                   v56 = v38;
@@ -18109,7 +18109,7 @@ LABEL_46:
                   v51 = 0;
                   v52 = 0x80010000000000D8uLL;
                   v58 = (ULONG)(48000);
-                  v18 = sub_140018204(a1, (LONGLONG)&v52, 0xD8u, (LONGLONG)&v50, 12, 0);
+                  v18 = IpcSendCommand(a1, (LONGLONG)&v52, 0xD8u, (LONGLONG)&v50, 12, 0);
                   if ( v18 >= 0 && v51 == 0 )
                   {
                     v21 = *(UCHAR *)(a2 + 17) == 0;
@@ -18169,12 +18169,12 @@ LABEL_19:
     }
 LABEL_48:
     _mm_lfence();
-    sub_14001A424(a1, *(ULONG *)(a2 + 36), 0);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36), 0);
     goto LABEL_49;
   }
 LABEL_55:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
-    sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
   return (unsigned int)v18;
 }
 
@@ -18278,7 +18278,7 @@ LABEL_17:
 LABEL_18:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
   {
-    result = sub_140018D38(a1, v8, *(ULONG *)(a2 + 20));
+    result = IpcTransferBlock(a1, v8, *(ULONG *)(a2 + 20));
     if ( (int)result < 0 )
       goto LABEL_20;
   }
@@ -18286,44 +18286,44 @@ LABEL_18:
   v16 = *(ULONG *)(a2 + 36) + 8;
   v17 = *(ULONG *)(a2 + 20);
   v32 = a5;
-  v18 = sub_140018960(a1, v16, v17, v12, v15, a5, 1);
+  v18 = IpcAllocAndSend(a1, v16, v17, v12, v15, a5, 1);
   if ( v18 >= 0 )
   {
     _mm_lfence();
-    v18 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 7, *(ULONG *)(a2 + 20), 5120);
+    v18 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 7, *(ULONG *)(a2 + 20), 5120);
     if ( v18 < 0 )
     {
 LABEL_62:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 8, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 8, 0);
       goto LABEL_63;
     }
     _mm_lfence();
     v19 = 768 * (v13 >> 4);
-    v18 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 6, *(ULONG *)(a2 + 20), v19);
+    v18 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 6, *(ULONG *)(a2 + 20), v19);
     if ( v18 < 0 )
     {
 LABEL_61:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 7, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 7, 2);
       goto LABEL_62;
     }
     _mm_lfence();
-    v18 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), v19);
+    v18 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), v19);
     if ( v18 < 0 )
     {
 LABEL_60:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 6, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 6, 2);
       goto LABEL_61;
     }
     _mm_lfence();
-    v18 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 20), v19);
+    v18 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 20), v19);
     if ( v18 < 0 )
     {
 LABEL_59:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 5, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 5, 2);
       goto LABEL_60;
     }
     _mm_lfence();
@@ -18332,7 +18332,7 @@ LABEL_59:
     {
 LABEL_58:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 4, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 4, 2);
       goto LABEL_59;
     }
     _mm_lfence();
@@ -18341,7 +18341,7 @@ LABEL_58:
     {
 LABEL_57:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 3, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 3, 0);
       goto LABEL_58;
     }
     _mm_lfence();
@@ -18350,7 +18350,7 @@ LABEL_57:
     {
 LABEL_56:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 2, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 2, 0);
       goto LABEL_57;
     }
     _mm_lfence();
@@ -18359,59 +18359,59 @@ LABEL_56:
     {
 LABEL_55:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 1, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 1, 0);
       goto LABEL_56;
     }
     _mm_lfence();
-    v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 7, *(ULONG *)(a2 + 36) + 8);
+    v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 7, *(ULONG *)(a2 + 36) + 8);
     if ( v18 >= 0 )
     {
       _mm_lfence();
-      v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 7);
+      v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 7);
       if ( v18 >= 0 )
       {
         _mm_lfence();
-        v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 6, *(ULONG *)(a2 + 36) + 3);
+        v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 6, *(ULONG *)(a2 + 36) + 3);
         if ( v18 >= 0 )
         {
           _mm_lfence();
-          v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 6);
+          v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 6);
           if ( v18 >= 0 )
           {
             _mm_lfence();
-            v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 36) + 2);
+            v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 36) + 2);
             if ( v18 >= 0 )
             {
               _mm_lfence();
-              v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 5);
+              v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 5);
               if ( v18 >= 0 )
               {
                 _mm_lfence();
-                v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 1);
+                v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 1);
                 if ( v18 >= 0 )
                 {
                   _mm_lfence();
-                  v18 = sub_1400186E4(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 4);
+                  v18 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 4);
                   if ( v18 >= 0 )
                   {
                     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u
-                      || (_mm_lfence(), (v18 = sub_140018D38(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
+                      || (_mm_lfence(), (v18 = IpcTransferBlock(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
                     {
                       _mm_lfence();
-                      v18 = sub_14001A524(a1, *(ULONG *)(a2 + 28));
+                      v18 = IpcSetStreamParams(a1, *(ULONG *)(a2 + 28));
                       if ( v18 < 0 || (_mm_lfence(), (v18 = WarnWavesParamsMissing(a1, *(ULONG *)(a2 + 36) + 1, 0)) < 0) )
                       {
 LABEL_52:
                         if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State < 0x3013000u )
                         {
                           _mm_lfence();
-                          sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+                          HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
                         }
                         goto LABEL_54;
                       }
                       _mm_lfence();
                       v35 = 0;
-                      sub_140021A40((__m128 *)v36, 0, 0xD4u);
+                      RtlFillMemory((__m128 *)v36, 0, 0xD4u);
                       v40 = *(_OWORD *)&v36[3];
                       v41 = *(_OWORD *)&v36[7];
                       v42 = *(_OWORD *)&v36[11];
@@ -18442,7 +18442,7 @@ LABEL_52:
                       ((UCHAR *)&v40)[3] = (1);
                       v43 = (ULONG)(48000);
                       v44 = ((ULONGLONG)(ULONG)v44) | ((ULONGLONG)(1) << 32);
-                      v18 = sub_140018204(a1, (LONGLONG)v39, 0xD8u, (LONGLONG)&v37, 12, 0);
+                      v18 = IpcSendCommand(a1, (LONGLONG)v39, 0xD8u, (LONGLONG)&v37, 12, 0);
                       if ( v18 >= 0 && v38 == 0 )
                       {
                         v20 = a2 + 40;
@@ -18504,12 +18504,12 @@ LABEL_20:
     }
 LABEL_54:
     _mm_lfence();
-    sub_14001A424(a1, *(ULONG *)(a2 + 36), 0);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36), 0);
     goto LABEL_55;
   }
 LABEL_63:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
-    sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
   return (unsigned int)v18;
 }
 
@@ -18630,11 +18630,11 @@ LABEL_18:
 LABEL_19:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
   {
-    result = sub_140018D38(a1, v9, *(ULONG *)(a2 + 20));
+    result = IpcTransferBlock(a1, v9, *(ULONG *)(a2 + 20));
     if ( (int)result < 0 )
       goto LABEL_21;
   }
-  v17 = sub_140018960(
+  v17 = IpcAllocAndSend(
           a1,
           *(ULONG *)(a2 + 36) + 4,
           *(ULONG *)(a2 + 20),
@@ -18649,7 +18649,7 @@ LABEL_19:
     v18 = 5120;
   else
     v18 = 768 * (v11 >> 4);
-  v17 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v18);
+  v17 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v18);
   if ( v17 >= 0 )
   {
     _mm_lfence();
@@ -18660,7 +18660,7 @@ LABEL_19:
       if ( v12 == 4 )
         v19 = 5120;
     }
-    v17 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 20), v19);
+    v17 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 20), v19);
     if ( v17 < 0 )
       goto LABEL_68;
     _mm_lfence();
@@ -18669,10 +18669,10 @@ LABEL_19:
     {
 LABEL_67:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 2, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 2, 2);
 LABEL_68:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 3, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 3, 2);
       goto LABEL_69;
     }
     _mm_lfence();
@@ -18683,7 +18683,7 @@ LABEL_68:
     {
 LABEL_66:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 1, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 1, 0);
       goto LABEL_67;
     }
     v20 = *(UCHAR *)(a2 + 17) == 0;
@@ -18691,15 +18691,15 @@ LABEL_66:
     v21 = *(ULONG *)(a2 + 36);
     if ( v20 )
     {
-      v17 = sub_1400186E4(a1, v21 + 3, v21 + 4);
+      v17 = HdaSetConverterFormat(a1, v21 + 3, v21 + 4);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
-      v17 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
+      v17 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
-      v17 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1);
+      v17 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
@@ -18708,34 +18708,34 @@ LABEL_66:
     }
     else
     {
-      v17 = sub_1400186E4(a1, v21 + 4, v21 + 2);
+      v17 = HdaSetConverterFormat(a1, v21 + 4, v21 + 2);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
-      v17 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1);
+      v17 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
-      v17 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
+      v17 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
       if ( v17 < 0 )
         goto LABEL_65;
       _mm_lfence();
       v23 = *(ULONG *)(a2 + 36);
       v22 = v23 + 3;
     }
-    v17 = sub_1400186E4(a1, v22, v23);
+    v17 = HdaSetConverterFormat(a1, v22, v23);
     if ( v17 >= 0 )
     {
       if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u
-        || (_mm_lfence(), (v17 = sub_140018D38(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
+        || (_mm_lfence(), (v17 = IpcTransferBlock(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
       {
         _mm_lfence();
-        v17 = sub_14001A524(a1, *(ULONG *)(a2 + 28));
+        v17 = IpcSetStreamParams(a1, *(ULONG *)(a2 + 28));
         if ( v17 >= 0 )
         {
           _mm_lfence();
           v40 = 0;
-          sub_140021A40((__m128 *)v41, 0, 0xD4u);
+          RtlFillMemory((__m128 *)v41, 0, 0xD4u);
           v49 = *(_OWORD *)&v41[3];
           v50 = *(_OWORD *)&v41[7];
           v51 = *(_OWORD *)&v41[11];
@@ -18791,7 +18791,7 @@ LABEL_66:
           }
           v46 = 0;
           v47 = 0;
-          v17 = sub_140018204(a1, (LONGLONG)v48, 0xD8u, (LONGLONG)&v46, 12, 0);
+          v17 = IpcSendCommand(a1, (LONGLONG)v48, 0xD8u, (LONGLONG)&v46, 12, 0);
           if ( v17 < 0 || v47 != 0 )
             goto LABEL_65;
           v26 = (LONGLONG *)(a2 + 8);
@@ -18839,21 +18839,21 @@ LABEL_21:
         if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State < 0x3013000u )
         {
           _mm_lfence();
-          sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+          HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
         }
       }
     }
 LABEL_65:
     _mm_lfence();
-    sub_14001A424(a1, *(ULONG *)(a2 + 36), 0);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36), 0);
     goto LABEL_66;
   }
 LABEL_69:
   _mm_lfence();
-  sub_14001A424(a1, *(ULONG *)(a2 + 36) + 4, 0);
+  HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 4, 0);
 LABEL_70:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
-    sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
   return (unsigned int)v17;
 }
 
@@ -18917,38 +18917,38 @@ LABEL_16:
   }
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
   {
-    result = sub_140018D38(a1, v7, *(ULONG *)(a2 + 20));
+    result = IpcTransferBlock(a1, v7, *(ULONG *)(a2 + 20));
     if ( (int)result < 0 )
       goto LABEL_19;
   }
-  v14 = sub_140018960(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), v11, 0, a5, 1);
+  v14 = IpcAllocAndSend(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), v11, 0, a5, 1);
   if ( v14 >= 0 )
   {
     _mm_lfence();
-    v14 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 20), 1536);
+    v14 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 20), 1536);
     if ( v14 < 0 )
     {
 LABEL_68:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 5, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 5, 0);
       goto LABEL_69;
     }
     _mm_lfence();
-    v14 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), 1536);
+    v14 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), 1536);
     if ( v14 < 0 )
     {
 LABEL_67:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 4, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 4, 2);
       goto LABEL_68;
     }
     _mm_lfence();
-    v14 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 20), 768 * (v12 >> 4));
+    v14 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 20), 768 * (v12 >> 4));
     if ( v14 < 0 )
     {
 LABEL_66:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 3, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 3, 2);
       goto LABEL_67;
     }
     _mm_lfence();
@@ -18957,7 +18957,7 @@ LABEL_66:
     {
 LABEL_65:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 2, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 2, 2);
       goto LABEL_66;
     }
     _mm_lfence();
@@ -18966,58 +18966,58 @@ LABEL_65:
     {
 LABEL_64:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 1, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 1, 0);
       goto LABEL_65;
     }
     _mm_lfence();
-    v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 5);
+    v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 5);
     if ( v14 < 0 )
       goto LABEL_63;
     _mm_lfence();
-    v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
+    v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 3);
     if ( v14 < 0 )
       goto LABEL_63;
     _mm_lfence();
-    v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 1);
+    v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 1);
     if ( v14 < 0
-      || (_mm_lfence(), (v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1)) < 0)
-      || (_mm_lfence(), (v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 2)) < 0)
+      || (_mm_lfence(), (v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 1)) < 0)
+      || (_mm_lfence(), (v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 2)) < 0)
       || ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u
-      && (_mm_lfence(), (v14 = sub_140018D38(a1, *(ULONG *)(a2 + 32), *(ULONG *)(a2 + 24))) < 0) )
+      && (_mm_lfence(), (v14 = IpcTransferBlock(a1, *(ULONG *)(a2 + 32), *(ULONG *)(a2 + 24))) < 0) )
     {
 LABEL_63:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36), 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36), 0);
       goto LABEL_64;
     }
     _mm_lfence();
-    v14 = sub_140018960(a1, *(ULONG *)(a2 + 32) - 1, *(ULONG *)(a2 + 24), v11, 1, a5, 1);
+    v14 = IpcAllocAndSend(a1, *(ULONG *)(a2 + 32) - 1, *(ULONG *)(a2 + 24), v11, 1, a5, 1);
     if ( v14 < 0 )
     {
 LABEL_61:
       if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
       {
         _mm_lfence();
-        sub_14001A424(a1, *(ULONG *)(a2 + 32), 1);
+        HdaSetStreamFormat(a1, *(ULONG *)(a2 + 32), 1);
       }
       goto LABEL_63;
     }
     _mm_lfence();
-    v14 = sub_1400188C8(a1, *(ULONG *)(a2 + 32) - 2, *(ULONG *)(a2 + 24), 1536);
+    v14 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 32) - 2, *(ULONG *)(a2 + 24), 1536);
     if ( v14 < 0 )
     {
 LABEL_60:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 32) - 1, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 32) - 1, 0);
       goto LABEL_61;
     }
     _mm_lfence();
-    v14 = sub_1400188C8(a1, *(ULONG *)(a2 + 32) - 3, *(ULONG *)(a2 + 24), 1536);
+    v14 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 32) - 3, *(ULONG *)(a2 + 24), 1536);
     if ( v14 < 0 )
     {
 LABEL_59:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 32) - 2, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 32) - 2, 2);
       goto LABEL_60;
     }
     _mm_lfence();
@@ -19026,42 +19026,42 @@ LABEL_59:
     {
 LABEL_58:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 32) - 3, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 32) - 3, 2);
       goto LABEL_59;
     }
     _mm_lfence();
-    v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 32) - 1, *(ULONG *)(a2 + 32) - 2);
+    v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 32) - 1, *(ULONG *)(a2 + 32) - 2);
     if ( v14 >= 0 )
     {
       _mm_lfence();
-      v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 32) - 2, *(ULONG *)(a2 + 32) - 4);
+      v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 32) - 2, *(ULONG *)(a2 + 32) - 4);
       if ( v14 >= 0 )
       {
         _mm_lfence();
-        v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 32) - 4, *(ULONG *)(a2 + 32) - 3);
+        v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 32) - 4, *(ULONG *)(a2 + 32) - 3);
         if ( v14 >= 0 )
         {
           _mm_lfence();
-          v14 = sub_1400186E4(a1, *(ULONG *)(a2 + 32) - 4, *(ULONG *)(a2 + 36) + 4);
+          v14 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 32) - 4, *(ULONG *)(a2 + 36) + 4);
           if ( v14 >= 0 )
           {
             if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State < 0x3013000u )
             {
               _mm_lfence();
-              v14 = sub_140018D38(a1, *(ULONG *)(a2 + 32), *(ULONG *)(a2 + 24));
+              v14 = IpcTransferBlock(a1, *(ULONG *)(a2 + 32), *(ULONG *)(a2 + 24));
               if ( v14 < 0 )
                 goto LABEL_57;
               _mm_lfence();
-              v14 = sub_140018D38(a1, *(ULONG *)(a2 + 32), *(ULONG *)(a2 + 24));
+              v14 = IpcTransferBlock(a1, *(ULONG *)(a2 + 32), *(ULONG *)(a2 + 24));
               if ( v14 < 0 )
                 goto LABEL_55;
             }
             _mm_lfence();
-            v14 = sub_14001A524(a1, *(ULONG *)(a2 + 28));
+            v14 = IpcSetStreamParams(a1, *(ULONG *)(a2 + 28));
             if ( v14 >= 0 )
             {
               _mm_lfence();
-              v14 = sub_14001A524(a1, *(ULONG *)(a2 + 32));
+              v14 = IpcSetStreamParams(a1, *(ULONG *)(a2 + 32));
               if ( v14 >= 0 )
               {
                 _mm_lfence();
@@ -19070,7 +19070,7 @@ LABEL_58:
                 {
                   _mm_lfence();
                   v23[0] = (ULONG)(0);
-                  sub_140021A40((__m128 *)((char *)v23 + 4), 0, 0xD4u);
+                  RtlFillMemory((__m128 *)((char *)v23 + 4), 0, 0xD4u);
                   qmemcpy(v26, v23, 216);
                   v26[2] = (USHORT)(16389);
                   v26[7] = ((ULONGLONG)(ULONG)v26[7]) | ((ULONGLONG)(((struct CSAUDIO_CONTEXT *)a1)->u32SampleRate) << 32);
@@ -19088,7 +19088,7 @@ LABEL_58:
                   v26[11] = (USHORT)(*(USHORT *)(32LL * a5 + a1 + 2612));
                   v24 = 0;
                   v25 = 0;
-                  v14 = sub_140018204(a1, (LONGLONG)v26, 0xD8u, (LONGLONG)&v24, 12, 0);
+                  v14 = IpcSendCommand(a1, (LONGLONG)v26, 0xD8u, (LONGLONG)&v24, 12, 0);
                   if ( v14 < 0 || v25 != 0 )
                     goto LABEL_57;
                   _mm_lfence();
@@ -19128,12 +19128,12 @@ LABEL_19:
             if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State < 0x3013000u )
             {
               _mm_lfence();
-              sub_14001A424(a1, *(ULONG *)(a2 + 32), 1);
+              HdaSetStreamFormat(a1, *(ULONG *)(a2 + 32), 1);
 LABEL_55:
               if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State < 0x3013000u )
               {
                 _mm_lfence();
-                sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+                HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
               }
             }
           }
@@ -19142,12 +19142,12 @@ LABEL_55:
     }
 LABEL_57:
     _mm_lfence();
-    sub_14001A424(a1, *(ULONG *)(a2 + 32) - 4, 0);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 32) - 4, 0);
     goto LABEL_58;
   }
 LABEL_69:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
-    sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
   return (unsigned int)v14;
 }
 
@@ -19252,7 +19252,7 @@ LABEL_17:
 LABEL_18:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
   {
-    result = sub_140018D38(a1, v9, *(ULONG *)(a2 + 20));
+    result = IpcTransferBlock(a1, v9, *(ULONG *)(a2 + 20));
     if ( (int)result < 0 )
       goto LABEL_20;
   }
@@ -19260,35 +19260,35 @@ LABEL_18:
   v17 = *(ULONG *)(a2 + 36) + 6;
   v18 = *(ULONG *)(a2 + 20);
   v33 = a5;
-  v19 = sub_140018960(a1, v17, v18, v13, v16, a5, 1);
+  v19 = IpcAllocAndSend(a1, v17, v18, v13, v16, a5, 1);
   if ( v19 >= 0 )
   {
     _mm_lfence();
     v20 = 768 * (v14 >> 4);
-    v19 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), v20);
+    v19 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 20), v20);
     if ( v19 < 0 )
     {
 LABEL_56:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 6, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 6, 0);
       goto LABEL_57;
     }
     _mm_lfence();
-    v19 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 20), v20);
+    v19 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 20), v20);
     if ( v19 < 0 )
     {
 LABEL_55:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 5, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 5, 2);
       goto LABEL_56;
     }
     _mm_lfence();
-    v19 = sub_1400188C8(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v20);
+    v19 = IpcWriteAndWait(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 20), v20);
     if ( v19 < 0 )
     {
 LABEL_54:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 4, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 4, 2);
       goto LABEL_55;
     }
     _mm_lfence();
@@ -19297,7 +19297,7 @@ LABEL_54:
     {
 LABEL_53:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 3, 2);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 3, 2);
       goto LABEL_54;
     }
     _mm_lfence();
@@ -19306,7 +19306,7 @@ LABEL_53:
     {
 LABEL_52:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 2, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 2, 0);
       goto LABEL_53;
     }
     _mm_lfence();
@@ -19315,51 +19315,51 @@ LABEL_52:
     {
 LABEL_51:
       _mm_lfence();
-      sub_14001A424(a1, *(ULONG *)(a2 + 36) + 1, 0);
+      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36) + 1, 0);
       goto LABEL_52;
     }
     _mm_lfence();
-    v19 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 36) + 6);
+    v19 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 5, *(ULONG *)(a2 + 36) + 6);
     if ( v19 >= 0 )
     {
       _mm_lfence();
-      v19 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 5);
+      v19 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 2, *(ULONG *)(a2 + 36) + 5);
       if ( v19 >= 0 )
       {
         _mm_lfence();
-        v19 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 2);
+        v19 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 4, *(ULONG *)(a2 + 36) + 2);
         if ( v19 >= 0 )
         {
           _mm_lfence();
-          v19 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 4);
+          v19 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 1, *(ULONG *)(a2 + 36) + 4);
           if ( v19 >= 0 )
           {
             _mm_lfence();
-            v19 = sub_1400186E4(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 1);
+            v19 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36) + 3, *(ULONG *)(a2 + 36) + 1);
             if ( v19 >= 0 )
             {
               _mm_lfence();
-              v19 = sub_1400186E4(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 3);
+              v19 = HdaSetConverterFormat(a1, *(ULONG *)(a2 + 36), *(ULONG *)(a2 + 36) + 3);
               if ( v19 >= 0 )
               {
                 if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u
-                  || (_mm_lfence(), (v19 = sub_140018D38(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
+                  || (_mm_lfence(), (v19 = IpcTransferBlock(a1, *(ULONG *)(a2 + 28), *(ULONG *)(a2 + 20))) >= 0) )
                 {
                   _mm_lfence();
-                  v19 = sub_14001A524(a1, *(ULONG *)(a2 + 28));
+                  v19 = IpcSetStreamParams(a1, *(ULONG *)(a2 + 28));
                   if ( v19 < 0 || (_mm_lfence(), (v19 = WarnWavesParamsMissing(a1, *(ULONG *)(a2 + 36) + 1, a6)) < 0) )
                   {
 LABEL_48:
                     if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State < 0x3013000u )
                     {
                       _mm_lfence();
-                      sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+                      HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
                     }
                     goto LABEL_50;
                   }
                   _mm_lfence();
                   v36 = 0;
-                  sub_140021A40((__m128 *)v37, 0, 0xD4u);
+                  RtlFillMemory((__m128 *)v37, 0, 0xD4u);
                   v41 = *(_OWORD *)&v37[3];
                   v42 = *(_OWORD *)&v37[7];
                   v43 = *(_OWORD *)&v37[11];
@@ -19390,7 +19390,7 @@ LABEL_48:
                   ((UCHAR *)&v41)[3] = (1);
                   v44 = (ULONG)(48000);
                   v45 = ((ULONGLONG)(ULONG)v45) | ((ULONGLONG)(1) << 32);
-                  v19 = sub_140018204(a1, (LONGLONG)v40, 0xD8u, (LONGLONG)&v38, 12, 0);
+                  v19 = IpcSendCommand(a1, (LONGLONG)v40, 0xD8u, (LONGLONG)&v38, 12, 0);
                   if ( v19 >= 0 && v39 == 0 )
                   {
                     v21 = a2 + 40;
@@ -19450,12 +19450,12 @@ LABEL_20:
     }
 LABEL_50:
     _mm_lfence();
-    sub_14001A424(a1, *(ULONG *)(a2 + 36), 0);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 36), 0);
     goto LABEL_51;
   }
 LABEL_57:
   if ( ((struct CSAUDIO_CONTEXT *)a1)->u32State >= 0x3013000u )
-    sub_14001A424(a1, *(ULONG *)(a2 + 28), 1);
+    HdaSetStreamFormat(a1, *(ULONG *)(a2 + 28), 1);
   return (unsigned int)v19;
 }
 
@@ -19500,7 +19500,7 @@ NTSTATUS __fastcall ReadTopologyOverrideRegistry(ULONGLONG *a1, const WCHAR *a2)
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, 0x110u);
+    RtlFillMemory(PoolWithTag, 0, 0x110u);
 LABEL_6:
     RtlInitUnicodeString(&ValueName, a2);
     v8 = ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, v7, 0x110u, &ResultLength);
@@ -19537,7 +19537,7 @@ LONGLONG __fastcall sub_14001E26C(__m128 *a1)
   LONGLONG result; // rax
   char *v3; // rbx
 
-  sub_140021A40(a1, 0, 0xF0u);
+  RtlFillMemory(a1, 0, 0xF0u);
   a1[14].m128_i8[8] = 1;
   result = (ULONG)(0);
   a1[14].m128_i16[5] = 2;
@@ -20356,8 +20356,8 @@ LONGLONG __fastcall sub_14001FB88(LONGLONG a1)
 }
 
 
-// ===== sub_14001FC34 @ 0x14001fc34 =====
-void __fastcall sub_14001FC34(void **a1)
+// ===== FreeSofObject @ 0x14001fc34 =====
+void __fastcall FreeSofObject(void **a1)
 {
   void *v2; // rcx
 
@@ -20368,8 +20368,8 @@ void __fastcall sub_14001FC34(void **a1)
 }
 
 
-// ===== sub_14001FC64 @ 0x14001fc64 =====
-LONGLONG __fastcall sub_14001FC64(ULONGLONG *a1, const WCHAR *a2)
+// ===== AllocSofObject @ 0x14001fc64 =====
+LONGLONG __fastcall AllocSofObject(ULONGLONG *a1, const WCHAR *a2)
 {
   _OWORD *PoolWithTag; // rax
   _OWORD *v5; // rdi
@@ -20439,7 +20439,7 @@ LONGLONG __fastcall sub_14001FC64(ULONGLONG *a1, const WCHAR *a2)
         }
         else
         {
-          sub_140021A40(v10, 0, v8);
+          RtlFillMemory(v10, 0, v8);
           *(ULONGLONG *)v5 = v11;
         }
         ByteOffset.QuadPart = 0;
@@ -20471,7 +20471,7 @@ LONGLONG __fastcall sub_14001FC64(ULONGLONG *a1, const WCHAR *a2)
     }
   }
 LABEL_13:
-  sub_14001FC34((void **)v5);
+  FreeSofObject((void **)v5);
   return (unsigned int)v7;
 }
 
@@ -20500,20 +20500,20 @@ LONGLONG __fastcall ClDspInit(LONGLONG a1, UCHAR a2)
       v6 = 0;
       do
       {
-        v7 = sub_14000233C(a1, v6 + ((struct CSAUDIO_CONTEXT *)a1)->f_9F8 + 4);
-        sub_14000234C(a1, v6 + ((struct CSAUDIO_CONTEXT *)a1)->f_9F8 + 4, v7 | 0x3000000);
+        v7 = HdaRegRead32(a1, v6 + ((struct CSAUDIO_CONTEXT *)a1)->f_9F8 + 4);
+        HdaRegWrite32(a1, v6 + ((struct CSAUDIO_CONTEXT *)a1)->f_9F8 + 4, v7 | 0x3000000);
         ++v5;
         v6 += 4096;
       }
       while ( v5 < ((struct CSAUDIO_CONTEXT *)a1)->f_9F4 );
     }
-    sub_14000234C(a1, *(ULONG *)(a1 + 2520), *(ULONG *)(a1 + 2524) | ((v2 << 9) - 512) | 0x1004000);
+    HdaRegWrite32(a1, *(ULONG *)(a1 + 2520), *(ULONG *)(a1 + 2524) | ((v2 << 9) - 512) | 0x1004000);
     v8 = DspCoreResetLeave(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9D4);
     v4 = v8;
     if ( v8 >= 0 )
     {
       _mm_lfence();
-      if ( (int)sub_140002370(
+      if ( (int)WaitForPowerCondition(
                   a1,
                   (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + ((struct CSAUDIO_CONTEXT *)a1)->f_9E0),
                   ((struct CSAUDIO_CONTEXT *)a1)->f_9E4,
@@ -20525,14 +20525,14 @@ LONGLONG __fastcall ClDspInit(LONGLONG a1, UCHAR a2)
         DbgPrint("error: %s: timeout for HIPCIE done\n", "cl_dsp_init");
       }
       v9 = ((struct CSAUDIO_CONTEXT *)a1)->f_9E4;
-      v10 = sub_14000233C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E0);
-      sub_14000234C(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E0, v9 | ~v9 & v10);
+      v10 = HdaRegRead32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E0);
+      HdaRegWrite32(a1, ((struct CSAUDIO_CONTEXT *)a1)->f_9E0, v9 | ~v9 & v10);
       v4 = DspCoreManage(a1, ((struct CSAUDIO_CONTEXT *)a1)->u32PowerMask & (unsigned int)~((struct CSAUDIO_CONTEXT *)a1)->f_9D4);
       if ( v4 >= 0 )
       {
         _mm_lfence();
         sub_140007C58(a1);
-        result = sub_140002370(
+        result = WaitForPowerCondition(
                    a1,
                    (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + ((struct CSAUDIO_CONTEXT *)a1)->f_9EC),
                    1,
@@ -20649,7 +20649,7 @@ LONGLONG __fastcall HdaDspClBootFirmware(LONGLONG a1)
     v13 = ((struct CSAUDIO_CONTEXT *)a1)->pIpcWindow;
     ((struct CSAUDIO_CONTEXT *)a1)->f_BE4 = 3;
     v11(v13, v12, 1);
-    v9 = sub_140002370(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + ((struct CSAUDIO_CONTEXT *)a1)->f_9EC), 5, 0xFFFFFF, 0x1F4u, 0x2DC6C0u);
+    v9 = WaitForPowerCondition(a1, (int *)(((struct CSAUDIO_CONTEXT *)a1)->u32HdaRegOffset + ((struct CSAUDIO_CONTEXT *)a1)->f_9EC), 5, 0xFFFFFF, 0x1F4u, 0x2DC6C0u);
     if ( v9 < 0 )
     {
       _mm_lfence();
@@ -20823,10 +20823,10 @@ LABEL_21:
   }
   else
   {
-    sub_140021A40(PoolWithTag, 0, 0x1000u);
+    RtlFillMemory(PoolWithTag, 0, 0x1000u);
   }
   _mm_lfence();
-  sub_140021A40(v16, 0, 0x1000u);
+  RtlFillMemory(v16, 0, 0x1000u);
   v17 = *(ULONG *)(v9 + 8);
   v18 = 0;
   if ( v17 > 0 )
@@ -20863,14 +20863,14 @@ LABEL_21:
     PoolWithTag = (__m128 *)v25;
     goto LABEL_21;
   }
-  sub_140021C40((char *)v28, (char *)v16, 0x1000u);
+  RtlCopyMemory((char *)v28, (char *)v16, 0x1000u);
   if ( a2 == 0 )
   {
     _mm_lfence();
     (*(void (__fastcall **)(LONGLONG, ULONGLONG, ULONGLONG))(a1 + 2280))(v7, *v8, *(unsigned int *)(a3 + 8));
   }
-  sub_140021A40(v14, 0, *(ULONGLONG *)(a3 + 8));
-  sub_140021C40((char *)v14, *(char **)a3, *(ULONGLONG *)(a3 + 8));
+  RtlFillMemory(v14, 0, *(ULONGLONG *)(a3 + 8));
+  RtlCopyMemory((char *)v14, *(char **)a3, *(ULONGLONG *)(a3 + 8));
   ExFreePoolWithTag(v16, 0);
   *a6 = v24;
   *a7 = v14;
@@ -20889,7 +20889,7 @@ LONGLONG __fastcall sub_140020764(LONGLONG a1, const WCHAR *a2)
   v3 = (ULONGLONG *)(a1 + 2912);
   if ( *v3 != 0 )
     return 0;
-  result = sub_14001FC64(v3, a2);
+  result = AllocSofObject(v3, a2);
   v5 = result;
   _mm_lfence();
   if ( (int)result >= 0 )
@@ -20997,7 +20997,7 @@ NTSTATUS __fastcall LoadWavesParams(wchar_t *Dst, int a2)
   const wchar_t *v10; // rax
   __m128 v11; // [rsp+30h] [rbp-238h] BYREF
 
-  sub_140021A40(&v11, 0, 0x200u);
+  RtlFillMemory(&v11, 0, 0x200u);
   result = ReadSystemProductName((char *)&v11);
   v5 = result;
   _mm_lfence();
@@ -21041,19 +21041,19 @@ LONGLONG sub_140020A00()
   __m128 Dst[32]; // [rsp+30h] [rbp-418h] BYREF
   __m128 v4[32]; // [rsp+230h] [rbp-218h] BYREF
 
-  sub_140021A40(Dst, 0, 0x200u);
-  sub_140021A40(v4, 0, 0x200u);
+  RtlFillMemory(Dst, 0, 0x200u);
+  RtlFillMemory(v4, 0, 0x200u);
   if ( LoadWavesParams((wchar_t *)Dst, 0) < 0 || LoadWavesParams((wchar_t *)v4, 1) < 0 )
     return 0;
   v0 = 0;
-  if ( (int)sub_14001FC64(v2, (const WCHAR *)Dst) >= 0 )
+  if ( (int)AllocSofObject(v2, (const WCHAR *)Dst) >= 0 )
   {
-    sub_14001FC34(v2[0]);
+    FreeSofObject(v2[0]);
     v0 = 1;
   }
-  if ( (int)sub_14001FC64(v2, (const WCHAR *)v4) >= 0 )
+  if ( (int)AllocSofObject(v2, (const WCHAR *)v4) >= 0 )
   {
-    sub_14001FC34(v2[0]);
+    FreeSofObject(v2[0]);
     v0 |= 2u;
   }
   return v0;
@@ -21068,15 +21068,15 @@ NTSTATUS __fastcall WarnWavesParamsMissing(LONGLONG a1, unsigned int a2, int a3)
   void **v8; // [rsp+20h] [rbp-238h] BYREF
   __m128 Dst[32]; // [rsp+30h] [rbp-228h] BYREF
 
-  sub_140021A40(Dst, 0, 0x200u);
+  RtlFillMemory(Dst, 0, 0x200u);
   result = LoadWavesParams((wchar_t *)Dst, a3);
   if ( result >= 0 )
   {
-    v7 = sub_14001FC64(&v8, (const WCHAR *)Dst);
+    v7 = AllocSofObject(&v8, (const WCHAR *)Dst);
     if ( v7 >= 0 )
     {
       v7 = sub_14001A588(a1, a2, (LONGLONG)*v8, *((ULONG *)v8 + 2));
-      sub_14001FC34(v8);
+      FreeSofObject(v8);
     }
     else
     {
@@ -21104,7 +21104,7 @@ NTSTATUS __fastcall LoadSmartAmpDsm(LONGLONG a1, unsigned int a2)
   unsigned int v7; // r9d
   __m128 Str1[32]; // [rsp+20h] [rbp-E0h] BYREF
 
-  sub_140021A40(Str1, 0, 0x200u);
+  RtlFillMemory(Str1, 0, 0x200u);
   result = ReadSystemProductName((char *)Str1);
   v5 = result;
   _mm_lfence();
@@ -21195,7 +21195,7 @@ ULONGLONG *__fastcall sub_140020DBC(ULONGLONG *a1, char a2)
 {
   sub_1400346B4(a1);
   if ( (a2 & 1) != 0 )
-    sub_1400018D4(a1);
+    FreePoolTag_SASM(a1);
   return a1;
 }
 
@@ -21424,28 +21424,28 @@ _BOOL8 __fastcall sub_1400211C0(char a1, SHORT a2)
   v3 = a1 & 0x1F;
   if ( (a1 & 8) != 0 && (a2 & 0x80u) != 0 )
   {
-    sub_1400218B0(1);
+    SetFloatingPointStatus(1);
     v3 &= ~8u;
   }
   else if ( (a1 & 4) != 0 && (a2 & 0x200) != 0 )
   {
-    sub_1400218B0(4);
+    SetFloatingPointStatus(4);
     v3 &= ~4u;
   }
   else if ( (a1 & 1) != 0 && (a2 & 0x400) != 0 )
   {
-    sub_1400218B0(8);
+    SetFloatingPointStatus(8);
     v3 &= ~1u;
   }
   else if ( (a1 & 2) != 0 && (a2 & 0x800) != 0 )
   {
     if ( (a1 & 0x10) != 0 )
-      sub_1400218B0(16);
+      SetFloatingPointStatus(16);
     v3 &= ~2u;
   }
   if ( (a1 & 0x10) != 0 && (a2 & 0x1000) != 0 )
   {
-    sub_1400218B0(32);
+    SetFloatingPointStatus(32);
     v3 &= ~0x10u;
   }
   return v3 == 0;
@@ -21517,7 +21517,7 @@ void __fastcall sub_140021410(DWORD a1, char a2, unsigned int a3, char *a4)
       v4 = a3;
     ExceptionRecord.NumberParameters = v4;
     if ( v4 != 0 )
-      sub_140021C40((char *)ExceptionRecord.ExceptionInformation, a4, 8LL * v4);
+      RtlCopyMemory((char *)ExceptionRecord.ExceptionInformation, a4, 8LL * v4);
   }
   else
   {
@@ -21716,8 +21716,8 @@ LONGLONG __fastcall sub_140021830(int a1, int a2)
 }
 
 
-// ===== sub_1400218B0 @ 0x1400218b0 =====
-void __fastcall sub_1400218B0(char a1)
+// ===== SetFloatingPointStatus @ 0x1400218b0 =====
+void __fastcall SetFloatingPointStatus(char a1)
 {
   int fpsr; // eax
 
@@ -21834,8 +21834,8 @@ LONGLONG __fastcall j__guard_dispatch_icall_nop()
 }
 
 
-// ===== sub_140021A40 @ 0x140021a40 =====
-LONGLONG __fastcall sub_140021A40(__m128 *a1, UCHAR a2, ULONGLONG a3)
+// ===== RtlFillMemory @ 0x140021a40 =====
+LONGLONG __fastcall RtlFillMemory(__m128 *a1, UCHAR a2, ULONGLONG a3)
 {
   LONGLONG result; // rax
   LONGLONG v4; // rdx
@@ -21946,8 +21946,8 @@ __m128 __fastcall sub_140021C00(double a1)
 }
 
 
-// ===== sub_140021C40 @ 0x140021c40 =====
-__m128 *__fastcall sub_140021C40(char *a1, char *a2, ULONGLONG a3)
+// ===== RtlCopyMemory @ 0x140021c40 =====
+__m128 *__fastcall RtlCopyMemory(char *a1, char *a2, ULONGLONG a3)
 {
   __m128 *result; // rax
   LONGLONG v4; // r11
@@ -22165,8 +22165,8 @@ __m128 *__fastcall sub_140021C40(char *a1, char *a2, ULONGLONG a3)
 }
 
 
-// ===== sub_140021F00 @ 0x140021f00 =====
-LONGLONG __fastcall sub_140021F00(ULONGLONG *a1, LONGLONG a2, ULONGLONG a3)
+// ===== RtlCompareMemory @ 0x140021f00 =====
+LONGLONG __fastcall RtlCompareMemory(ULONGLONG *a1, LONGLONG a2, ULONGLONG a3)
 {
   LONGLONG v3; // rdx
   bool v4; // cf
@@ -22696,7 +22696,7 @@ LONGLONG  __fastcall sub_1400308F8(ULONGLONG *a1)
     if ( v3 != nullptr )
     {
       CUnknown_Destructor(a1[10]);
-      sub_1400018D4(v3);
+      FreePoolTag_SASM(v3);
     }
     a1[10] = 0;
   }
@@ -22739,7 +22739,7 @@ LONGLONG __fastcall sub_1400309E8(LONGLONG a1, LONGLONG a2, ULONGLONG a3, ULONGL
   v9 = (ULONGLONG *)v8;
   if ( v8 != nullptr )
   {
-    sub_140021A40(v8, 0, 0x230u);
+    RtlFillMemory(v8, 0, 0x230u);
     v11 = v9 + 2;
     v12 = 260;
     v13 = a2 - (ULONGLONG)(v9 + 2);
@@ -22776,7 +22776,7 @@ LONGLONG __fastcall sub_1400309E8(LONGLONG a1, LONGLONG a2, ULONGLONG a3, ULONGL
     }
     else
     {
-      sub_1400018D4(v9);
+      FreePoolTag_SASM(v9);
     }
   }
   else
@@ -22913,7 +22913,7 @@ LONGLONG __fastcall sub_140030C18(void *a1, void *a2, int a3)
   }
   if ( PoolWithTag == nullptr )
     return (unsigned int)-1073741670;
-  sub_140021A40(PoolWithTag, 0, 0x118u);
+  RtlFillMemory(PoolWithTag, 0, 0x118u);
 LABEL_7:
   for ( i = 0; ; ++i )
   {
@@ -22937,7 +22937,7 @@ LABEL_7:
       }
       else
       {
-        sub_140021A40(v12, 0, Length);
+        RtlFillMemory(v12, 0, Length);
       }
       v13 = ZwEnumerateKey(a1, i, KeyBasicInformation, v12, Length, &ResultLength);
       v6 = v13;
@@ -22959,7 +22959,7 @@ LABEL_7:
     v15 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, v14 + 2, 0x75417953u);
     v5 = (WCHAR *)v15;
     if ( byte_14002D960 == 0 && v15 != nullptr )
-      sub_140021A40(v15, 0, v14 + 2);
+      RtlFillMemory(v15, 0, v14 + 2);
     v16 = v9[3];
     v17 = (v16 + 2) >> 1;
     if ( v17 - 1 <= 0x7FFFFFFE )
@@ -23075,7 +23075,7 @@ LONGLONG __fastcall sub_140030F8C(HANDLE KeyHandle, HANDLE a2)
   }
   if ( PoolWithTag == nullptr )
     return (unsigned int)-1073741670;
-  sub_140021A40(PoolWithTag, 0, 0x118u);
+  RtlFillMemory(PoolWithTag, 0, 0x118u);
 LABEL_4:
   for ( i = 0; ; ++i )
   {
@@ -23100,7 +23100,7 @@ LABEL_4:
       }
       else
       {
-        sub_140021A40(v16, 0, Length);
+        RtlFillMemory(v16, 0, Length);
       }
       v9 = ZwEnumerateValueKey(KeyHandle, i, KeyValueFullInformation, v17, Length, &ResultLength);
       v10 = v9;
@@ -23116,7 +23116,7 @@ LABEL_4:
       v12 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, v11 + 4, 0x75417953u);
       v5 = (WCHAR *)v12;
       if ( byte_14002D960 == 0 && v12 != nullptr )
-        sub_140021A40(v12, 0, v11 + 4);
+        RtlFillMemory(v12, 0, v11 + 4);
       v13 = v7[4];
       v14 = (v13 + 4) >> 1;
       if ( v14 - 1 <= 0x7FFFFFFE )
@@ -23339,14 +23339,14 @@ void __fastcall sub_140031470(LONGLONG a1)
       (*(void (__fastcall **)(ULONGLONG))(*(ULONGLONG *)v5 + 16LL))(v5);
       v6[34].m128_u64[1] = 0;
     }
-    sub_140021A40(v6 + 1, 0, 0x208u);
-    sub_1400018D4(v6);
+    RtlFillMemory(v6 + 1, 0, 0x208u);
+    FreePoolTag_SASM(v6);
   }
 }
 
 
-// ===== sub_14003154C @ 0x14003154c =====
-LONGLONG __fastcall sub_14003154C(LONGLONG a1, char *a2, ULONGLONG *a3, ULONGLONG *a4)
+// ===== ParseIpcResponse @ 0x14003154c =====
+LONGLONG __fastcall ParseIpcResponse(LONGLONG a1, char *a2, ULONGLONG *a3, ULONGLONG *a4)
 {
   ULONGLONG *v4; // rdi
   ULONGLONG *v6; // rbx
@@ -23419,7 +23419,7 @@ LONGLONG __fastcall sub_140031620(LONGLONG a1, LONGLONG a2, ULONGLONG *a3, ULONG
   v16 = 0;
   if ( a3 != nullptr || a4 != nullptr )
   {
-    v8 = sub_14003154C(a1, *(char **)(a2 + 8), &v17, &v14);
+    v8 = ParseIpcResponse(a1, *(char **)(a2 + 8), &v17, &v14);
     if ( v8 < 0 )
       return (unsigned int)v8;
     if ( a3 != nullptr )
@@ -23432,7 +23432,7 @@ LONGLONG __fastcall sub_140031620(LONGLONG a1, LONGLONG a2, ULONGLONG *a3, ULONG
   if ( a5 != nullptr || a6 != nullptr )
   {
     _mm_lfence();
-    v8 = sub_14003154C(a1, *(char **)(a2 + 56), &v15, &v16);
+    v8 = ParseIpcResponse(a1, *(char **)(a2 + 56), &v15, &v16);
     if ( v8 >= 0 )
     {
       if ( v11 != nullptr )
@@ -23575,7 +23575,7 @@ LONGLONG __fastcall sub_1400318B0(
     *a7 = 0;
   if ( a8 != nullptr )
     *a8 = 0;
-  if ( (int)sub_14003154C(a1, *(char **)(a3 + 8), &v17, &v18) < 0 || v17 == 0 || v18 == 0 )
+  if ( (int)ParseIpcResponse(a1, *(char **)(a3 + 8), &v17, &v18) < 0 || v17 == 0 || v18 == 0 )
   {
     v22 = 1;
     if ( (*(int (__fastcall **)(LONGLONG, LONGLONG, ULONGLONG, ULONGLONG, void *, void *, ULONGLONG, ULONG, ULONGLONG, LONGLONG, LONGLONG, ULONGLONG, void *, ULONGLONG, ULONGLONG *, ULONGLONG *))(*(ULONGLONG *)a1 + 200LL))(
@@ -23600,7 +23600,7 @@ LONGLONG __fastcall sub_1400318B0(
       sub_1400309E8(a1, *(ULONGLONG *)(a3 + 8), v17, v18);
     }
   }
-  v11 = sub_14003154C(a1, *(char **)(a3 + 56), &v19, v20);
+  v11 = ParseIpcResponse(a1, *(char **)(a3 + 56), &v19, v20);
   if ( v11 < 0 || v19 == 0 || v20[0] == 0 )
   {
     v16 = 1;
@@ -23645,14 +23645,14 @@ LONGLONG __fastcall sub_1400318B0(
     {
       _mm_lfence();
       (*(void (__fastcall **)(LONGLONG, ULONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, v17);
-      sub_14003240C(a1, *(char **)(a3 + 8));
+      FreeIpcWindow(a1, *(char **)(a3 + 8));
       v12 = v17;
     }
     if ( v16 != 0 && v19 != 0 )
     {
       _mm_lfence();
       (*(void (__fastcall **)(LONGLONG, ULONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, v19);
-      sub_14003240C(a1, *(char **)(a3 + 56));
+      FreeIpcWindow(a1, *(char **)(a3 + 56));
 LABEL_41:
       v12 = v17;
     }
@@ -23864,7 +23864,7 @@ LONGLONG __fastcall sub_140031E84(LONGLONG a1, struct _UNICODE_STRING *a2, const
   {
     if ( PoolWithTag != nullptr )
     {
-      sub_140021A40(PoolWithTag, 0, 0x118u);
+      RtlFillMemory(PoolWithTag, 0, 0x118u);
       goto LABEL_9;
     }
   }
@@ -23893,7 +23893,7 @@ LABEL_9:
         }
         else
         {
-          sub_140021A40(v16, 0, Length);
+          RtlFillMemory(v16, 0, Length);
         }
         v17 = ZwEnumerateKey(v9, v5, KeyBasicInformation, v16, Length, &ResultLength);
         v8 = v17;
@@ -23914,7 +23914,7 @@ LABEL_9:
       v19 = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, v18 + 2, 0x75417953u);
       v10 = (WCHAR *)v19;
       if ( byte_14002D960 == 0 && v19 != nullptr )
-        sub_140021A40(v19, 0, v18 + 2);
+        RtlFillMemory(v19, 0, v18 + 2);
       v20 = v14[3];
       v21 = (v20 + 2) >> 1;
       if ( v21 - 1 <= 0x7FFFFFFE )
@@ -24077,8 +24077,8 @@ LONGLONG __fastcall sub_140032380(LONGLONG a1, LONGLONG *a2, LONGLONG *a3)
 }
 
 
-// ===== sub_14003240C @ 0x14003240c =====
-LONGLONG __fastcall sub_14003240C(LONGLONG a1, char *a2)
+// ===== FreeIpcWindow @ 0x14003240c =====
+LONGLONG __fastcall FreeIpcWindow(LONGLONG a1, char *a2)
 {
   int v2; // edi
   __m128 **v4; // rcx
@@ -24126,14 +24126,14 @@ LONGLONG __fastcall sub_14003240C(LONGLONG a1, char *a2)
         (*(void (__fastcall **)(ULONGLONG))(*(ULONGLONG *)v12 + 16LL))(v12);
         i[34].m128_u64[1] = 0;
       }
-      sub_140021A40(i + 1, 0, 0x208u);
+      RtlFillMemory(i + 1, 0, 0x208u);
       v13 = i->m128_u64[0];
       if ( *(__m128 **)(i->m128_u64[0] + 8) != i || (__m128 *)*(v14 = (ULONGLONG *)i->m128_u64[1]) != i )
         __fastfail(3u);
       *v14 = v13;
       *(ULONGLONG *)(v13 + 8) = v14;
       v2 = 1;
-      sub_1400018D4(i);
+      FreePoolTag_SASM(i);
       return v2 == 0 ? 0xC0000034 : 0;
     }
   }
@@ -24151,9 +24151,9 @@ LONGLONG __fastcall sub_140032520(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
       a4,
       *(ULONGLONG *)(a2 + 128),
       *(ULONG *)(a2 + 136));
-  sub_14003240C(a1, *(char **)(a2 + 56));
+  FreeIpcWindow(a1, *(char **)(a2 + 56));
   (*(void (__fastcall **)(LONGLONG, LONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, a4);
-  sub_14003240C(a1, *(char **)(a2 + 8));
+  FreeIpcWindow(a1, *(char **)(a2 + 8));
   (*(void (__fastcall **)(LONGLONG, LONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, a3);
   return 0;
 }
@@ -24382,7 +24382,7 @@ LONGLONG __fastcall sub_1400329CC(LONGLONG a1, LONGLONG a2, unsigned int a3, LON
       v8 = *(ULONG *)(a2 + 32);
       if ( (v8 & 0x200) != 0 )
       {
-        return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+        return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
       }
       else
       {
@@ -24441,7 +24441,7 @@ LONGLONG __fastcall sub_140032A60(LONGLONG a1, LONGLONG a2, unsigned int a3, LON
         v8 = *(ULONG *)(a2 + 32);
         if ( (v8 & 0x200) != 0 )
         {
-          return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+          return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
         }
         else
         {
@@ -24810,7 +24810,7 @@ LONGLONG __fastcall sub_140033190(LONGLONG a1, ULONGLONG *a2)
 // ===== sub_1400331A0 @ 0x1400331a0 =====
 LONGLONG __fastcall sub_1400331A0(LONGLONG a1, __m128 *a2)
 {
-  sub_140021A40(a2, 0, 0x40u);
+  RtlFillMemory(a2, 0, 0x40u);
   a2->m128_i16[2] = 257;
   a2->m128_i8[8] = 1;
   a2[1].m128_i32[1] = 5;
@@ -24849,7 +24849,7 @@ LONGLONG __fastcall sub_1400331E0(LONGLONG a1, LONGLONG a2, LONGLONG a3, int (__
     }
     else
     {
-      sub_140021A40(PoolWithTag, 0, v8);
+      RtlFillMemory(PoolWithTag, 0, v8);
       *(ULONGLONG *)(a1 + 48) = v10;
     }
     if ( (**a4)(a4, &unk_1400234E0, a1 + 184) < 0 )
@@ -25026,7 +25026,7 @@ LONGLONG __fastcall sub_14003369C(LONGLONG a1, LONGLONG a2)
 
   v2 = *(ULONG *)(a2 + 32);
   if ( (v2 & 0x200) != 0 )
-    return sub_1400340C4(a2, *(unsigned int *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+    return DspSetPowerState(a2, *(unsigned int *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
   if ( *(ULONG *)(a2 + 36) < 8u )
     return 3221225485LL;
   if ( (v2 & 1) == 0 )
@@ -25096,7 +25096,7 @@ LONGLONG __fastcall sub_140033724(LONGLONG a1, LONGLONG a2)
           return 3221225659LL;
       }
       if ( (*(ULONG *)(a2 + 32) & 0x200) != 0 )
-        return sub_1400340C4(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+        return DspSetPowerState(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
       v11 = (char *)(v4 + 2);
       v12 = *(ULONGLONG *)(a2 + 40) + *(unsigned int *)(a2 + 36) - (ULONGLONG)(v4 + 2);
       result = sub_140033104((LONGLONG)(v4 + 2), v12, &v20);
@@ -25133,9 +25133,9 @@ LONGLONG __fastcall sub_140033724(LONGLONG a1, LONGLONG a2)
               if ( (*(ULONG *)(a2 + 32) & 1) != 0 )
               {
                 _mm_lfence();
-                sub_140021C40(*(char **)(a2 + 56), *(char **)(v6 + 16), **(unsigned int **)(v6 + 16));
+                RtlCopyMemory(*(char **)(a2 + 56), *(char **)(v6 + 16), **(unsigned int **)(v6 + 16));
                 *(ULONG *)(*(ULONGLONG *)(a2 + 56) + 4LL) = 2;
-                sub_140021C40(v16, v11, v12);
+                RtlCopyMemory(v16, v11, v12);
                 *(ULONG *)(a2 + 48) = v17;
                 return 0;
               }
@@ -25180,7 +25180,7 @@ LONGLONG __fastcall sub_1400338E0(LONGLONG a1, LONGLONG a2)
     v6 = *(ULONG *)(a2 + 32);
     result = 0;
     if ( (v6 & 0x200) != 0 )
-      return sub_1400340C4(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+      return DspSetPowerState(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
     v7 = *(ULONG *)(a2 + 48);
     if ( v7 == 0 )
     {
@@ -25358,7 +25358,7 @@ LONGLONG __fastcall sub_140033ABC(LONGLONG a1)
         }
       }
     }
-    sub_1400018D4(v6);
+    FreePoolTag_SASM(v6);
   }
   return (unsigned int)v4;
 }
@@ -25498,10 +25498,10 @@ LONGLONG __fastcall sub_140033E10(LONGLONG a1, LONGLONG a2, LONGLONG a3, int a4,
   }
   else
   {
-    sub_140021A40(PoolWithTag, 0, v11 + 18);
+    RtlFillMemory(PoolWithTag, 0, v11 + 18);
     *(ULONGLONG *)(a1 + 56) = v13;
   }
-  sub_140021C40(v13, (char *)v9, *((USHORT *)v9 + 8) + 18LL);
+  RtlCopyMemory(v13, (char *)v9, *((USHORT *)v9 + 8) + 18LL);
   result = sub_140033A48(*(ULONGLONG *)(a1 + 64), *(ULONG *)(a1 + 72), a1);
   if ( (int)result >= 0 )
     *(UCHAR *)(a1 + 77) = 1;
@@ -25562,7 +25562,7 @@ LONGLONG __fastcall sub_140034010(LONGLONG a1, ULONGLONG *a2)
   v4 = (char *)sub_140034058(a2);
   if ( v4 == nullptr )
     return 3221225473LL;
-  sub_140021C40(*(char **)(a1 + 56), v4, *((USHORT *)v4 + 8) + 18LL);
+  RtlCopyMemory(*(char **)(a1 + 56), v4, *((USHORT *)v4 + 8) + 18LL);
   return 0;
 }
 
@@ -25588,8 +25588,8 @@ ULONGLONG *__fastcall sub_140034058(ULONGLONG *a1)
 }
 
 
-// ===== sub_1400340C4 @ 0x1400340c4 =====
-LONGLONG __fastcall sub_1400340C4(LONGLONG a1, int a2, int a3)
+// ===== DspSetPowerState @ 0x1400340c4 =====
+LONGLONG __fastcall DspSetPowerState(LONGLONG a1, int a2, int a3)
 {
   unsigned int v3; // eax
   LONGLONG v4; // r9
@@ -25701,7 +25701,7 @@ LONGLONG __fastcall sub_140034198(LONGLONG a1, LONGLONG a2, LONGLONG a3)
   ((struct CSAUDIO_CONTEXT *)a1)->f_B4C = 0;
   ((struct CSAUDIO_CONTEXT *)a1)->f_B60 = 0;
   ((struct CSAUDIO_CONTEXT *)a1)->u32FirmwareLoaded = 0;
-  sub_140021A40((__m128 *)(a1 + 2924), 0, 0x68u);
+  RtlFillMemory((__m128 *)(a1 + 2924), 0, 0x68u);
   ((struct CSAUDIO_CONTEXT *)a1)->f_BD4 = 0;
   ((struct CSAUDIO_CONTEXT *)a1)->f_BD8 = 0;
   v6 = *(void (__fastcall **)(LONGLONG, LONGLONG, LONGLONG, LONGLONG, _OWORD *, LONGLONG))(a2 + 40);
@@ -25762,7 +25762,7 @@ LONGLONG __fastcall sub_140034198(LONGLONG a1, LONGLONG a2, LONGLONG a3)
       v10 = 104;
       if ( *((ULONGLONG *)&v15 + 1) < 0x68u )
         v10 = *((ULONGLONG *)&v15 + 1);
-      sub_140021C40((char *)(a1 + 2404), (char *)v15, v10);
+      RtlCopyMemory((char *)(a1 + 2404), (char *)v15, v10);
     }
     *(ULONG *)(a1 + 2404) = 609439558;
     *(ULONG *)(a1 + 2408) = 104;
@@ -25966,7 +25966,7 @@ LONGLONG __fastcall sub_1400347CC(LONGLONG a1, LONGLONG a2)
     v4 = *(ULONG *)(a2 + 32);
     if ( (v4 & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {
@@ -26015,7 +26015,7 @@ LONGLONG __fastcall sub_140034850(LONGLONG a1, LONGLONG a2)
     v4 = *(ULONG *)(a2 + 32);
     if ( (v4 & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {
@@ -26066,7 +26066,7 @@ LONGLONG __fastcall sub_1400348E4(LONGLONG a1, LONGLONG a2)
     v4 = *(ULONG *)(a2 + 32);
     if ( (v4 & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {
@@ -26117,7 +26117,7 @@ LONGLONG __fastcall sub_14003499C(LONGLONG a1, LONGLONG a2)
   {
     if ( (*(ULONG *)(a2 + 32) & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {

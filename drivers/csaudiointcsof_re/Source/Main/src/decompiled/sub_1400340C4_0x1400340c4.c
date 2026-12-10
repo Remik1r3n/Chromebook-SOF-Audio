@@ -1,5 +1,5 @@
-// sub_1400340C4 @ 0x1400340c4  size=110
-LONGLONG __fastcall sub_1400340C4(LONGLONG a1, int a2, int a3)
+// DspSetPowerState @ 0x1400340c4  size=110
+LONGLONG __fastcall DspSetPowerState(LONGLONG a1, int a2, int a3)
 {
   unsigned int v3; // eax
   LONGLONG v4; // r9

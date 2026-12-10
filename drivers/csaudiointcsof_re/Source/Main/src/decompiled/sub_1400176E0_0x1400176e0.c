@@ -35,7 +35,7 @@ NTSTATUS __fastcall ReadSystemSKU(char *a1)
   }
   else if ( PoolWithTag != nullptr )
   {
-    sub_140021A40(PoolWithTag, 0, 0x110u);
+    RtlFillMemory(PoolWithTag, 0, 0x110u);
 LABEL_6:
     RtlInitUnicodeString(&ValueName, L"SystemSKU");
     v5 = ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, v4, 0x110u, &ResultLength);
@@ -45,7 +45,7 @@ LABEL_6:
       {
         _mm_lfence();
         *(ULONGLONG *)a1 = 0;
-        sub_140021C40(a1, &v4->m128_i8[12], v4->m128_u32[2]);
+        RtlCopyMemory(a1, &v4->m128_i8[12], v4->m128_u32[2]);
       }
       else
       {

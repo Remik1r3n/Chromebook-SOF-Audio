@@ -19,7 +19,7 @@ __m128 *__fastcall sub_140017F04(LONGLONG a1)
   if ( result == nullptr )
     return result;
   if ( byte_14002D960 == 0 )
-    sub_140021A40(result, 0, 0x1000u);
+    RtlFillMemory(result, 0, 0x1000u);
   for ( i = 1; ; i = 12 )
   {
     sub_140017C90(a1, v5, v3, i);
@@ -55,7 +55,7 @@ LABEL_12:
   result = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, 0x180u, 0x5341534Du);
   v10 = result;
   if ( byte_14002D960 == 0 && result != nullptr )
-    result = (__m128 *)sub_140021A40(result, 0, 0x180u);
+    result = (__m128 *)RtlFillMemory(result, 0, 0x180u);
   *(ULONGLONG *)(a1 + 3152) = v10;
   *(ULONGLONG *)(a1 + 3136) = 384;
   *(ULONG *)(a1 + 3028) = 1;

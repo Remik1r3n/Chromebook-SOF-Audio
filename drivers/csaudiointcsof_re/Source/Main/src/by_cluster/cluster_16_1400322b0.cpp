@@ -86,9 +86,9 @@ LONGLONG __fastcall sub_140032380(LONGLONG a1, LONGLONG *a2, LONGLONG *a3)
 
 
 
-// ===== sub_14003240C @ 0x14003240c =====
+// ===== FreeIpcWindow @ 0x14003240c =====
 
-LONGLONG __fastcall sub_14003240C(LONGLONG a1, char *a2)
+LONGLONG __fastcall FreeIpcWindow(LONGLONG a1, char *a2)
 {
   int v2; // edi
   __m128 **v4; // rcx
@@ -136,14 +136,14 @@ LONGLONG __fastcall sub_14003240C(LONGLONG a1, char *a2)
         (*(void (__fastcall **)(ULONGLONG))(*(ULONGLONG *)v12 + 16LL))(v12);
         i[34].m128_u64[1] = 0;
       }
-      sub_140021A40(i + 1, 0, 0x208u);
+      RtlFillMemory(i + 1, 0, 0x208u);
       v13 = i->m128_u64[0];
       if ( *(__m128 **)(i->m128_u64[0] + 8) != i || (__m128 *)*(v14 = (ULONGLONG *)i->m128_u64[1]) != i )
         __fastfail(3u);
       *v14 = v13;
       *(ULONGLONG *)(v13 + 8) = v14;
       v2 = 1;
-      sub_1400018D4(i);
+      FreePoolTag_SASM(i);
       return v2 == 0 ? 0xC0000034 : 0;
     }
   }
@@ -163,9 +163,9 @@ LONGLONG __fastcall sub_140032520(LONGLONG a1, LONGLONG a2, LONGLONG a3, LONGLON
       a4,
       *(ULONGLONG *)(a2 + 128),
       *(ULONG *)(a2 + 136));
-  sub_14003240C(a1, *(char **)(a2 + 56));
+  FreeIpcWindow(a1, *(char **)(a2 + 56));
   (*(void (__fastcall **)(LONGLONG, LONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, a4);
-  sub_14003240C(a1, *(char **)(a2 + 8));
+  FreeIpcWindow(a1, *(char **)(a2 + 8));
   (*(void (__fastcall **)(LONGLONG, LONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, a3);
   return 0;
 }
@@ -416,7 +416,7 @@ LONGLONG __fastcall sub_1400329CC(LONGLONG a1, LONGLONG a2, unsigned int a3, LON
       v8 = *(ULONG *)(a2 + 32);
       if ( (v8 & 0x200) != 0 )
       {
-        return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+        return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
       }
       else
       {
@@ -477,7 +477,7 @@ LONGLONG __fastcall sub_140032A60(LONGLONG a1, LONGLONG a2, unsigned int a3, LON
         v8 = *(ULONG *)(a2 + 32);
         if ( (v8 & 0x200) != 0 )
         {
-          return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+          return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
         }
         else
         {
@@ -862,7 +862,7 @@ LONGLONG __fastcall sub_140033190(LONGLONG a1, ULONGLONG *a2)
 
 LONGLONG __fastcall sub_1400331A0(LONGLONG a1, __m128 *a2)
 {
-  sub_140021A40(a2, 0, 0x40u);
+  RtlFillMemory(a2, 0, 0x40u);
   a2->m128_i16[2] = 257;
   a2->m128_i8[8] = 1;
   a2[1].m128_i32[1] = 5;
@@ -903,7 +903,7 @@ LONGLONG __fastcall sub_1400331E0(LONGLONG a1, LONGLONG a2, LONGLONG a3, int (__
     }
     else
     {
-      sub_140021A40(PoolWithTag, 0, v8);
+      RtlFillMemory(PoolWithTag, 0, v8);
       *(ULONGLONG *)(a1 + 48) = v10;
     }
     if ( (**a4)(a4, &unk_1400234E0, a1 + 184) < 0 )
@@ -1088,7 +1088,7 @@ LONGLONG __fastcall sub_14003369C(LONGLONG a1, LONGLONG a2)
 
   v2 = *(ULONG *)(a2 + 32);
   if ( (v2 & 0x200) != 0 )
-    return sub_1400340C4(a2, *(unsigned int *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+    return DspSetPowerState(a2, *(unsigned int *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
   if ( *(ULONG *)(a2 + 36) < 8u )
     return 3221225485LL;
   if ( (v2 & 1) == 0 )
@@ -1160,7 +1160,7 @@ LONGLONG __fastcall sub_140033724(LONGLONG a1, LONGLONG a2)
           return 3221225659LL;
       }
       if ( (*(ULONG *)(a2 + 32) & 0x200) != 0 )
-        return sub_1400340C4(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+        return DspSetPowerState(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
       v11 = (char *)(v4 + 2);
       v12 = *(ULONGLONG *)(a2 + 40) + *(unsigned int *)(a2 + 36) - (ULONGLONG)(v4 + 2);
       result = sub_140033104((LONGLONG)(v4 + 2), v12, &v20);
@@ -1197,9 +1197,9 @@ LONGLONG __fastcall sub_140033724(LONGLONG a1, LONGLONG a2)
               if ( (*(ULONG *)(a2 + 32) & 1) != 0 )
               {
                 _mm_lfence();
-                sub_140021C40(*(char **)(a2 + 56), *(char **)(v6 + 16), **(unsigned int **)(v6 + 16));
+                RtlCopyMemory(*(char **)(a2 + 56), *(char **)(v6 + 16), **(unsigned int **)(v6 + 16));
                 *(ULONG *)(*(ULONGLONG *)(a2 + 56) + 4LL) = 2;
-                sub_140021C40(v16, v11, v12);
+                RtlCopyMemory(v16, v11, v12);
                 *(ULONG *)(a2 + 48) = v17;
                 return 0;
               }
@@ -1246,7 +1246,7 @@ LONGLONG __fastcall sub_1400338E0(LONGLONG a1, LONGLONG a2)
     v6 = *(ULONG *)(a2 + 32);
     result = 0;
     if ( (v6 & 0x200) != 0 )
-      return sub_1400340C4(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
+      return DspSetPowerState(a2, *(ULONG *)(*(ULONGLONG *)(a2 + 24) + 12LL), 0xFFFF);
     v7 = *(ULONG *)(a2 + 48);
     if ( v7 == 0 )
     {
@@ -1430,7 +1430,7 @@ LONGLONG __fastcall sub_140033ABC(LONGLONG a1)
         }
       }
     }
-    sub_1400018D4(v6);
+    FreePoolTag_SASM(v6);
   }
   return (unsigned int)v4;
 }
@@ -1582,10 +1582,10 @@ LONGLONG __fastcall sub_140033E10(LONGLONG a1, LONGLONG a2, LONGLONG a3, int a4,
   }
   else
   {
-    sub_140021A40(PoolWithTag, 0, v11 + 18);
+    RtlFillMemory(PoolWithTag, 0, v11 + 18);
     *(ULONGLONG *)(a1 + 56) = v13;
   }
-  sub_140021C40(v13, (char *)v9, *((USHORT *)v9 + 8) + 18LL);
+  RtlCopyMemory(v13, (char *)v9, *((USHORT *)v9 + 8) + 18LL);
   result = sub_140033A48(*(ULONGLONG *)(a1 + 64), *(ULONG *)(a1 + 72), a1);
   if ( (int)result >= 0 )
     *(UCHAR *)(a1 + 77) = 1;
@@ -1652,7 +1652,7 @@ LONGLONG __fastcall sub_140034010(LONGLONG a1, ULONGLONG *a2)
   v4 = (char *)sub_140034058(a2);
   if ( v4 == nullptr )
     return 3221225473LL;
-  sub_140021C40(*(char **)(a1 + 56), v4, *((USHORT *)v4 + 8) + 18LL);
+  RtlCopyMemory(*(char **)(a1 + 56), v4, *((USHORT *)v4 + 8) + 18LL);
   return 0;
 }
 
@@ -1681,9 +1681,9 @@ ULONGLONG *__fastcall sub_140034058(ULONGLONG *a1)
 
 
 
-// ===== sub_1400340C4 @ 0x1400340c4 =====
+// ===== DspSetPowerState @ 0x1400340c4 =====
 
-LONGLONG __fastcall sub_1400340C4(LONGLONG a1, int a2, int a3)
+LONGLONG __fastcall DspSetPowerState(LONGLONG a1, int a2, int a3)
 {
   unsigned int v3; // eax
   LONGLONG v4; // r9
@@ -1799,7 +1799,7 @@ LONGLONG __fastcall sub_140034198(LONGLONG a1, LONGLONG a2, LONGLONG a3)
   ((struct CSAUDIO_CONTEXT *)a1)->f_B4C = 0;
   ((struct CSAUDIO_CONTEXT *)a1)->f_B60 = 0;
   ((struct CSAUDIO_CONTEXT *)a1)->u32FirmwareLoaded = 0;
-  sub_140021A40((__m128 *)(a1 + 2924), 0, 0x68u);
+  RtlFillMemory((__m128 *)(a1 + 2924), 0, 0x68u);
   ((struct CSAUDIO_CONTEXT *)a1)->f_BD4 = 0;
   ((struct CSAUDIO_CONTEXT *)a1)->f_BD8 = 0;
   v6 = *(void (__fastcall **)(LONGLONG, LONGLONG, LONGLONG, LONGLONG, _OWORD *, LONGLONG))(a2 + 40);
@@ -1860,7 +1860,7 @@ LONGLONG __fastcall sub_140034198(LONGLONG a1, LONGLONG a2, LONGLONG a3)
       v10 = 104;
       if ( *((ULONGLONG *)&v15 + 1) < 0x68u )
         v10 = *((ULONGLONG *)&v15 + 1);
-      sub_140021C40((char *)(a1 + 2404), (char *)v15, v10);
+      RtlCopyMemory((char *)(a1 + 2404), (char *)v15, v10);
     }
     *(ULONG *)(a1 + 2404) = 609439558;
     *(ULONG *)(a1 + 2408) = 104;
@@ -2082,7 +2082,7 @@ LONGLONG __fastcall sub_1400347CC(LONGLONG a1, LONGLONG a2)
     v4 = *(ULONG *)(a2 + 32);
     if ( (v4 & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {
@@ -2133,7 +2133,7 @@ LONGLONG __fastcall sub_140034850(LONGLONG a1, LONGLONG a2)
     v4 = *(ULONG *)(a2 + 32);
     if ( (v4 & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {
@@ -2186,7 +2186,7 @@ LONGLONG __fastcall sub_1400348E4(LONGLONG a1, LONGLONG a2)
     v4 = *(ULONG *)(a2 + 32);
     if ( (v4 & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {
@@ -2239,7 +2239,7 @@ LONGLONG __fastcall sub_14003499C(LONGLONG a1, LONGLONG a2)
   {
     if ( (*(ULONG *)(a2 + 32) & 0x200) != 0 )
     {
-      return (unsigned int)sub_1400340C4(a2, 513, 0xFFFF);
+      return (unsigned int)DspSetPowerState(a2, 513, 0xFFFF);
     }
     else
     {

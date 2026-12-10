@@ -1,5 +1,5 @@
-// sub_14003154C @ 0x14003154c  size=192
-LONGLONG __fastcall sub_14003154C(LONGLONG a1, char *a2, ULONGLONG *a3, ULONGLONG *a4)
+// ParseIpcResponse @ 0x14003154c  size=192
+LONGLONG __fastcall ParseIpcResponse(LONGLONG a1, char *a2, ULONGLONG *a3, ULONGLONG *a4)
 {
   ULONGLONG *v4; // rdi
   ULONGLONG *v6; // rbx

@@ -8,7 +8,7 @@ LONGLONG __fastcall sub_14001A4BC(LONGLONG a1, int a2)
   v3[1] = 1610809344;
   v3[0] = 12;
   v3[2] = a2;
-  result = sub_140018204(a1, (LONGLONG)v3, 0xCu, (LONGLONG)v4, 20, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v3, 0xCu, (LONGLONG)v4, 20, 0);
   if ( v4[2] != 0 )
     return 3221225858LL;
   return result;

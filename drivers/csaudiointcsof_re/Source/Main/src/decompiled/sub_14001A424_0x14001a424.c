@@ -1,5 +1,5 @@
-// sub_14001A424 @ 0x14001a424  size=149
-LONGLONG __fastcall sub_14001A424(LONGLONG a1, int a2, int a3)
+// HdaSetStreamFormat @ 0x14001a424  size=149
+LONGLONG __fastcall HdaSetStreamFormat(LONGLONG a1, int a2, int a3)
 {
   int v3; // r8d
   LONGLONG result; // rax
@@ -28,7 +28,7 @@ LONGLONG __fastcall sub_14001A424(LONGLONG a1, int a2, int a3)
   }
   v6 = ((ULONGLONG)(ULONG)v6) | ((ULONGLONG)(a2) << 32);
   v5 = 12;
-  result = sub_140018204(a1, (LONGLONG)&v5, 0xCu, (LONGLONG)v7, 12, 0);
+  result = IpcSendCommand(a1, (LONGLONG)&v5, 0xCu, (LONGLONG)v7, 12, 0);
   if ( v8 != 0 )
     return 3221225858LL;
   return result;

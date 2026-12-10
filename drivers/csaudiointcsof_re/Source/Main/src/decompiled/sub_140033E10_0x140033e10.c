@@ -36,10 +36,10 @@ LONGLONG __fastcall sub_140033E10(LONGLONG a1, LONGLONG a2, LONGLONG a3, int a4,
   }
   else
   {
-    sub_140021A40(PoolWithTag, 0, v11 + 18);
+    RtlFillMemory(PoolWithTag, 0, v11 + 18);
     *(ULONGLONG *)(a1 + 56) = v13;
   }
-  sub_140021C40(v13, (char *)v9, *((USHORT *)v9 + 8) + 18LL);
+  RtlCopyMemory(v13, (char *)v9, *((USHORT *)v9 + 8) + 18LL);
   result = sub_140033A48(*(ULONGLONG *)(a1 + 64), *(ULONG *)(a1 + 72), a1);
   if ( (int)result >= 0 )
     *(UCHAR *)(a1 + 77) = 1;

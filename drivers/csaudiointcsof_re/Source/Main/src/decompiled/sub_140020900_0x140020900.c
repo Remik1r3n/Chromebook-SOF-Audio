@@ -12,7 +12,7 @@ NTSTATUS __fastcall LoadWavesParams(wchar_t *Dst, int a2)
   const wchar_t *v10; // rax
   __m128 v11; // [rsp+30h] [rbp-238h] BYREF
 
-  sub_140021A40(&v11, 0, 0x200u);
+  RtlFillMemory(&v11, 0, 0x200u);
   result = ReadSystemProductName((char *)&v11);
   v5 = result;
   _mm_lfence();

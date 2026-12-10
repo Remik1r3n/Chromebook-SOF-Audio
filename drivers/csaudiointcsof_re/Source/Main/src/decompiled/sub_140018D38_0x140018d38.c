@@ -1,5 +1,5 @@
-// sub_140018D38 @ 0x140018d38  size=4843
-LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
+// IpcTransferBlock @ 0x140018d38  size=4843
+LONGLONG __fastcall IpcTransferBlock(LONGLONG a1, int a2, int a3)
 {
   _OWORD v3; // xmm0
   char **v4; // r8
@@ -304,7 +304,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   v20 = *v4;
   if ( v18 < 0x40 )
     v19 = v18;
-  sub_140021C40(v254, *v4, (unsigned int)v19);
+  RtlCopyMemory(v254, *v4, (unsigned int)v19);
   v21 = 4;
   v22 = v18 + HIDWORD(v253);
   if ( v18 + HIDWORD(v253) >= 0x40 )
@@ -456,7 +456,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       v44 = v232;
     }
     v22 = v44 & 0x3F;
-    sub_140021C40(v254, &v235[v43 << 6], v22);
+    RtlCopyMemory(v254, &v235[v43 << 6], v22);
     v23 = (v43 << 6) + v253 + 64;
     v253 = (ULONG)(v23);
   }
@@ -469,7 +469,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   v66 = 8 * (v23 + v22);
   v238 = v65;
   v67 = (unsigned int)(v65 << 6);
-  sub_140021A40((__m128 *)&v254[v22], 0, (v65 << 6) - v22);
+  RtlFillMemory((__m128 *)&v254[v22], 0, (v65 << 6) - v22);
   v254[HIDWORD(v253)] = 0x80;
   v254[v67 - 1] = v66;
   v254[v67 - 2] = BYTE1(v66);
@@ -597,7 +597,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   }
   while ( v102 < 0x40 );
   v107 = v240 + 66;
-  sub_140021A40((__m128 *)&dword_14002EBE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002EBE0, 0, 0x100u);
   v108 = v240 + 67;
   v109 = dword_14002EAE0;
   for ( jj = 64; jj != 0; --jj )
@@ -643,7 +643,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
   }
   for ( mm = 8; mm != 0; --mm )
   {
-    sub_140021A40((__m128 *)&dword_14002ECE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002ECE0, 0, 0x100u);
     v123 = &dword_14002EBE0;
     for ( nn = 64; nn != 0; --nn )
     {
@@ -683,7 +683,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       ++v123;
     }
     v139 = &dword_14002EBE0;
-    sub_140021A40((__m128 *)&dword_14002EBE0, 0, 0x100u);
+    RtlFillMemory((__m128 *)&dword_14002EBE0, 0, 0x100u);
     v140 = &dword_14002ECE0;
     for ( i2 = 64; i2 != 0; --i2 )
     {
@@ -723,7 +723,7 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
       ++v140;
     }
   }
-  sub_140021A40((__m128 *)&dword_14002ECE0, 0, 0x100u);
+  RtlFillMemory((__m128 *)&dword_14002ECE0, 0, 0x100u);
   v156 = (unsigned int *)&unk_14002EAE4;
   for ( i4 = 64; i4 != 0; --i4 )
   {
@@ -806,9 +806,9 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
     v180 = (ULONGLONG *)((char *)v180 + 1);
     v181 |= (UCHAR)~v183;
   }
-  if ( ((unsigned int)sub_140021F00(v180, a1 + 24, 0x14u) | v181) != 0 )
+  if ( ((unsigned int)RtlCompareMemory(v180, a1 + 24, 0x14u) | v181) != 0 )
     goto LABEL_147;
-  if ( (unsigned int)sub_140021F00((ULONGLONG *)v263, (LONGLONG)v255, 0x20u) != 0 )
+  if ( (unsigned int)RtlCompareMemory((ULONGLONG *)v263, (LONGLONG)v255, 0x20u) != 0 )
     goto LABEL_147;
   v184 = v241;
   if ( v241[4] != 3 )
@@ -818,9 +818,9 @@ LONGLONG __fastcall sub_140018D38(LONGLONG a1, int a2, int a3)
     v185 = v241[5];
     if ( *(ULONG *)(a1 + 408) != v185 )
       goto LABEL_147;
-    sub_140021A40((__m128 *)v265, 0, 0x100u);
-    sub_140021C40(v265, (char *)v241 + (long)v241[6], v241[7]);
-    sub_140021A40((__m128 *)Str1, 0, 0x200u);
+    RtlFillMemory((__m128 *)v265, 0, 0x100u);
+    RtlCopyMemory(v265, (char *)v241 + (long)v241[6], v241[7]);
+    RtlFillMemory((__m128 *)Str1, 0, 0x200u);
     v186 = -1;
     v187 = -1;
     v188 = 0;
@@ -949,9 +949,9 @@ LABEL_116:
           v213 = v186;
         }
 LABEL_132:
-        sub_140021A40((__m128 *)v265, 0, 0x200u);
-        sub_140021C40(v265, (char *)Str1, 2LL * v204);
-        sub_140021C40(&v265[2 * v204], (char *)&Str1[v207], 2LL * (v213 - v207));
+        RtlFillMemory((__m128 *)v265, 0, 0x200u);
+        RtlCopyMemory(v265, (char *)Str1, 2LL * v204);
+        RtlCopyMemory(&v265[2 * v204], (char *)&Str1[v207], 2LL * (v213 - v207));
         v215 = Str1;
         v216 = v265;
         do
@@ -994,8 +994,8 @@ LABEL_132:
   }
   if ( (v184[3] & 2) == 0 )
     goto LABEL_144;
-  sub_140021A40(&v260, 0, 0x40u);
-  sub_140021C40((char *)&v260, (char *)v184 + (long)v184[8], v184[9]);
+  RtlFillMemory(&v260, 0, 0x40u);
+  RtlCopyMemory((char *)&v260, (char *)v184 + (long)v184[8], v184[9]);
   v227 = (UCHAR *)(a1 + 344);
   do
   {
@@ -1026,7 +1026,7 @@ LABEL_144:
     v245[1] = 806354944;
     v245[0] = 48;
     v249 = 1;
-    result = sub_140018204(a1, (LONGLONG)v245, 0x30u, (LONGLONG)v256, 20, 0);
+    result = IpcSendCommand(a1, (LONGLONG)v245, 0x30u, (LONGLONG)v256, 20, 0);
     if ( LODWORD(v256[1]) != 0 )
       return 3221225858LL;
   }

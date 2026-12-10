@@ -1,5 +1,5 @@
-// sub_1400218B0 @ 0x1400218b0  size=33
-void __fastcall sub_1400218B0(char a1)
+// SetFloatingPointStatus @ 0x1400218b0  size=33
+void __fastcall SetFloatingPointStatus(char a1)
 {
   int fpsr; // eax
 

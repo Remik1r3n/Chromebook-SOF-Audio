@@ -4,7 +4,7 @@ LONGLONG __fastcall sub_14001E26C(__m128 *a1)
   LONGLONG result; // rax
   char *v3; // rbx
 
-  sub_140021A40(a1, 0, 0xF0u);
+  RtlFillMemory(a1, 0, 0xF0u);
   a1[14].m128_i8[8] = 1;
   result = (ULONG)(0);
   a1[14].m128_i16[5] = 2;

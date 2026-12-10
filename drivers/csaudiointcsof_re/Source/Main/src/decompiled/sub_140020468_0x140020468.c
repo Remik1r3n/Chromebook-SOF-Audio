@@ -85,10 +85,10 @@ LABEL_21:
   }
   else
   {
-    sub_140021A40(PoolWithTag, 0, 0x1000u);
+    RtlFillMemory(PoolWithTag, 0, 0x1000u);
   }
   _mm_lfence();
-  sub_140021A40(v16, 0, 0x1000u);
+  RtlFillMemory(v16, 0, 0x1000u);
   v17 = *(ULONG *)(v9 + 8);
   v18 = 0;
   if ( v17 > 0 )
@@ -125,14 +125,14 @@ LABEL_21:
     PoolWithTag = (__m128 *)v25;
     goto LABEL_21;
   }
-  sub_140021C40((char *)v28, (char *)v16, 0x1000u);
+  RtlCopyMemory((char *)v28, (char *)v16, 0x1000u);
   if ( a2 == 0 )
   {
     _mm_lfence();
     (*(void (__fastcall **)(LONGLONG, ULONGLONG, ULONGLONG))(a1 + 2280))(v7, *v8, *(unsigned int *)(a3 + 8));
   }
-  sub_140021A40(v14, 0, *(ULONGLONG *)(a3 + 8));
-  sub_140021C40((char *)v14, *(char **)a3, *(ULONGLONG *)(a3 + 8));
+  RtlFillMemory(v14, 0, *(ULONGLONG *)(a3 + 8));
+  RtlCopyMemory((char *)v14, *(char **)a3, *(ULONGLONG *)(a3 + 8));
   ExFreePoolWithTag(v16, 0);
   *a6 = v24;
   *a7 = v14;

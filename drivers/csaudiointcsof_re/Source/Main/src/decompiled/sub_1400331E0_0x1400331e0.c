@@ -28,7 +28,7 @@ LONGLONG __fastcall sub_1400331E0(LONGLONG a1, LONGLONG a2, LONGLONG a3, int (__
     }
     else
     {
-      sub_140021A40(PoolWithTag, 0, v8);
+      RtlFillMemory(PoolWithTag, 0, v8);
       *(ULONGLONG *)(a1 + 48) = v10;
     }
     if ( (**a4)(a4, &unk_1400234E0, a1 + 184) < 0 )

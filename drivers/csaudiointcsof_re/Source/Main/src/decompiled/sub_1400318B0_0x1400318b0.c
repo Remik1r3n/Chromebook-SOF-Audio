@@ -34,7 +34,7 @@ LONGLONG __fastcall sub_1400318B0(
     *a7 = 0;
   if ( a8 != nullptr )
     *a8 = 0;
-  if ( (int)sub_14003154C(a1, *(char **)(a3 + 8), &v17, &v18) < 0 || v17 == 0 || v18 == 0 )
+  if ( (int)ParseIpcResponse(a1, *(char **)(a3 + 8), &v17, &v18) < 0 || v17 == 0 || v18 == 0 )
   {
     v22 = 1;
     if ( (*(int (__fastcall **)(LONGLONG, LONGLONG, ULONGLONG, ULONGLONG, void *, void *, ULONGLONG, ULONG, ULONGLONG, LONGLONG, LONGLONG, ULONGLONG, void *, ULONGLONG, ULONGLONG *, ULONGLONG *))(*(ULONGLONG *)a1 + 200LL))(
@@ -59,7 +59,7 @@ LONGLONG __fastcall sub_1400318B0(
       sub_1400309E8(a1, *(ULONGLONG *)(a3 + 8), v17, v18);
     }
   }
-  v11 = sub_14003154C(a1, *(char **)(a3 + 56), &v19, v20);
+  v11 = ParseIpcResponse(a1, *(char **)(a3 + 56), &v19, v20);
   if ( v11 < 0 || v19 == 0 || v20[0] == 0 )
   {
     v16 = 1;
@@ -104,14 +104,14 @@ LONGLONG __fastcall sub_1400318B0(
     {
       _mm_lfence();
       (*(void (__fastcall **)(LONGLONG, ULONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, v17);
-      sub_14003240C(a1, *(char **)(a3 + 8));
+      FreeIpcWindow(a1, *(char **)(a3 + 8));
       v12 = v17;
     }
     if ( v16 != 0 && v19 != 0 )
     {
       _mm_lfence();
       (*(void (__fastcall **)(LONGLONG, ULONGLONG))(*(ULONGLONG *)a1 + 208LL))(a1, v19);
-      sub_14003240C(a1, *(char **)(a3 + 56));
+      FreeIpcWindow(a1, *(char **)(a3 + 56));
 LABEL_41:
       v12 = v17;
     }

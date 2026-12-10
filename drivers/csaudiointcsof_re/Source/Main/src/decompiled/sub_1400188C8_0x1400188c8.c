@@ -1,5 +1,5 @@
-// sub_1400188C8 @ 0x1400188c8  size=149
-LONGLONG __fastcall sub_1400188C8(LONGLONG a1, int a2, int a3, int a4)
+// IpcWriteAndWait @ 0x1400188c8  size=149
+LONGLONG __fastcall IpcWriteAndWait(LONGLONG a1, int a2, int a3, int a4)
 {
   int v4; // eax
   LONGLONG result; // rax
@@ -21,7 +21,7 @@ LONGLONG __fastcall sub_1400188C8(LONGLONG a1, int a2, int a3, int a4)
   v6[0] = 44;
   v6[3] = 12;
   v9 = v4;
-  result = sub_140018204(a1, (LONGLONG)v6, 0x2Cu, (LONGLONG)v11, 20, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v6, 0x2Cu, (LONGLONG)v11, 20, 0);
   if ( v12 != 0 )
     return 3221225858LL;
   return result;

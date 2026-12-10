@@ -1,5 +1,5 @@
-// sub_1400186E4 @ 0x1400186e4  size=113
-LONGLONG __fastcall sub_1400186E4(LONGLONG a1, int a2, int a3)
+// HdaSetConverterFormat @ 0x1400186e4  size=113
+LONGLONG __fastcall HdaSetConverterFormat(LONGLONG a1, int a2, int a3)
 {
   LONGLONG result; // rax
   ULONG v4[4]; // [rsp+30h] [rbp-38h] BYREF
@@ -9,7 +9,7 @@ LONGLONG __fastcall sub_1400186E4(LONGLONG a1, int a2, int a3)
   v4[0] = 16;
   v4[1] = 805502976;
   v4[3] = a3;
-  result = sub_140018204(a1, (LONGLONG)v4, 0x10u, (LONGLONG)v5, 12, 0);
+  result = IpcSendCommand(a1, (LONGLONG)v4, 0x10u, (LONGLONG)v5, 12, 0);
   if ( v5[2] != 0 )
     return 3221225858LL;
   return result;

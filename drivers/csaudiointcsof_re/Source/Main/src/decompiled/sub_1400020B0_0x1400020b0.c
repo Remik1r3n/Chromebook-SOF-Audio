@@ -8,7 +8,7 @@ LONGLONG __fastcall CUnknown_Destructor(LONGLONG a1)
   v2 = *(void ***)(a1 + 336);
   if ( v2 != nullptr )
   {
-    sub_14001FC34(v2);
+    FreeSofObject(v2);
     *(ULONGLONG *)(a1 + 336) = 0;
   }
   (*(void (__fastcall **)(ULONGLONG))(a1 + 2216))(*(ULONGLONG *)(a1 + 2160));

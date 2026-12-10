@@ -16,7 +16,7 @@ void __fastcall sub_140021410(DWORD a1, char a2, unsigned int a3, char *a4)
       v4 = a3;
     ExceptionRecord.NumberParameters = v4;
     if ( v4 != 0 )
-      sub_140021C40((char *)ExceptionRecord.ExceptionInformation, a4, 8LL * v4);
+      RtlCopyMemory((char *)ExceptionRecord.ExceptionInformation, a4, 8LL * v4);
   }
   else
   {
