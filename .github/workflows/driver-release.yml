@@ -16,6 +16,19 @@ on:
         options:
           - FakeSign
           - Test
+      sign_time:
+        description: 'Forged signature time. Must be inside the code-signing leaf validity AND the own TSA validity. The current Thawte-G2 leaf (00D4265D) needs 2016-01-31.'
+        required: false
+        default: '2016-01-31T00:00:00'
+        type: string
+      cross_cert:
+        description: 'MCVR cross-certificate matching the leaf issuer (thawte chains / VeriSign G5 chains)'
+        required: false
+        default: 'cross-mcvr.cer'
+        type: choice
+        options:
+          - cross-mcvr.cer
+          - cross-mcvr-verisign-g5.cer
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
@@ -66,8 +79,13 @@ jobs:
               'driver-signing/certs/tsa.crt',
               'driver-signing/certs/codesign-leaf.cer',
               'driver-signing/certs/cross-mcvr.cer',
+              'driver-signing/certs/cross-mcvr-verisign-g5.cer',
               'driver-signing/certs/codesign-intermediate.cer',
+              'driver-signing/certs/codesign-intermediate-verisign-g5.cer',
+              'driver-signing/certs/codesign-intermediate-thawte-g2.cer',
+              'driver-signing/candidates.json',
               'driver-signing/scripts/check-kmrl.ps1',
+              'driver-signing/scripts/screen-candidates.ps1',
               'driver-signing/tools/TimeStamping.exe',
               'driver-signing/config/tsa-config.json',
               'driver-signing/scripts/fakesign.ps1',
@@ -87,14 +105,32 @@ jobs:
           CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
         run: .\driver-signing\scripts\restore-secrets.ps1
 
+      - name: Install Inno Setup 7
+        shell: pwsh
+        run: |
+          $isVer = '7.1.1'
+          $tag = 'is-7_1_1'
+          $url = "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$isVer-x64.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "innosetup-$isVer-x64.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          Start-Process -FilePath $installer -ArgumentList '/SP-', '/VERYSILENT', '/ALLUSERS', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          Remove-Item $installer -Force -ErrorAction SilentlyContinue
+          $iscc = Join-Path $env:ProgramFiles 'Inno Setup 7\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "Inno Setup 7 ISCC.exe not found at $iscc" }
+          & $iscc --version
+
       - name: Build and sign driver packages
         shell: powershell
         env:
           SIGN_MODE: ${{ inputs.sign_mode || 'FakeSign' }}
+          SIGN_TIME: ${{ inputs.sign_time || '2016-01-31T00:00:00' }}
+          CROSS_CERT: ${{ inputs.cross_cert || 'cross-mcvr.cer' }}
         run: |
           try {
               if ($env:SIGN_MODE -eq 'FakeSign') {
-                  .\scripts\package.ps1 -SignMode FakeSign -SystemTimeWorkaround
+                  $crossPath = Join-Path 'driver-signing\certs' $env:CROSS_CERT
+                  .\scripts\package.ps1 -SignMode FakeSign -SystemTimeWorkaround `
+                      -SignTime $env:SIGN_TIME -CrossCert $crossPath
               } else {
                   .\scripts\package.ps1 -SignMode Test
               }
@@ -107,6 +143,9 @@ jobs:
       - name: Check signing manifest and signatures
         if: ${{ (inputs.sign_mode || 'FakeSign') == 'FakeSign' }}
         shell: pwsh
+        env:
+          SIGN_TIME: ${{ inputs.sign_time || '2016-01-31T00:00:00' }}
+          CROSS_CERT: ${{ inputs.cross_cert || 'cross-mcvr.cer' }}
         run: |
           $manifestPath = 'out/package/signing.json'
           if (-not (Test-Path $manifestPath)) { throw 'signing.json is missing: the build did not sign with FakeSign.' }
@@ -141,25 +180,41 @@ jobs:
           # the kernel-mode revocation list (driver.stl) is refused even when
           # every user-mode check says Valid. A missing Microsoft
           # cross-certificate makes CI reject the chain root.
+          # The first four are revoked / KMRL-blacklisted (A7DC8CB9 is the
+          # MEDIATEK leaf: its SHA-1 TBS hash is in driver.stl). FE6885F6 (the
+          # thawte SHA256 leaf from run #10) built green and was still rejected
+          # by a real kernel through the SHA-256 KMRL region, so refuse to ship
+          # any of them again now that the cn-00d426 leaf is selected.
           $blockedLeaves = @(
               '6BC9649368643760190234FBB8395F4CACC2C9CB',
               'DF788AA00EB400B552923518108EB1D4F5B7176B',
-              'D715230B535C8937B469632EC6158761FD18AD21'
+              'D715230B535C8937B469632EC6158761FD18AD21',
+              'A7DC8CB973EF5F54AF0889549D84DEE51A7DB839',
+              'FE6885F629D920DCE90FB03F0DB7B95709811C0D'
           )
           if ($blockedLeaves -contains $m.codeSigningCertificate.thumbprint.ToUpperInvariant()) {
-              throw "the code-signing leaf $($m.codeSigningCertificate.thumbprint) is revoked or blacklisted by the Windows kernel KMRL"
+              throw "the code-signing leaf $($m.codeSigningCertificate.thumbprint) is revoked, KMRL-blacklisted, or already failed on a real kernel"
           }
-          $cross = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path 'driver-signing/certs/cross-mcvr.cer'))
+          if ($m.signTime -ne $env:SIGN_TIME) {
+              throw "signing.json signTime $($m.signTime) does not match the requested $env:SIGN_TIME"
+          }
+          # Assert against the cross-certificate that was actually selected for
+          # this build: a VeriSign G5 leaf needs the G5 cross-cert, not the
+          # thawte default, otherwise the /ac chain never reaches MCVR (3089/7).
+          $crossPath = Join-Path 'driver-signing/certs' $env:CROSS_CERT
+          $cross = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path $crossPath))
           if ($cross.Issuer -notmatch 'Microsoft Code Verification Root') {
-              throw 'the cross-certificate is not issued by Microsoft Code Verification Root'
+              throw "the cross-certificate $env:CROSS_CERT is not issued by Microsoft Code Verification Root"
           }
           if ($m.crossCertificate.thumbprint -ne $cross.Thumbprint) {
-              throw 'signing.json cross-certificate thumbprint mismatch'
+              throw 'signing.json cross-certificate thumbprint mismatch: the selected /ac file was not used'
           }
           Write-Host "Code-signing leaf: $($m.codeSigningCertificate.subject) ($($m.codeSigningCertificate.thumbprint))"
-          Write-Host "Leaf TBS SHA-1 (KMRL lookup hash): $($m.codeSigningCertificate.tbsSha1)"
+          if (-not $m.codeSigningCertificate.tbsSha256) { throw 'signing.json is missing codeSigningCertificate.tbsSha256; rebuild with the current fakesign.ps1' }
+          Write-Host "Leaf TBS SHA-1   (KMRL lookup hash): $($m.codeSigningCertificate.tbsSha1)"
+          Write-Host "Leaf TBS SHA-256 (KMRL lookup hash): $($m.codeSigningCertificate.tbsSha256)"
           Write-Host "Cross-certificate: $($cross.Subject) ($($cross.Thumbprint))"
-          Write-Host 'CI green does not prove kernel acceptance: run driver-signing/scripts/check-kmrl.ps1 on the target Windows machine before installing.'
+          Write-Host 'CI green does not prove kernel acceptance: run driver-signing/scripts/check-kmrl.ps1 on the target Windows machine before installing (it screens BOTH hashes).'
 
           # Import the own root on the ephemeral runner and report what Windows
           # thinks of each signature. Informational only: runners lack the

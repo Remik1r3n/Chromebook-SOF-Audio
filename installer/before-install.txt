@@ -1,44 +1,27 @@
 Chromebook SOF Audio (open)
 ===========================
 
-Open Windows 10/11 audio drivers for Chromebooks running MrChromebox
-UEFI firmware. The package supports Gemini Lake Octopus boards with
-DA7219 and includes a Comet Lake port for the HP Chromebook x360 13c
-(Jinlon) with RT5682. Both configurations use a MAX98357A speaker amp.
+Open-source Windows 10/11 audio drivers for Intel Gemini Lake (Octopus,
+DA7219) and Comet Lake (Hatch/Jinlon, RT5682) Chromebooks with a
+MAX98357A speaker amp running MrChromebox UEFI firmware. Provides speaker,
+headphone, headset mic, and built-in mic endpoints with automatic jack
+switching.
 
-The package provides speaker, headphone, headset mic and built-in mic
-endpoints with automatic headset switching. Windows hardware testing
-on Jinlon is pending.
+Signing & Trust
+---------------
+- Drivers use a forged-timestamp cross-signed signature chaining to this
+  project's own timestamp CA root (listed in signing.json).
+- No Windows Test Signing, no Test Mode watermark, and no BCD changes.
+- Setup trusts that single timestamp CA root in LocalMachine\Root. This
+  is a system-wide trust change; uninstalling removes it by thumbprint.
+- This is not a Microsoft WHQL signature; it is a community workaround
+  for personal machines.
 
-Before you continue:
+Requirements & Coexistence
+--------------------------
+- Secure Boot must be OFF in the UEFI firmware setup.
+- If CoolStar's audio driver is installed, setup takes over the DSP
+  device; uninstalling restores it.
 
-- NO TEST SIGNING. The drivers carry a forged-timestamp signature, so
-  Windows loads them without "bcdedit /set testsigning on" and without a
-  "Test Mode" watermark. The installer does NOT change your boot config.
-  If an older version of this driver left test signing on, turn it off
-  yourself afterwards:
-      bcdedit /set testsigning off
-  then restart.
-
-- The installer adds exactly ONE certificate to the local machine's
-  trusted roots: this project's OWN timestamp CA root (listed in
-  signing.json). Windows needs it to validate the forged timestamp.
-  No third-party CA root is shipped or trusted. This is a system-wide
-  trust change: anything chaining to that root is trusted on this PC.
-  The uninstaller removes only the certificate it added, by thumbprint.
-
-- The code-signing certificate used for the drivers is a long-revoked
-  third-party certificate (see docs\SIGNING.md). It is NOT a Microsoft
-  WHQL / attestation signature. This is a community workaround for
-  personal machines, not a production or commercially supported driver.
-
-- Secure Boot must be OFF in the firmware setup. Windows 10 1607+ with
-  Secure Boot on only accepts WHQL-signed drivers. The installer stops
-  without changing anything if Secure Boot is on.
-
-- If CoolStar's audio driver is installed, this installer takes over the
-  audio DSP device. Uninstalling this program gives it back.
-- Restart when the installer asks you to.
-
-This is an independent project, not affiliated with Google, Intel or
+Independent open-source project, not affiliated with Google, Intel, or
 CoolStar. Use at your own risk.

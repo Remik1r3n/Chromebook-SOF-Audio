@@ -1,4 +1,15 @@
-# Chromebook SOF Audio for Windows
+# Chromebook SOF Audio for Windows (personal fork)
+
+# Statement
+The upstream maintainer has singled me out in a baffling manner, implying that I am distributing malicious software. I wish to clarify that this fork was created solely for my personal use—specifically to remove the "Test Mode" watermark—and has never been distributed in any form. I have not created any releases, nor have I promoted it anywhere; in fact, I haven’t even mentioned its existence to a single other person.
+
+I have no intention for anyone else to install my fork, nor do I want anyone to install my Certificate Authority (CA). I ​​used my own CA simply because a CA is a technical requirement for signing drivers. What was I supposed to do—go out and find some random CA on the internet instead?
+
+This repository remains here only because I neglected to set it to "private". However, given my strong dissatisfaction with being singled out by the original author, I am keeping this statement posted.
+
+DO NOT use my fork, if you think it's wrong to play Roblox (at home alone) without paying a bunch of extra cash of signing to Microsoft.
+
+---
 
 Open Windows 10/11 audio drivers for Intel **Gemini Lake** and **Comet Lake** Chromebooks running
 [MrChromebox](https://mrchromebox.tech) UEFI firmware. No license key, no
@@ -34,28 +45,45 @@ The installer checks for a Gemini Lake (`8086:3198`) or Comet Lake
 1. In the MrChromebox firmware setup, make sure **Secure Boot is off**.
 2. Download `Chromebook-SOF-Audio-Setup-x.y.z.exe` from
    [Releases](https://github.com/ferrellsl/Chromebook-SOF-Audio/releases) and run it.
-3. Restart when asked.
+3. Follow the wizard. It automatically checks hardware and Secure Boot
+   compatibility before installing, and prompts for a restart only when needed
+   (**at most one restart**).
 
-The drivers use a forged-timestamp signature, so **test signing is not needed**
-and there is no "Test Mode" watermark. The timestamp CA root is **ours** (see
-[driver-signing/README.md](driver-signing/README.md)): the installer adds exactly
-one certificate to the local machine's trusted roots and removes it on
-uninstall. No third-party self-signed CA root is shipped or trusted, and the
-installer never changes your boot configuration. Secure Boot must still be off.
+### Two build modes
 
-This is **not** a WHQL/attestation signature. It is a community workaround for
-your own machine: Secure Boot must stay off, and HVCI / WDAC / Smart App Control
-or antivirus software may still block the driver. See
+`scripts\package.ps1` builds either **FakeSign** (default) or **Test**
+packages; each installer adapts its prompts and summary automatically:
+
+| | FakeSign / own CA (default) | Test / self-signed |
+|---|---|---|
+| Signature | forged timestamp chaining to **our own** CA root | legacy self-signed test certificate |
+| Test signing | **not needed**, no watermark, no BCD change | turned **on** by the installer |
+| Certificate trusted | exactly one root (`signing.json`) | `cbsof-test.cer` in Root + TrustedPublisher |
+| Restarts | usually **zero**, at most one | exactly **one**; a startup task finishes the swap automatically |
+| Uninstall | removes that one root by thumbprint | removes the test cert; asks whether to turn test signing off |
+
+Build both with `scripts\package.ps1 -SignMode FakeSign` and
+`-SignMode Test`. Both the installer and `install-on-chromebook.ps1` support
+both modes via `package-mode.ini`.
+
+The FakeSign signature is **not** WHQL/attestation. It is a community
+workaround for your own machine: Secure Boot must stay off, and HVCI / WDAC /
+Smart App Control or antivirus software may still block the driver. See
 [docs/SIGNING.md](docs/SIGNING.md) for how it works, the security impact of
 trusting a CA, and the distribution caveats.
 
-If you previously installed a release that enabled test signing, clear it
-yourself afterwards with `bcdedit /set testsigning off` and a restart.
+### Uninstall
+
+Uninstall from **Settings > Apps**. It removes the trusted certificate(s),
+all `cbsof` driver packages, the bus/codec drivers this install added, any
+leftover startup task or service entry, and `cbsof` device registry values.
+If Windows Test Signing is enabled on the PC, the uninstaller asks whether to
+turn it off or keep it enabled.
 
 If CoolStar's audio driver is installed, the installer takes over the audio
-DSP device from it; uninstalling (Settings > Apps) gives it back. The bus and
-codec drivers are CoolStar's open-source ones, built from source here; where
-CoolStar's own signed copies are already installed, Windows keeps using those.
+DSP device from it; uninstalling gives it back. The bus and codec drivers are
+CoolStar's open-source ones, built from source here; where CoolStar's own
+signed copies are already installed, Windows keeps using those.
 
 A zip with the same files is on the Releases page too. From an administrator
 PowerShell in the unpacked folder:
@@ -63,6 +91,10 @@ PowerShell in the unpacked folder:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install-on-chromebook.ps1 -Setup
 ```
+
+Without `-Setup`, `install-on-chromebook.ps1` updates only the `cbsof` DSP
+driver (`-Restore`, `-ShowLog`, `-ClearGuard`, and `-Uninstall` are also
+supported).
 
 ## Troubleshooting
 
@@ -103,7 +135,7 @@ needed to reproduce a signed build live in `driver-signing/`.
 
 ## Building
 
-Visual Studio 2022 with the WDK 10.0.26100, and Inno Setup 6 for the
+Visual Studio 2022 with the WDK 10.0.26100, and Inno Setup 7 for the
 installer:
 
 ```powershell

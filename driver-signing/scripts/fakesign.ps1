@@ -242,14 +242,20 @@ function Stop-FakeSignTsa {
 }
 
 # The kernel-mode revocation list (C:\Windows\System32\CodeIntegrity\driver.stl)
-# blacklists code-signing leaves by the SHA-1 of their TBSCertificate, NOT by
-# the usual certificate thumbprint. signtool /kp and X509Chain never read that
-# list, so a 100% "Valid" user-mode signature can still be refused by the kernel
-# (CodeIntegrity 3089, VerificationError=4). Record the value in signing.json so
-# a Windows machine can compare it against driver.stl before installing; see
-# driver-signing\scripts\check-kmrl.ps1.
-function Get-FakeSignTbsSha1 {
-    param([Parameter(Mandatory = $true)][byte[]]$RawData)
+# blacklists code-signing leaves by their TBSCertificate hash, NOT the usual
+# certificate thumbprint. There are TWO forms: 20-byte SHA-1 (reported by
+# CodeIntegrity 3089 for SHA-1-signed leaves) and 32-byte SHA-256 (reported
+# for SHA-256-signed leaves); the policy binaries may carry either form for a
+# given certificate. Run #10 passed a SHA-1-only check and was still refused
+# with 3089/4 because ONLY the SHA-256 hash was listed. Record BOTH values in
+# signing.json so check-kmrl.ps1 on the target machine can screen both; see
+# driver-signing\scripts\check-kmrl.ps1. signtool /kp and X509Chain never
+# read this list, so a 100% "Valid" user-mode signature can still be refused.
+function Get-FakeSignTbsHash {
+    param(
+        [Parameter(Mandatory = $true)][byte[]]$RawData,
+        [Parameter(Mandatory = $true)][ValidateSet('SHA1', 'SHA256')][string]$Algorithm
+    )
     if ($RawData.Length -lt 16 -or $RawData[0] -ne 0x30) {
         throw 'Not a DER-encoded X.509 certificate.'
     }
@@ -277,7 +283,10 @@ function Get-FakeSignTbsSha1 {
     }
     $total = 1 + $header + $length
     if (($tbsStart + $total) -gt $RawData.Length) { throw 'Truncated TBSCertificate.' }
-    $sha = [System.Security.Cryptography.SHA1]::Create()
+    switch ($Algorithm) {
+        'SHA1'   { $sha = [System.Security.Cryptography.SHA1]::Create() }
+        'SHA256' { $sha = [System.Security.Cryptography.SHA256]::Create() }
+    }
     try {
         $hash = $sha.ComputeHash($RawData, $tbsStart, $total)
     } finally {
@@ -295,7 +304,7 @@ function Initialize-FakeSign {
         [string]$PfxPath = '',
         [string]$PfxPassword = '',
         [string]$TsaKeyPath = '',
-        [string]$SignTime = '2015-01-01T00:00:00',
+        [string]$SignTime = '2016-01-31T00:00:00',
         [string]$CrossCert = '',
         [int]$TsaPort = 1003,
         [switch]$SystemTimeWorkaround
@@ -342,25 +351,32 @@ function Initialize-FakeSign {
 
     # Leaves that a real Windows kernel will NEVER load, for two independent
     # reasons. WoSign is OCSP-revoked with revocationTime backdated to NotBefore.
-    # The other two are clean in user mode but listed by the KMRL in
+    # The others are clean in user mode but listed by the KMRL in
     # C:\Windows\System32\CodeIntegrity\driver.stl (CI 3089 VerificationError=4).
-    # Run driver-signing\scripts\check-kmrl.ps1 on the target machine before a
-    # new leaf is accepted; a Windows Update can grow that list at any time.
+    # A7DC8CB9 (MEDIATEK) hits the SHA-1 region; FE6885F6 (thawte SHA256) hits
+    # the SHA-256 region. Run check-kmrl.ps1 on the target machine before a new
+    # leaf is accepted; a Windows Update can grow that list at any time.
     $blockedLeaves = @(
         '6BC9649368643760190234FBB8395F4CACC2C9CB',  # WoSign, OCSP-revoked
         'DF788AA00EB400B552923518108EB1D4F5B7176B',  # Beijing JoinHope, in KMRL
-        'D715230B535C8937B469632EC6158761FD18AD21'   # Shenzhen Luyoudashi, in KMRL
+        'D715230B535C8937B469632EC6158761FD18AD21',  # Shenzhen Luyoudashi, in KMRL
+        'A7DC8CB973EF5F54AF0889549D84DEE51A7DB839',  # MEDIATEK, SHA-1 TBS in KMRL
+        'FE6885F629D920DCE90FB03F0DB7B95709811C0D'   # thawte leaf: run #10 rejected on real hardware
     )
     $leafThumb = $cert.Thumbprint.ToUpperInvariant()
     if ($blockedLeaves -contains $leafThumb) {
         throw "The code-signing certificate $leafThumb is revoked or blacklisted by the Windows kernel-mode revocation list (driver.stl). Refusing to sign. Rebuild CODESIGN_PFX_B64 from a leaf absent from that list and run check-kmrl.ps1 on the target machine; see driver-signing\SECRETS.md."
     }
     $tbsSha1 = 'unavailable'
+    $tbsSha256 = 'unavailable'
     try {
-        $tbsSha1 = Get-FakeSignTbsSha1 -RawData $cert.RawData
-        Write-Host "== kernel KMRL lookup hash (TBS SHA-1): $tbsSha1"
+        $tbsSha1   = Get-FakeSignTbsHash -RawData $cert.RawData -Algorithm 'SHA1'
+        $tbsSha256 = Get-FakeSignTbsHash -RawData $cert.RawData -Algorithm 'SHA256'
+        Write-Host '== kernel KMRL lookup hashes (BOTH must be absent from driver.stl):'
+        Write-Host "   TBS SHA-1   : $tbsSha1"
+        Write-Host "   TBS SHA-256 : $tbsSha256"
     } catch {
-        Write-Warning "Could not compute the leaf TBS SHA-1 for the KMRL check: $_"
+        Write-Warning "Could not compute the leaf TBS hashes for the KMRL check: $_"
     }
 
     # ---- 2. forged time must sit inside the PFX validity window ------------
@@ -470,6 +486,7 @@ function Initialize-FakeSign {
         CertNotAfter         = $cert.NotAfter.ToString('o')
         CertThumbprint       = $cert.Thumbprint
         CertTbsSha1          = $tbsSha1
+        CertTbsSha256        = $tbsSha256
         RootThumbprint       = $rootCert.Thumbprint
         TsaCertThumbprint    = $tsaCert.Thumbprint
         SystemTimeWorkaround = [bool]$SystemTimeWorkaround
@@ -638,7 +655,8 @@ function Complete-FakeSign {
             notAfter    = $cfg.CertNotAfter
             thumbprint  = $cfg.CertThumbprint
             tbsSha1     = $cfg.CertTbsSha1
-            source      = 'CODESIGN_PFX_B64 GitHub secret (pre-2015-07-29 cross-signed leaf, absent from the kernel KMRL; PFX also carries the issuer CA)'
+            tbsSha256   = $cfg.CertTbsSha256
+            source      = 'CODESIGN_PFX_B64 GitHub secret (pre-2015-07-29 cross-signed leaf, absent from the kernel KMRL by BOTH TBS hashes; PFX also carries the issuer CA)'
         }
         crossCertificate        = [ordered]@{
             subject     = $cfg.CrossCertSubject
@@ -647,7 +665,7 @@ function Complete-FakeSign {
             role        = 'signtool /ac: links the signing chain to the built-in Microsoft Code Verification Root'
         }
         trust                   = @($entries)
-        notes                   = 'Generated by driver-signing\scripts\fakesign.ps1. Before installing on Windows, run check-kmrl.ps1 to confirm codeSigningCertificate.tbsSha1 is absent from CodeIntegrity\driver.stl. See driver-signing\README.md.'
+        notes                   = 'Generated by driver-signing\scripts\fakesign.ps1. Before installing on Windows, run check-kmrl.ps1 to confirm BOTH codeSigningCertificate.tbsSha1 (20-byte) and codeSigningCertificate.tbsSha256 (32-byte) are absent from CodeIntegrity\driver.stl and the SI policy files. The kernel may blacklist a leaf by either hash. See driver-signing\README.md.'
     }
     $json = $manifest | ConvertTo-Json -Depth 8
     [System.IO.File]::WriteAllText((Join-Path $cfg.PackageDir 'signing.json'), $json,

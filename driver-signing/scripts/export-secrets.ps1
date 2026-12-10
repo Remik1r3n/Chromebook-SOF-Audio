@@ -19,7 +19,7 @@
 # A leaf that looks clean in X509Chain can still be blacklisted by the Windows
 # kernel-mode revocation list (CodeIntegrity\driver.stl). Run check-kmrl.ps1 on
 # the target machine before choosing a thumbprint; this script warns about the
-# three leaves already known to be unusable.
+# leaves already known to be unusable.
 #
 # NOTE: keep this file ASCII-only (Windows PowerShell 5.1 reads BOM-less .ps1
 # as ANSI).
@@ -86,13 +86,16 @@ if ($SourcePfxPath) {
         $leaf = $candidates[$SourceIndex]
     }
 
-    # Leaves already proven unusable on a real Windows kernel. The last two are
-    # clean in user mode but listed in driver.stl, so a green signtool /kp will
-    # NOT save them (CodeIntegrity 3089, VerificationError=4).
+    # Leaves already proven unusable on a real Windows kernel. They are clean
+    # in user mode but listed in driver.stl (SHA-1 or SHA-256 TBS region), so a
+    # green signtool /kp will NOT save them (CodeIntegrity 3089,
+    # VerificationError=4). Both TBS hashes must be screened.
     $blockedLeaves = @(
         '6BC9649368643760190234FBB8395F4CACC2C9CB',
         'DF788AA00EB400B552923518108EB1D4F5B7176B',
-        'D715230B535C8937B469632EC6158761FD18AD21'
+        'D715230B535C8937B469632EC6158761FD18AD21',
+        'A7DC8CB973EF5F54AF0889549D84DEE51A7DB839',
+        'FE6885F629D920DCE90FB03F0DB7B95709811C0D'
     )
     if ($blockedLeaves -contains $leaf.Thumbprint.ToUpperInvariant()) {
         Write-Warning "Leaf $($leaf.Thumbprint) is revoked or blacklisted by the Windows kernel KMRL. Drivers signed with it will not load. Run driver-signing\scripts\check-kmrl.ps1 on the target machine and pick a different thumbprint."

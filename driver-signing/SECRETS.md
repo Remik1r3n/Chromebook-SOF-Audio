@@ -8,7 +8,7 @@
 
 | Secret 名 | 内容 | 本地来源 | 大小 |
 |---|---|---|---|
-| `CODESIGN_PFX_B64` | 精简 PFX：thawte 叶证书 + 私钥 + 签发者中间 CA | `private-files-no-upload/signing-assets/ca/codesign.pfx` | 5,588 字符 |
+| `CODESIGN_PFX_B64` | 精简 PFX：`cn-00d426` 叶证书 + 私钥 + Thawte-G2 中间 CA | `private-files-no-upload/signing-assets/ca/codesign.pfx` | 5,648 字符 |
 | `TSA_KEY_B64` | TSA 响应私钥（未加密 PKCS#8 PEM）的 base64 | `private-files-no-upload/signing-assets/ca/tsa.key` | 2,272 字符 |
 | `CODESIGN_PFX_PASSWORD` | 上面 PFX 的密码，明文 | `private-files-no-upload/signing-assets/secrets/CODESIGN_PFX_PASSWORD.txt` | 32 字符 |
 
@@ -22,52 +22,90 @@ GitHub 单个 secret 上限 64 KB，这里远低于上限。`CA` 根私钥
 > 以及说明文件 `github-secrets.txt`。**整个 `private-files-no-upload/` 已
 > gitignore**，`signing-assets/` 和 `MyCerts/` 另有独立规则兜底。
 
-## 2026-12-07 第三次换证书后需要做什么
+## 2026-12-08 第五轮：换证书前先诊断，别再盲试
 
-第二个包（Beijing JoinHope `DF788AA0…`）在用户态全绿、交叉证书也生效，但实机
-仍被内核拒绝：它的 **TBSCertificate SHA-1**
-`0308508B5A3FCD330BBF28931F8E1A9C93C3EE69` 是
-`C:\Windows\System32\CodeIntegrity\driver.stl`（KMRL）的第一条，
-CodeIntegrity 3089 报 `VerificationError=4`（Revoked signature）。这份列表
-`signtool /kp` 和 X509Chain 都看不到，所以 CI 全绿并不代表能加载。
+第三个包（thawte SHA256 叶证书 `FE6885F629D920DCE90FB03F0DB7B95709811C0D`，
+TBS SHA-1 `793928D727D8FA74ACA6405372EE68D378107F91`）的 SHA-1 **不在 KMRL**，
+用户态 `/kp` 也全绿，却仍然实机失败。补读 3089 后确认：`VerificationError=4`、
+`PublisherTBSHashSize=32`，内核按 32 字节的
+`SHA256(TBSCertificate) = 8438D529…FF6B25` 命中了 `driver.stl` 另一段记录。
+**只查 20 字节 SHA-1 的 KMRL 预检是盲的**，现已改为两种哈希都查。
+该指纹已加入 `fakesign.ps1` / `export-secrets.ps1` / CI 的黑名单，
+防止再产出一个必然失败的包。
 
-现在换成 `FE6885F629D920DCE90FB03F0DB7B95709811C0D`（`CN=善君 韦`，
-thawte SHA256 Code Signing CA 签发，2014-12-29..2015-12-30）。它的 TBS SHA-1
-是 `793928D727D8FA74ACA6405372EE68D378107F91`，在测试机上不在
-`driver.stl` / `driversipolicy.p7b` / `VbsSiPolicy.p7b` 里，也没有缓存的
-CRL/OCSP 吊销记录。
+### 第 0 步（必须先做）
 
-- **只需重新粘贴 `CODESIGN_PFX_B64`**（5,588 字符，取自
-  `private-files-no-upload/signing-assets/secrets/CODESIGN_PFX_B64.txt`）。
-  PFX 密码沿用原值，自有 CA / TSA 没变，所以 `CODESIGN_PFX_PASSWORD` 和
-  `TSA_KEY_B64` 都不用动。
-- 新 PFX 是 4,190 字节，含 leaf + 私钥 + thawte 中间 CA，仍用 3DES PBE，
-  Windows PowerShell 5.1 / .NET Framework 可读。
-- 上一版 PFX 已备份为
-  `private-files-no-upload/signing-assets/ca/codesign-verisign-joinhope.pfx.bak`
-  （不要上传）；更早的 WoSign 版是 `codesign-wosign.pfx.bak`。
-- 公开证书 `driver-signing/certs/` 下：`codesign-leaf.cer` 与
-  `codesign-intermediate.cer` 已刷新，新增通用的 `cross-mcvr.cer`
-  （`5538E9FE…`，fwlink 321785），旧的 `cross-mcvr-verisign-g5.cer` 已删除。
-  这几份**需要提交**，workflow 会检查它们存在。
-- 新增 `driver-signing/scripts/check-kmrl.ps1`，在**目标 Windows 机器**上运行，
-  检查叶证书 TBS SHA-1 是否命中本机 `driver.stl` / SI policy。
+在**目标 Windows 机器**上以管理员运行发布包里的
+`diagnostics\screen-candidates.ps1 -ShowEvents`。它会一次输出：
 
-> ⚠️ **secret 没轮换之前不要跑 workflow**：runner 会拿到上一版
-> `DF788AA0…` PFX，被 `fakesign.ps1` 的黑名单直接挡下。这是故意的防呆。
+- Secure Boot 实际状态（`Confirm-SecureBootUEFI`）与 2026-04 策略状态；
+- 最近 3089 事件的 `VerificationError`：`4` 才可换叶证书，`7` 是 `/ac` 链，
+  `9` 是时间戳链，两者换证书都无效；
+- 上一包 `signing.json` 的叶证书 TBS SHA-1 **与** SHA-256 是否命中本机 KMRL（两种都要查）；
+- `candidates.json` 里 14 张候选在本机 `driver.stl` / SI policy 的黑白名单；
+- 第一张「链可用 + KMRL CLEAN + 没试过」的候选及其完整构建命令。
 
-重跑 workflow 前确认 Actions 页 `Run workflow` 的 `sign_mode` 仍是 `FakeSign`。
+脚本退出码：`0` 有候选、`1` 无干净候选、`2` 找不到策略文件、`3` 不是证书问题、
+`4` 没读到 3089（此时给出的是**有条件**的候选，不是许可）。
 
-### 验收顺序（三条都要过）
+### 当前实装：`cn-00d426`（Thawte-G2 链）
 
+双哈希重筛 51 个 PFX / 210 张证书后，14 个候选里 10 个被 KMRL 拉黑，包括此前
+误推为首推的 `tw-a7dc8c` MEDIATEK（SHA-1 TBS `28F9CCE3…` 命中 `driver.stl`
+offset 695）。只剩 `cn-00d426` 与 `cn-dc24dc` 两种哈希都 CLEAN；
+`screen-candidates.ps1` 在目标机上的 `PICK` 是 `cn-00d426`，
+`check-kmrl.ps1` 双哈希实测 `RESULT: PASS`，因此选它：
+
+| 项 | 值 |
+|---|---|
+| 叶证书 | `00D4265D065A40675F8B8127354A9FF9CF5653DA`（`CN=山东爱书人现代教育科技有限公司`） |
+| 有效期 | 2015-04-07 .. 2017-04-06（早于 2015-07-29 规则线） |
+| 签发者 | `Thawte Code Signing CA - G2`（`808D6264…`） |
+| TBS SHA-1 / SHA-256 | `D0EECDA8…8853` / `48135340…D850`（目标机双 CLEAN） |
+| 伪造签名时间 | **`2016-01-31T00:00:00`**（该叶 NotBefore 晚于 2015-01-01，故 workflow / `package.ps1` 默认值已改） |
+| 交叉证书 | `cross-mcvr.cer`（`5538E9FE…`，thawte Primary Root CA，**默认即可**） |
+| 中间 CA | `codesign-intermediate-thawte-g2.cer` |
+
+私钥已重新打包，`private-files-no-upload/signing-assets/secrets/` 下：
+
+- `CODESIGN_PFX_B64-cn00d426.txt`（5,648 字符，单行；`CODESIGN_PFX_B64.txt` 同步）
+  是从 `山东爱书人现代教育科技有限公司（2015-2017）.pfx` 按指纹抽出
+  叶证书 + 私钥 + Thawte-G2 中间 CA 后重打的 3DES PBE PFX（4,234 B），
+  **沿用现有 `CODESIGN_PFX_PASSWORD`**，所以只需轮换 `CODESIGN_PFX_B64` 一个
+  secret（`TSA_KEY_B64` 不用动）。旧 PFX 备份为
+  `ca/codesign-cn-fe6885.pfx.bak`。
+- 公开文件 `certs/codesign-leaf.cer` 已同步换成新叶证书（不含私钥）。
+
+手动 `Run workflow`：`sign_mode=FakeSign`、`sign_time=2016-01-31T00:00:00`、
+`cross_cert=cross-mcvr.cer`（后两项现在都是默认值）。本地等价命令：
+
+```powershell
+.\scripts\package.ps1 -SignMode FakeSign -SystemTimeWorkaround
+```
+
+若要改用备选 `cn-dc24dc`（VeriSign-G5 链），必须把 `cross_cert` 换成
+`cross-mcvr-verisign-g5.cer`（`57534CCC…`）、中间 CA 换成
+`codesign-intermediate-verisign-g5.cer`，并用
+`export-secrets.ps1 -SourceThumbprint ... -SourceChainPath ...` 重新打包
+（`candidates.json` 是公开文件，**不含密码**）。用错交叉证书会得到
+`VerificationError=7`。
+
+> ⚠️ 新 secret 生效前不要跑 workflow：runner 仍会拿到上一版 thawte PFX，
+> 被黑名单挡下。`FE6885F6…` 与 `A7DC8CB9…` 都已在
+> `fakesign.ps1` / `export-secrets.ps1` / CI 的黑名单里，这是故意的防呆。
+
+### 验收顺序（四条都要过）
+
+0. `screen-candidates.ps1` 报告 Secure Boot OFF、策略未激活、
+   最近 3089 为 `VerificationError=4`，且推荐候选在本机 KMRL 中 CLEAN。
 1. `signtool verify /v /kp out\package\cbsof\cbsof.sys` 出现独立
    `Cross Certificate Chain` 且 `Number of errors: 0`。
-2. 在目标机器跑 `powershell -ExecutionPolicy Bypass -File driver-signing\scripts\check-kmrl.ps1`
-   ，输出 `RESULT: PASS`。没有仓库时可直接传 `signing.json` 里的值：
-   `check-kmrl.ps1 -TbsSha1 793928D727D8FA74ACA6405372EE68D378107F91`。
-   **Windows 更新会增长 KMRL，每次装机前都要重跑。**
+2. 目标机器上 `check-kmrl.ps1` 输出 `RESULT: PASS`。Windows 更新会增长 KMRL，
+   每次装机前都要重跑。
 3. 实机安装后没有 CodeIntegrity 3004 / 3089、没有 Kernel-PnP 219，
    `Win32_SystemDriver` 显示 `Running`。
+
+**CI 全绿已经连续三次不等于内核接受。**
 
 ## 首次设置
 
@@ -84,8 +122,8 @@ CRL/OCSP 吊销记录。
    # 那个 PFX 有 14 张证书、14 把私钥，不选就会拿到已过期且被吊销的第一张。
    powershell -ExecutionPolicy Bypass -File driver-signing\scripts\export-secrets.ps1 `
        -SourcePfxPath "private-files-no-upload\FuckCertVerifyTime\代码签名数字证书\代码签名数字证书（含私钥）.pfx" `
-       -SourcePfxPassword "bbs.kafan.cn" `
-       -SourceThumbprint "FE6885F629D920DCE90FB03F0DB7B95709811C0D"
+       -SourcePfxPassword "<该 PFX 的密码>" `
+       -SourceThumbprint "<screen-candidates.ps1 输出的 PICK 指纹>"
    ```
 
    `-SourceChainPath` 可显式指定中间 CA；省略时自动使用
@@ -99,25 +137,31 @@ CRL/OCSP 吊销记录。
    （**单行、不要带换行**）。
 3. 触发 `Actions` → `Build driver release` → `Run workflow`（或推 `vX.Y.Z` tag）。
 
-## 可用的替代叶证书（按内核 KMRL 重新评估过）
+## 可用的替代叶证书
 
-大 PFX 里在 `2015-01-01` 伪造时间下 `X509Chain` 能构建出空状态（未吊销）的有三张，
-但**只有一张没进内核 KMRL**：
+候选清单在 **`driver-signing/candidates.json`**（公开元数据，14 张候选，
+无私钥、无 PFX 密码）。字段包括指纹、TBS SHA-1 + SHA-256、有效期、签发链、可用的伪造
+签名时间、所需的 `/ac` 交叉证书和中间 CA，以及是否已在实机失败过。
 
-| 指纹（SHA-1） | Subject | 有效期 | 签发者 | 内核 KMRL |
-|---|---|---|---|---|
-| `DF788AA00EB400B552923518108EB1D4F5B7176B` | Beijing JoinHope Image Technology Ltd. | 2014-05-16..2015-05-16 | VeriSign Class 3 Code Signing 2010 CA | ❌ 命中（列表第一条） |
-| `D715230B535C8937B469632EC6158761FD18AD21` | Shenzhen Luyoudashi Technology Co., Ltd. | 2014-05-06..2015-05-06 | 同上 | ❌ 命中 |
-| `FE6885F629D920DCE90FB03F0DB7B95709811C0D` | 善君 韦 | 2014-12-29..2015-12-30 | thawte SHA256 Code Signing CA | ✅ 未命中（**当前使用**） |
+选哪一张**不能靠查表**：`driver.stl` 随 Windows 更新增长，且每台机器可能不同。
+一律先在目标机器跑 `screen-candidates.ps1`，由它按本机 KMRL 实时筛选。
 
-前两张对应 `cross-mcvr-verisign-g5.cer`（fwlink 321787）；当前 thawte 那张对应的
-交叉证书是 fwlink 321785，已作为通用的 `certs/cross-mcvr.cer` 提交。
-`6BC9649368643760190234FBB8395F4CACC2C9CB`（WoSign）是 OCSP 吊销且吊销时间
-倒填到 NotBefore。以上四张（含 WoSign）都被 `fakesign.ps1` 明确拒绝，不要再使用。
+已确认不可用的五张（全部在 `fakesign.ps1` / `export-secrets.ps1` / CI 黑名单里）：
 
-14 张候选里另外 10 张不是过期窗口不对，就是同样命中 KMRL（合计 11 张命中）。
-**这份结论只对 2026-07-11 版的 `driver.stl` 成立**，Windows 更新随时可能变化；
-换新证书前一定先在目标机器跑 `check-kmrl.ps1 -LeafCert <候选.cer>`。
+| 指纹（SHA-1） | 原因 |
+|---|---|
+| `6BC9649368643760190234FBB8395F4CACC2C9CB` | WoSign，OCSP 吊销且吊销时间倒填到 NotBefore，无 `/ac` |
+| `DF788AA00EB400B552923518108EB1D4F5B7176B` | Beijing JoinHope，KMRL SHA-1 第一条（3089 / `VerificationError=4`） |
+| `D715230B535C8937B469632EC6158761FD18AD21` | Shenzhen Luyoudashi，KMRL 命中 |
+| `A7DC8CB973EF5F54AF0889549D84DEE51A7DB839` | MEDIATEK，SHA-1 TBS 命中 `driver.stl`（曾被误推为首推） |
+| `FE6885F629D920DCE90FB03F0DB7B95709811C0D` | thawte SHA256，SHA-256 TBS 命中 `driver.stl` / `driversipolicy.p7b`（run #10 实机失败） |
+
+交叉证书与链必须配套：thawte / Thawte-G2 链用 `certs\cross-mcvr.cer`
+（`5538E9FE…`），VeriSign-G5 链用 `certs\cross-mcvr-verisign-g5.cer`
+（`57534CCC…`）。中间 CA 要与签发者精确对应：`codesign-intermediate.cer`
+（thawte SHA256）、`codesign-intermediate-verisign-g5.cer`（VeriSign G5）、
+`codesign-intermediate-thawte-g2.cer`（Thawte-G2）。用错交叉证书会得到
+`VerificationError=7`（无效根），换叶证书救不了。
 
 ## 轮换 / 重新签发 CA 时
 

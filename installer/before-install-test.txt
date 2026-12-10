@@ -1,0 +1,29 @@
+Chromebook SOF Audio (open) - Test Signing Build
+=================================================
+
+Open-source Windows 10/11 audio drivers for Intel Gemini Lake (Octopus,
+DA7219) and Comet Lake (Hatch/Jinlon, RT5682) Chromebooks with a
+MAX98357A speaker amp running MrChromebox UEFI firmware. Provides speaker,
+headphone, headset mic, and built-in mic endpoints with automatic jack
+switching.
+
+Signing & Trust
+---------------
+- Drivers are signed with the self-signed "Chromebook SOF Audio Test"
+  certificate (cbsof-test.cer), imported into LocalMachine\Root and
+  LocalMachine\TrustedPublisher.
+- Setup enables Windows Test Signing (bcdedit /set testsigning on),
+  which displays the "Test Mode" desktop watermark and requires ONE
+  restart. A one-time startup task automatically finishes switching the
+  DSP driver after restarting.
+- Uninstalling removes the test certificate and asks whether to turn
+  Test Signing off again.
+
+Requirements & Coexistence
+--------------------------
+- Secure Boot must be OFF in the UEFI firmware setup.
+- If CoolStar's audio driver is installed, setup takes over the DSP
+  device; uninstalling restores it.
+
+Independent open-source project, not affiliated with Google, Intel, or
+CoolStar. Use at your own risk.
