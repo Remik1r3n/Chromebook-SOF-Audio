@@ -144,6 +144,7 @@ MSBUILD=$(ls "C:/Program Files/Microsoft Visual Studio/"*/Community/MSBuild/Curr
    已固化进管道：Release Link 加 `/OPT:NOREF /OPT:NOICF`（否则 /OPT:REF 回收 270 个函数，.sys 只剩 22528 字节）；`gen_layout.py` 末尾 alloc_text post-pass 从 PAGE/INIT 地址段自动插 `#pragma alloc_text`（定义行顶格启发式，窗口 40 行找 `{`）；`.rdata` 范围符号（0x140023000-0x14002a000）自动加 const 落 .rdata；xmmword_ 一律 const。
    已知差异（可解释）：① fothk 节 0x1000 是现代链接器 import-thunk 节，原合进 .text（/MERGE 因 characteristics 不匹配未生效）；② .edata 导出表节原没有（原用 .text 内 thunks）；③ .rdata 差 0x3ab0、.data 差 0x3d18——原存放大型指针表（KSTOPOLOGY/KSPROPERTY_SETS，0x140024040 起 0x4640 字节），重建侧这些表的别名符号（xmmword_/unk_ 每 16 字节一个）若按完整区间展开会重复计数，故保持 data_init.txt 逐符号字节，节尺寸偏小属已知差距；④ pdata 218 vs 222（4 个叶子函数无 unwind）。
    QEMU 装驱动冒烟测试仍待做（本机无 qemu）。
+   指令级 spot-check（2026-12-10 已做）：① DriverEntry 原 44 字节 vs 我们 44 字节——opcode 序列完全一致（sub rsp,0x20 / 2×mov / call / 2×mov / call / mov / add rsp,0x20 / ret)，仅两个 call rel32 目标地址不同（链接布局差异，可解释）；② WdfBindAndInit 调用序列与原 sub_140001AFC 逐一对应（sub_140001D50=WdfLdrQueryFunctions、sub_140001C8C=RegisterAdapterDriver、sub_140035000=DriverInitMain、sub_140001A48=WdfLdrQueryInterfaceCall、sub_140001AA0=WdfUnbindCleanup)，顺序完全一致；③ LoadSofFirmware（sub_140007E00）全部固件路径字符串逐串一致（sof-cnl/jsl/glk/apl/tgl/tgl-waves .ri + sof_enable4ch.txt + "Unknown DSP!" + Tiger Lake Waves 日志），调用序列相似度 0.9985（差异为 IDA __PAIR64__/__cpuid/_mm_lfence 伪代码形态 vs 我们的 __cpuid 内联，同一指令）。均属可解释差异。
 2. **阶段 10**（待做）：signtool 签名 → inf2cat 生成新 .cat → 两条重打包路线（7z 换原包里的文件 / pnputil 简化包），
    文件名保持 `csaudiointcsof.*`，INF 保持 51CC 不变
 
