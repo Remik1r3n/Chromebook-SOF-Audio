@@ -51,7 +51,7 @@ csaudiointcsof_re/               ← 项目根（磁盘文件夹名，_re=逆向
 项目根**之外**（`C:/Users/remik1r3n/Downloads/coolstar_prod/` 下，证据材料，勿删）：
 - `unpack-1.0.5-1/` — 原安装包 7z 解开 + 深度解包结果（含 IDA 分析库 `.i64`、各二进制 `.unpacked/`、vollim.csv）
 - `csaudiointcsof-1.0.4/` `csaudiointcsof-1.0.5/` `csaudiointcsof-1.0.5-1/` — 旧版本原始包（已做三版本 diff；原始 exe 勿删）
-- `analysis/` — 分析脚本（ida_data/ida_facts/deep_pe/decompile_all/diff_idb*.py）+ idb-*.json dump + nsis-1.0.5 原始解包
+- `analysis/` — 分析脚本（ida_data/ida_dump/ida_facts/ida_full/deep_pe/pe_facts/dn_dump/dn_us/diff_idb2.py）+ nsis-1.0.5 原始解包
   （nsis-1.0.4/-1.0.5-1 已删：与原始 exe 7z 解包完全重复；bundle/ emb-*.bin 已删：逐字节验证是
    `csaudiointcsof-1.0.5-1/SoFMaxxAudioInstall.exe` 内嵌切片，原 exe 保留）
 - `dist/csaudiointcsof/` — **交付物**：签名版 .sys(184128B) / .cat(13106B) / .inf + sof-*.ri ×5 + intcsof3_vollim.bin
