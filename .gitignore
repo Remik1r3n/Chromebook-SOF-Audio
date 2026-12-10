@@ -28,3 +28,8 @@ driver-signing/**/TSA.key
 private-files-no-upload/
 signing-assets/
 MyCerts/
+
+# Reconstructed csaudiointcsof workarea: downloaded WDK + build outputs
+drivers/csaudiointcsof_re/tools/wdk_dl/
+drivers/csaudiointcsof_re/Source/Main/x64/
+drivers/csaudiointcsof_re/Source/Main/obj/

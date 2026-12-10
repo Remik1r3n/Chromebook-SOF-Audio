@@ -1,0 +1,1046 @@
+[
+ {
+  "addr": "0x140022020",
+  "type": "0",
+  "val": "hda_dsp_core_power_up",
+  "refs": []
+ },
+ {
+  "addr": "0x140022040",
+  "type": "0",
+  "val": "error: %s: timeout on HDA_DSP_REG_ADSPCS read\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022070",
+  "type": "0",
+  "val": "error: power up core failed core_mask %x adspcs 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x1400220b0",
+  "type": "0",
+  "val": "hda_dsp_core_power_down",
+  "refs": []
+ },
+ {
+  "addr": "0x1400220d0",
+  "type": "0",
+  "val": "hda_dsp_core_stall_reset",
+  "refs": []
+ },
+ {
+  "addr": "0x1400220f0",
+  "type": "0",
+  "val": "error: reset enter failed: core_mask %x adspcs 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022130",
+  "type": "0",
+  "val": "hda_dsp_core_run",
+  "refs": []
+ },
+ {
+  "addr": "0x140022150",
+  "type": "0",
+  "val": "error: reset leave failed: core_mask %x adspcs 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022190",
+  "type": "0",
+  "val": "error: DSP start core failed: core_mask %x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x1400221c0",
+  "type": "0",
+  "val": "error: dsp core reset failed: core_mask %x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x1400221f0",
+  "type": "0",
+  "val": "error: dsp core power down fail mask %x: 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022220",
+  "type": "0",
+  "val": "error: dsp core disable fail mask %x: 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022310",
+  "type": "0",
+  "val": "Loading Waves MaxxAudio firmware for Tiger Lake (mask: %d)\n",
+  "refs": []
+ },
+ {
+  "addr": "0x1400223b0",
+  "type": "0",
+  "val": "Loading Waves MaxxAudio firmware for Alder / Raptor Lake (mask: %d)\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022590",
+  "type": "0",
+  "val": "Unknown DSP!\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022780",
+  "type": "0",
+  "val": "SOF firmware Paniced!!!",
+  "refs": []
+ },
+ {
+  "addr": "0x1400227a0",
+  "type": "0",
+  "val": "Invalid valid bits? Must be 16, 24 or 32!\n",
+  "refs": []
+ },
+ {
+  "addr": "0x1400228c0",
+  "type": "0",
+  "val": "2ch-pdm0",
+  "refs": []
+ },
+ {
+  "addr": "0x1400228d0",
+  "type": "0",
+  "val": "2ch-pdm1",
+  "refs": []
+ },
+ {
+  "addr": "0x1400228e0",
+  "type": "0",
+  "val": "nau8825",
+  "refs": []
+ },
+ {
+  "addr": "0x1400228f0",
+  "type": "0",
+  "val": "da7219",
+  "refs": []
+ },
+ {
+  "addr": "0x140022900",
+  "type": "0",
+  "val": "rt5650",
+  "refs": []
+ },
+ {
+  "addr": "0x140022910",
+  "type": "0",
+  "val": "max98373",
+  "refs": []
+ },
+ {
+  "addr": "0x140022920",
+  "type": "0",
+  "val": "max98373-ssp1",
+  "refs": []
+ },
+ {
+  "addr": "0x140022930",
+  "type": "0",
+  "val": "max98373-ssp2",
+  "refs": []
+ },
+ {
+  "addr": "0x140022940",
+  "type": "0",
+  "val": "cs35l41",
+  "refs": []
+ },
+ {
+  "addr": "0x140022950",
+  "type": "0",
+  "val": "max98357a",
+  "refs": []
+ },
+ {
+  "addr": "0x140022960",
+  "type": "0",
+  "val": "max98357a-ssp1",
+  "refs": []
+ },
+ {
+  "addr": "0x140022970",
+  "type": "0",
+  "val": "max98357a-ssp2",
+  "refs": []
+ },
+ {
+  "addr": "0x140022980",
+  "type": "0",
+  "val": "max98360a",
+  "refs": []
+ },
+ {
+  "addr": "0x140022990",
+  "type": "0",
+  "val": "max98360a-ssp1",
+  "refs": []
+ },
+ {
+  "addr": "0x1400229a0",
+  "type": "0",
+  "val": "max98360a-ssp2",
+  "refs": []
+ },
+ {
+  "addr": "0x1400229b0",
+  "type": "0",
+  "val": "max98357a-tdm",
+  "refs": []
+ },
+ {
+  "addr": "0x1400229c0",
+  "type": "0",
+  "val": "max98360a-tdm",
+  "refs": []
+ },
+ {
+  "addr": "0x1400229d0",
+  "type": "0",
+  "val": "rt1011",
+  "refs": []
+ },
+ {
+  "addr": "0x1400229e0",
+  "type": "0",
+  "val": "rt1019",
+  "refs": []
+ },
+ {
+  "addr": "0x1400229f0",
+  "type": "0",
+  "val": "max98390",
+  "refs": []
+ },
+ {
+  "addr": "0x140022a00",
+  "type": "0",
+  "val": "rt1015",
+  "refs": []
+ },
+ {
+  "addr": "0x140022a10",
+  "type": "0",
+  "val": "error: dsp core 0/1 power up failed\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022a40",
+  "type": "0",
+  "val": "error: dsp core start failed 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022a70",
+  "type": "0",
+  "val": "cl_dsp_init",
+  "refs": []
+ },
+ {
+  "addr": "0x140022a80",
+  "type": "0",
+  "val": "error: %s: timeout for HIPCIE done\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022ab0",
+  "type": "0",
+  "val": "error: dsp core x power down failed\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022ae0",
+  "type": "0",
+  "val": "%s: timeout with rom_status_reg (%#x) read\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022b10",
+  "type": "0",
+  "val": "error: dsp init failed after %d attempts with status 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022b50",
+  "type": "0",
+  "val": "hda_dsp_cl_boot_firmware",
+  "refs": []
+ },
+ {
+  "addr": "0x140022c10",
+  "type": "0",
+  "val": "Warning: Waves parameters not found. Place it at %ls\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022d00",
+  "type": "0",
+  "val": "Warning: Failed to load DSM for smart amp. Make sure SMBIOS is available\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022d50",
+  "type": "0",
+  "val": "Current SMBIOS options [TGL]: Collis, Copano, Delbin, Drobit, Voema, Volet, Volta, Voxel, Volteer\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140022dc0",
+  "type": "0",
+  "val": "Current SMBIOS options [ADL]: Kano, Volmar, Zavala\n",
+  "refs": []
+ },
+ {
+  "addr": "0x14002348d",
+  "type": "0",
+  "val": "\n#sgf",
+  "refs": []
+ },
+ {
+  "addr": "0x140023961",
+  "type": "0",
+  "val": ",*uU4",
+  "refs": []
+ },
+ {
+  "addr": "0x140023d98",
+  "type": "0",
+  "val": "DriverEntry failed 0x%x for driver %wZ\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140023dd0",
+  "type": "0",
+  "val": "FxStubInitTypes: invalid driver image, the address of symbol __KMDF_TYPE_INIT_START 0x%p is greater than the address of symbol __KMDF_TYPE_INIT_END 0x%p, status 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140023e78",
+  "type": "0",
+  "val": "FxGetNextObjectContextTypeInfo failed\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140023ea0",
+  "type": "0",
+  "val": "FxStubBindClasses: invalid driver image, the address of symbol __KMDF_CLASS_BIND_START 0x%p is greater than the address of symbol __KMDF_CLASS_BIND_END 0x%p, status 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140023f50",
+  "type": "0",
+  "val": "FxGetNextClassBindInfo failed\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140023f70",
+  "type": "0",
+  "val": "FxStubBindClasses: ClientBindClass %p, WDF_CLASS_BIND_INFO 0x%p, class %S, returned status 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x140023fe0",
+  "type": "0",
+  "val": "FxStubBindClasses: VersionBindClass WDF_CLASS_BIND_INFO 0x%p, class %S, returned status 0x%x\n",
+  "refs": []
+ },
+ {
+  "addr": "0x1400240d4",
+  "type": "0",
+  "val": "07Bv@",
+  "refs": []
+ },
+ {
+  "addr": "0x14002412e",
+  "type": "0",
+  "val": ">G-}.",
+  "refs": []
+ },
+ {
+  "addr": "0x1400241e0",
+  "type": "0",
+  "val": "~*Lat8+",
+  "refs": []
+ },
+ {
+  "addr": "0x1400241ed",
+  "type": "0",
+  "val": "f0t)aSq",
+  "refs": []
+ },
+ {
+  "addr": "0x1400242a2",
+  "type": "0",
+  "val": "aaN09",
+  "refs": []
+ },
+ {
+  "addr": "0x1400243a3",
+  "type": "0",
+  "val": "'8!\u001b.",
+  "refs": []
+ },
+ {
+  "addr": "0x1400243ad",
+  "type": "0",
+  "val": "\r8STs\ne",
+  "refs": []
+ },
+ {
+  "addr": "0x14002451c",
+  "type": "0",
+  "val": "O~k<\r",
+  "refs": []
+ },
+ {
+  "addr": "0x1400245d4",
+  "type": "0",
+  "val": "333\rP",
+  "refs": []
+ },
+ {
+  "addr": "0x1400247ec",
+  "type": "0",
+  "val": "O~k<\r",
+  "refs": []
+ },
+ {
+  "addr": "0x140024aec",
+  "type": "0",
+  "val": "_A\n9\r",
+  "refs": []
+ },
+ {
+  "addr": "0x140024dbc",
+  "type": "0",
+  "val": "_A\n9\r",
+  "refs": []
+ },
+ {
+  "addr": "0x1400259ec",
+  "type": "0",
+  "val": "33+\u001bN",
+  "refs": []
+ },
+ {
+  "addr": "0x140025fbc",
+  "type": "0",
+  "val": "fff\"O",
+  "refs": []
+ },
+ {
+  "addr": "0x1400262c4",
+  "type": "0",
+  "val": "33s(P",
+  "refs": []
+ },
+ {
+  "addr": "0x14002658c",
+  "type": "0",
+  "val": "fffHO",
+  "refs": []
+ },
+ {
+  "addr": "0x140026594",
+  "type": "0",
+  "val": "333$P",
+  "refs": []
+ },
+ {
+  "addr": "0x14002688c",
+  "type": "0",
+  "val": "333NO",
+  "refs": []
+ },
+ {
+  "addr": "0x14002733c",
+  "type": "0",
+  "val": "]aL\t\u0007",
+  "refs": []
+ },
+ {
+  "addr": "0x1400276ec",
+  "type": "0",
+  "val": "fff)O",
+  "refs": []
+ },
+ {
+  "addr": "0x140027cc4",
+  "type": "0",
+  "val": "33s$P",
+  "refs": []
+ },
+ {
+  "addr": "0x140028898",
+  "type": "16777216",
+  "val": "C:\\Users\\cbookdev\\Documents\\GitHub\\csaudiointcsof\\Source\\Main\\x64\\Release\\csaudiointcsof.pdb",
+  "refs": []
+ },
+ {
+  "addr": "0x140028904",
+  "type": "0",
+  "val": ".text$mn",
+  "refs": []
+ },
+ {
+  "addr": "0x140028918",
+  "type": "0",
+  "val": ".text$mn$00",
+  "refs": []
+ },
+ {
+  "addr": "0x14002892c",
+  "type": "0",
+  "val": ".text$mn$21",
+  "refs": []
+ },
+ {
+  "addr": "0x140028940",
+  "type": "0",
+  "val": ".text$s",
+  "refs": []
+ },
+ {
+  "addr": "0x140028950",
+  "type": "0",
+  "val": ".text$x",
+  "refs": []
+ },
+ {
+  "addr": "0x140028960",
+  "type": "0",
+  "val": ".idata$5",
+  "refs": []
+ },
+ {
+  "addr": "0x140028974",
+  "type": "0",
+  "val": ".00cfg",
+  "refs": []
+ },
+ {
+  "addr": "0x140028984",
+  "type": "0",
+  "val": ".gfids",
+  "refs": []
+ },
+ {
+  "addr": "0x140028994",
+  "type": "0",
+  "val": ".rdata",
+  "refs": []
+ },
+ {
+  "addr": "0x1400289a4",
+  "type": "0",
+  "val": ".rdata$zzzdbg",
+  "refs": []
+ },
+ {
+  "addr": "0x1400289bc",
+  "type": "0",
+  "val": ".xdata",
+  "refs": []
+ },
+ {
+  "addr": "0x1400289cc",
+  "type": "0",
+  "val": ".data",
+  "refs": []
+ },
+ {
+  "addr": "0x1400289dc",
+  "type": "0",
+  "val": ".kmdfclassbind$a",
+  "refs": []
+ },
+ {
+  "addr": "0x1400289f8",
+  "type": "0",
+  "val": ".kmdfclassbind$c",
+  "refs": []
+ },
+ {
+  "addr": "0x140028a14",
+  "type": "0",
+  "val": ".kmdfclassbind$d",
+  "refs": []
+ },
+ {
+  "addr": "0x140028a30",
+  "type": "0",
+  "val": ".kmdftypeinit$a",
+  "refs": []
+ },
+ {
+  "addr": "0x140028a48",
+  "type": "0",
+  "val": ".kmdftypeinit$c",
+  "refs": []
+ },
+ {
+  "addr": "0x140028a70",
+  "type": "0",
+  "val": ".pdata",
+  "refs": []
+ },
+ {
+  "addr": "0x140028aa0",
+  "type": "0",
+  "val": ".idata$2",
+  "refs": []
+ },
+ {
+  "addr": "0x140028ab4",
+  "type": "0",
+  "val": ".idata$3",
+  "refs": []
+ },
+ {
+  "addr": "0x140028ac8",
+  "type": "0",
+  "val": ".idata$4",
+  "refs": []
+ },
+ {
+  "addr": "0x140028adc",
+  "type": "0",
+  "val": ".idata$6",
+  "refs": []
+ },
+ {
+  "addr": "0x140028af0",
+  "type": "0",
+  "val": ".rsrc$01",
+  "refs": []
+ },
+ {
+  "addr": "0x140028b04",
+  "type": "0",
+  "val": ".rsrc$02",
+  "refs": []
+ },
+ {
+  "addr": "0x14003542a",
+  "type": "0",
+  "val": "MmGetSystemRoutineAddress",
+  "refs": []
+ },
+ {
+  "addr": "0x140035446",
+  "type": "0",
+  "val": "RtlGetVersion",
+  "refs": []
+ },
+ {
+  "addr": "0x140035456",
+  "type": "0",
+  "val": "ExFreePool",
+  "refs": []
+ },
+ {
+  "addr": "0x140035464",
+  "type": "0",
+  "val": "RtlInitUnicodeString",
+  "refs": []
+ },
+ {
+  "addr": "0x14003547c",
+  "type": "0",
+  "val": "RtlFreeUnicodeString",
+  "refs": []
+ },
+ {
+  "addr": "0x140035494",
+  "type": "0",
+  "val": "ExAllocatePoolWithTag",
+  "refs": []
+ },
+ {
+  "addr": "0x1400354ac",
+  "type": "0",
+  "val": "ExFreePoolWithTag",
+  "refs": []
+ },
+ {
+  "addr": "0x1400354c0",
+  "type": "0",
+  "val": "IoRegisterDeviceInterface",
+  "refs": []
+ },
+ {
+  "addr": "0x1400354dc",
+  "type": "0",
+  "val": "IoOpenDeviceInterfaceRegistryKey",
+  "refs": []
+ },
+ {
+  "addr": "0x140035500",
+  "type": "0",
+  "val": "IoSetDeviceInterfacePropertyData",
+  "refs": []
+ },
+ {
+  "addr": "0x140035524",
+  "type": "0",
+  "val": "ZwClose",
+  "refs": []
+ },
+ {
+  "addr": "0x14003552e",
+  "type": "0",
+  "val": "ZwCreateKey",
+  "refs": []
+ },
+ {
+  "addr": "0x14003553c",
+  "type": "0",
+  "val": "ZwOpenKey",
+  "refs": []
+ },
+ {
+  "addr": "0x140035548",
+  "type": "0",
+  "val": "ZwEnumerateKey",
+  "refs": []
+ },
+ {
+  "addr": "0x14003555a",
+  "type": "0",
+  "val": "ZwEnumerateValueKey",
+  "refs": []
+ },
+ {
+  "addr": "0x140035570",
+  "type": "0",
+  "val": "ZwSetValueKey",
+  "refs": []
+ },
+ {
+  "addr": "0x140035580",
+  "type": "0",
+  "val": "KeInitializeSpinLock",
+  "refs": []
+ },
+ {
+  "addr": "0x140035598",
+  "type": "0",
+  "val": "KeAcquireSpinLockRaiseToDpc",
+  "refs": []
+ },
+ {
+  "addr": "0x1400355b6",
+  "type": "0",
+  "val": "KeReleaseSpinLock",
+  "refs": []
+ },
+ {
+  "addr": "0x1400355ca",
+  "type": "0",
+  "val": "KeFlushQueuedDpcs",
+  "refs": []
+ },
+ {
+  "addr": "0x1400355dc",
+  "type": "0",
+  "val": "ntoskrnl.exe",
+  "refs": []
+ },
+ {
+  "addr": "0x1400355ec",
+  "type": "0",
+  "val": "PcInitializeAdapterDriver",
+  "refs": []
+ },
+ {
+  "addr": "0x140035608",
+  "type": "0",
+  "val": "PcDispatchIrp",
+  "refs": []
+ },
+ {
+  "addr": "0x140035618",
+  "type": "0",
+  "val": "PcAddAdapterDevice",
+  "refs": []
+ },
+ {
+  "addr": "0x14003562e",
+  "type": "0",
+  "val": "PcRegisterAdapterPowerManagement",
+  "refs": []
+ },
+ {
+  "addr": "0x140035652",
+  "type": "0",
+  "val": "PcGetPhysicalDeviceObject",
+  "refs": []
+ },
+ {
+  "addr": "0x14003566e",
+  "type": "0",
+  "val": "PcRegisterSubdevice",
+  "refs": []
+ },
+ {
+  "addr": "0x140035684",
+  "type": "0",
+  "val": "PcRegisterPhysicalConnection",
+  "refs": []
+ },
+ {
+  "addr": "0x1400356a4",
+  "type": "0",
+  "val": "PcNewPort",
+  "refs": []
+ },
+ {
+  "addr": "0x1400356b0",
+  "type": "0",
+  "val": "PcNewMiniport",
+  "refs": []
+ },
+ {
+  "addr": "0x1400356be",
+  "type": "0",
+  "val": "portcls.sys",
+  "refs": []
+ },
+ {
+  "addr": "0x1400356cc",
+  "type": "0",
+  "val": "RtlCopyUnicodeString",
+  "refs": []
+ },
+ {
+  "addr": "0x1400356e4",
+  "type": "0",
+  "val": "DbgPrintEx",
+  "refs": []
+ },
+ {
+  "addr": "0x1400356f2",
+  "type": "0",
+  "val": "towupper",
+  "refs": []
+ },
+ {
+  "addr": "0x1400356fe",
+  "type": "0",
+  "val": "wcsncmp",
+  "refs": []
+ },
+ {
+  "addr": "0x140035708",
+  "type": "0",
+  "val": "KeDelayExecutionThread",
+  "refs": []
+ },
+ {
+  "addr": "0x140035722",
+  "type": "0",
+  "val": "KeQuerySystemTimePrecise",
+  "refs": []
+ },
+ {
+  "addr": "0x14003573e",
+  "type": "0",
+  "val": "ExNotifyCallback",
+  "refs": []
+ },
+ {
+  "addr": "0x140035752",
+  "type": "0",
+  "val": "ZwQueryKey",
+  "refs": []
+ },
+ {
+  "addr": "0x140035760",
+  "type": "0",
+  "val": "ZwQueryValueKey",
+  "refs": []
+ },
+ {
+  "addr": "0x140035772",
+  "type": "0",
+  "val": "swprintf_s",
+  "refs": []
+ },
+ {
+  "addr": "0x140035780",
+  "type": "0",
+  "val": "__chkstk",
+  "refs": []
+ },
+ {
+  "addr": "0x14003578c",
+  "type": "0",
+  "val": "DbgPrint",
+  "refs": []
+ },
+ {
+  "addr": "0x140035798",
+  "type": "0",
+  "val": "wcscmp",
+  "refs": []
+ },
+ {
+  "addr": "0x1400357a2",
+  "type": "0",
+  "val": "ExCreateCallback",
+  "refs": []
+ },
+ {
+  "addr": "0x1400357b6",
+  "type": "0",
+  "val": "ExRegisterCallback",
+  "refs": []
+ },
+ {
+  "addr": "0x1400357cc",
+  "type": "0",
+  "val": "ExUnregisterCallback",
+  "refs": []
+ },
+ {
+  "addr": "0x1400357e4",
+  "type": "0",
+  "val": "ObfDereferenceObject",
+  "refs": []
+ },
+ {
+  "addr": "0x1400357fc",
+  "type": "0",
+  "val": "strcmp",
+  "refs": []
+ },
+ {
+  "addr": "0x140035806",
+  "type": "0",
+  "val": "KeGetCurrentIrql",
+  "refs": []
+ },
+ {
+  "addr": "0x14003581a",
+  "type": "0",
+  "val": "ZwCreateFile",
+  "refs": []
+ },
+ {
+  "addr": "0x14003582a",
+  "type": "0",
+  "val": "ZwQueryInformationFile",
+  "refs": []
+ },
+ {
+  "addr": "0x140035844",
+  "type": "0",
+  "val": "ZwReadFile",
+  "refs": []
+ },
+ {
+  "addr": "0x140035852",
+  "type": "0",
+  "val": "MmMapLockedPagesSpecifyCache",
+  "refs": []
+ },
+ {
+  "addr": "0x140035872",
+  "type": "0",
+  "val": "MmUnmapLockedPages",
+  "refs": []
+ },
+ {
+  "addr": "0x140035888",
+  "type": "0",
+  "val": "MmAllocatePagesForMdl",
+  "refs": []
+ },
+ {
+  "addr": "0x1400358a0",
+  "type": "0",
+  "val": "MmFreePagesFromMdlEx",
+  "refs": []
+ },
+ {
+  "addr": "0x1400358b8",
+  "type": "0",
+  "val": "MmAllocateContiguousMemory",
+  "refs": []
+ },
+ {
+  "addr": "0x1400358d6",
+  "type": "0",
+  "val": "MmFreeContiguousMemory",
+  "refs": []
+ },
+ {
+  "addr": "0x1400358f0",
+  "type": "0",
+  "val": "MmGetPhysicalAddress",
+  "refs": []
+ },
+ {
+  "addr": "0x140035908",
+  "type": "0",
+  "val": "towlower",
+  "refs": []
+ },
+ {
+  "addr": "0x140035914",
+  "type": "0",
+  "val": "WdfVersionBind",
+  "refs": []
+ },
+ {
+  "addr": "0x140035926",
+  "type": "0",
+  "val": "WdfLdrQueryInterface",
+  "refs": []
+ },
+ {
+  "addr": "0x14003593e",
+  "type": "0",
+  "val": "WdfVersionUnbind",
+  "refs": []
+ },
+ {
+  "addr": "0x140035952",
+  "type": "0",
+  "val": "WdfVersionBindClass",
+  "refs": []
+ },
+ {
+  "addr": "0x140035968",
+  "type": "0",
+  "val": "WdfVersionUnbindClass",
+  "refs": []
+ },
+ {
+  "addr": "0x14003597e",
+  "type": "0",
+  "val": "WDFLDR.SYS",
+  "refs": []
+ },
+ {
+  "addr": "0x14003598c",
+  "type": "0",
+  "val": "RtlRaiseException",
+  "refs": []
+ },
+ {
+  "addr": "0x1400359a0",
+  "type": "0",
+  "val": "__C_specific_handler",
+  "refs": []
+ }
+]

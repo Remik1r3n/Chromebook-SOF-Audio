@@ -1,0 +1,210 @@
+[
+ {
+  "addr": "0x140023030",
+  "name": "ExFreePoolWithTag"
+ },
+ {
+  "addr": "0x140023038",
+  "name": "IoRegisterDeviceInterface"
+ },
+ {
+  "addr": "0x140023040",
+  "name": "IoOpenDeviceInterfaceRegistryKey"
+ },
+ {
+  "addr": "0x140023048",
+  "name": "IoSetDeviceInterfacePropertyData"
+ },
+ {
+  "addr": "0x140023050",
+  "name": "ZwClose"
+ },
+ {
+  "addr": "0x140023058",
+  "name": "ZwCreateKey"
+ },
+ {
+  "addr": "0x140023060",
+  "name": "ZwOpenKey"
+ },
+ {
+  "addr": "0x140023068",
+  "name": "RtlFreeUnicodeString"
+ },
+ {
+  "addr": "0x140023070",
+  "name": "ZwEnumerateValueKey"
+ },
+ {
+  "addr": "0x140023078",
+  "name": "ZwSetValueKey"
+ },
+ {
+  "addr": "0x140023080",
+  "name": "KeInitializeSpinLock"
+ },
+ {
+  "addr": "0x140023088",
+  "name": "KeAcquireSpinLockRaiseToDpc"
+ },
+ {
+  "addr": "0x140023090",
+  "name": "KeReleaseSpinLock"
+ },
+ {
+  "addr": "0x140023098",
+  "name": "KeFlushQueuedDpcs"
+ },
+ {
+  "addr": "0x1400230a0",
+  "name": "RtlRaiseException"
+ },
+ {
+  "addr": "0x1400230a8",
+  "name": "ExAllocatePoolWithTag"
+ },
+ {
+  "addr": "0x1400230b0",
+  "name": "RtlInitUnicodeString"
+ },
+ {
+  "addr": "0x1400230b8",
+  "name": "ExFreePool"
+ },
+ {
+  "addr": "0x1400230c0",
+  "name": "RtlGetVersion"
+ },
+ {
+  "addr": "0x1400230c8",
+  "name": "ZwEnumerateKey"
+ },
+ {
+  "addr": "0x1400230d0",
+  "name": "MmGetSystemRoutineAddress"
+ },
+ {
+  "addr": "0x1400230d8",
+  "name": "towlower"
+ },
+ {
+  "addr": "0x1400230e0",
+  "name": "MmGetPhysicalAddress"
+ },
+ {
+  "addr": "0x1400230e8",
+  "name": "MmFreeContiguousMemory"
+ },
+ {
+  "addr": "0x1400230f0",
+  "name": "MmAllocateContiguousMemory"
+ },
+ {
+  "addr": "0x1400230f8",
+  "name": "RtlCopyUnicodeString"
+ },
+ {
+  "addr": "0x140023100",
+  "name": "DbgPrintEx"
+ },
+ {
+  "addr": "0x140023108",
+  "name": "towupper"
+ },
+ {
+  "addr": "0x140023110",
+  "name": "wcsncmp"
+ },
+ {
+  "addr": "0x140023118",
+  "name": "KeDelayExecutionThread"
+ },
+ {
+  "addr": "0x140023120",
+  "name": "KeQuerySystemTimePrecise"
+ },
+ {
+  "addr": "0x140023128",
+  "name": "ExNotifyCallback"
+ },
+ {
+  "addr": "0x140023130",
+  "name": "ZwQueryKey"
+ },
+ {
+  "addr": "0x140023138",
+  "name": "ZwQueryValueKey"
+ },
+ {
+  "addr": "0x140023140",
+  "name": "swprintf_s"
+ },
+ {
+  "addr": "0x140023148",
+  "name": "__chkstk"
+ },
+ {
+  "addr": "0x140023150",
+  "name": "DbgPrint"
+ },
+ {
+  "addr": "0x140023158",
+  "name": "wcscmp"
+ },
+ {
+  "addr": "0x140023160",
+  "name": "ExCreateCallback"
+ },
+ {
+  "addr": "0x140023168",
+  "name": "ExRegisterCallback"
+ },
+ {
+  "addr": "0x140023170",
+  "name": "ExUnregisterCallback"
+ },
+ {
+  "addr": "0x140023178",
+  "name": "ObfDereferenceObject"
+ },
+ {
+  "addr": "0x140023180",
+  "name": "strcmp"
+ },
+ {
+  "addr": "0x140023188",
+  "name": "KeGetCurrentIrql"
+ },
+ {
+  "addr": "0x140023190",
+  "name": "ZwCreateFile"
+ },
+ {
+  "addr": "0x140023198",
+  "name": "ZwQueryInformationFile"
+ },
+ {
+  "addr": "0x1400231a0",
+  "name": "ZwReadFile"
+ },
+ {
+  "addr": "0x1400231a8",
+  "name": "MmMapLockedPagesSpecifyCache"
+ },
+ {
+  "addr": "0x1400231b0",
+  "name": "MmUnmapLockedPages"
+ },
+ {
+  "addr": "0x1400231b8",
+  "name": "MmAllocatePagesForMdl"
+ },
+ {
+  "addr": "0x1400231c0",
+  "name": "MmFreePagesFromMdlEx"
+ },
+ {
+  "addr": "0x1400231c8",
+  "name": "__C_specific_handler"
+ }
+]

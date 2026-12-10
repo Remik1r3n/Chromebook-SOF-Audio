@@ -1,0 +1,36 @@
+// sub_140018584 @ 0x140018584  size=182
+LONGLONG __fastcall sub_140018584(LONGLONG a1, char *a2)
+{
+  unsigned LONGLONG *v4; // rcx
+  unsigned LONGLONG v5; // rbp
+  __m128 *PoolWithTag; // rax
+  char *v8; // rbx
+
+  if ( (unsigned int)(*((ULONG *)a2 + 3) - 1) <= 0xF )
+  {
+    v4 = *(unsigned LONGLONG **)(a1 + 3112);
+    v5 = *(unsigned int *)a2;
+    if ( v4 == nullptr )
+    {
+      PoolWithTag = (__m128 *)ExAllocatePoolWithTag((POOL_TYPE)1024, *(unsigned int *)a2, 0x5341534Du);
+      v8 = (char *)PoolWithTag;
+      if ( byte_14002D960 != 0 || PoolWithTag == nullptr )
+      {
+        *(ULONGLONG *)(a1 + 3112) = PoolWithTag;
+        if ( PoolWithTag == nullptr )
+          return 4294967284LL;
+      }
+      else
+      {
+        sub_140021A40(PoolWithTag, 0, v5);
+        *(ULONGLONG *)(a1 + 3112) = v8;
+      }
+      sub_140021C40(v8, a2, *(unsigned int *)a2);
+      return 0;
+    }
+    if ( (unsigned int)sub_140021F00(v4, (LONGLONG)a2, (unsigned int)v5) == 0 )
+      return 0;
+  }
+  return 4294967274LL;
+}
+

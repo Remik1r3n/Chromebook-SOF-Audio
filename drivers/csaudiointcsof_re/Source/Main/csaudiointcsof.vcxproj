@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- csaudiointcsof - WDM audio bus driver reconstructed from csaudiointcsof.sys v1.0.5.0 -->
+<!-- Build: Visual Studio 2022 + WDK 10/11, open csaudiointcsof.sln, Release|x64 -->
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{C5A1B2D3-2222-4F33-8444-555566667777}</ProjectGuid>
+    <TemplateGuid>{1bc93793-694f-48fe-9372-81e2b05556fd}</TemplateGuid>
+    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <MinimumVisualStudioVersion>11.0</MinimumVisualStudioVersion>
+    <Configuration>Release</Configuration>
+    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+    <RootNamespace>csaudiointcsof</RootNamespace>
+    <WindowsTargetPlatformVersion>$(LatestTargetPlatformVersion)</WindowsTargetPlatformVersion>
+    <ProjectName>csaudiointcsof</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <TargetVersion>Windows10</TargetVersion>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>WindowsKernelModeDriver10.0</PlatformToolset>
+    <ConfigurationType>Driver</ConfigurationType>
+    <TargetName>csaudiointcsof</TargetName>
+    <DriverType>WDM</DriverType>
+    <DriverTargetPlatform>Universal</DriverTargetPlatform>
+    <TestSign>false</TestSign>
+    <SignMode>None</SignMode>
+    <EnableTestSign>false</EnableTestSign>
+    <UseDefaultProjectTools>false</UseDefaultProjectTools>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <TargetVersion>Windows10</TargetVersion>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>WindowsKernelModeDriver10.0</PlatformToolset>
+    <ConfigurationType>Driver</ConfigurationType>
+    <TargetName>csaudiointcsof</TargetName>
+    <DriverType>WDM</DriverType>
+    <DriverTargetPlatform>Universal</DriverTargetPlatform>
+    <TestSign>false</TestSign>
+    <SignMode>None</SignMode>
+    <EnableTestSign>false</EnableTestSign>
+    <UseDefaultProjectTools>false</UseDefaultProjectTools>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <DebuggerFlavor>DbgengKernelDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <DebuggerFlavor>DbgengKernelDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WppEnabled>false</WppEnabled>
+      <WppScanConfigurationData Condition="'%(ClCompile.ScanConfigurationData)' == ''">trace.h</WppScanConfigurationData>
+      <WppKernelMode>true</WppKernelMode>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <PreprocessorDefinitions>_WIN64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4100;4201;4214;4324;4603;4627;4700;4701;4703;4189;4244;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>ntoskrnl.lib;hal.lib;wmilib.lib;portcls.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <Inf>
+      <TimeStamp>1.0.5</TimeStamp>
+    </Inf>
+    <DriverSign>
+      <SignMode></SignMode>
+      <FileDigestAlgorithm>SHA256</FileDigestAlgorithm>
+      <TestSign>false</TestSign>
+    </DriverSign>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WppEnabled>false</WppEnabled>
+      <WppScanConfigurationData Condition="'%(ClCompile.ScanConfigurationData)' == ''">trace.h</WppScanConfigurationData>
+      <WppKernelMode>true</WppKernelMode>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <PreprocessorDefinitions>_WIN64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4100;4201;4214;4324;4603;4627;4700;4701;4703;4189;4244;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>ntoskrnl.lib;hal.lib;wmilib.lib;portcls.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    
+      <AdditionalOptions>/EXPORT:DriverEntry /OPT:NOREF /OPT:NOICF /MERGE:fothk=.text %(AdditionalOptions)</AdditionalOptions></Link>
+    <Inf>
+      <TimeStamp>1.0.5</TimeStamp>
+    </Inf>
+    <DriverSign>
+      <FileDigestAlgorithm>SHA256</FileDigestAlgorithm>
+      <TestSign>false</TestSign>
+    </DriverSign>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <Inf Include="csaudiointcsof.inf" />
+  </ItemGroup>
+  <ItemGroup>
+    <FilesToPackage Include="$(TargetPath)" />
+    <FilesToPackage Include="@(Inf->'%(CopyOutput)')" Condition="'@(Inf)'!=''" />
+    <FilesToPackage Include="..\..\dist\sof-apl.ri" />
+    <FilesToPackage Include="..\..\dist\sof-glk.ri" />
+    <FilesToPackage Include="..\..\dist\sof-cnl.ri" />
+    <FilesToPackage Include="..\..\dist\sof-jsl.ri" />
+    <FilesToPackage Include="..\..\dist\sof-tgl.ri" />
+    <FilesToPackage Include="..\..\dist\intcsof3_vollim.bin" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="driver.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="trace.h" />
+    <ClInclude Include="src\csaudiointcsof.h" />
+    <ClInclude Include="src\strings.h" />
+    <ClInclude Include="src\globals.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Single translation unit holding all 306 decompiled functions.
+         Long-term: split src/by_cluster/cluster_*.cpp back into per-TU files. -->
+    <ClCompile Include="adapter.cpp" />
+    <ClCompile Include="globals.cpp" />
+    <ClCompile Include="guids.cpp" />
+    <ClCompile Include="board.cpp" />
+    <ClCompile Include="callback.cpp" />
+    <ClCompile Include="codec.cpp" />
+    <ClCompile Include="crt.cpp" />
+    <ClCompile Include="devtable.cpp" />
+    <ClCompile Include="driver.cpp" />
+    <ClCompile Include="dsp_core.cpp" />
+    <ClCompile Include="dsp_power.cpp" />
+    <ClCompile Include="notify.cpp" />
+    <ClCompile Include="pool.cpp" />
+    <ClCompile Include="smbios.cpp" />
+    <ClCompile Include="unit_08.cpp" />
+    <ClCompile Include="unit_09.cpp" />
+    <ClCompile Include="unit_10.cpp" />
+    <ClCompile Include="unit_11.cpp" />
+    <ClCompile Include="unit_12.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="csaudiointcsof.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\decompiled\**\*.c" />
+    <None Include="src\by_cluster\*.cpp" />
+    <None Include="src\*.json" />
+    <None Include="src\bindata\*.json" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

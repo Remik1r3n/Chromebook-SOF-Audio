@@ -1,0 +1,32 @@
+[
+ {
+  "name": "KSCATEGORY_AUDIO",
+  "guid": "6994AD04-93EF-11D0-A3CC-00A0C9223196",
+  "addr": "0x140023540"
+ },
+ {
+  "name": "KSDATAFORMAT_SUBTYPE_PCM",
+  "guid": "00000001-0000-0010-8000-00AA00389B71",
+  "addr": "0x14002a400"
+ },
+ {
+  "name": "KSDATAFORMAT_TYPE_AUDIO",
+  "guid": "73647561-0000-0010-8000-00AA00389B71",
+  "addr": "0x140024060"
+ },
+ {
+  "name": "GUID_CUSTOM_CSAUDIO_91D83FC5",
+  "guid": "91D83FC5-3D6F-4E6D-B69E-0EA26CD382E7",
+  "addr": "0x140023dc0"
+ },
+ {
+  "name": "GUID_CUSTOM_D944281A",
+  "guid": "D944281A-AFE9-4695-A043-D7F62B89538E",
+  "addr": "0x140024480"
+ },
+ {
+  "name": "InterfaceClassGuid",
+  "addr": "0x140023540",
+  "guid": "6994AD04-93EF-11D0-A3CC-00A0C9223196"
+ }
+]

@@ -1,0 +1,44 @@
+[
+ {
+  "name": ".text",
+  "start": "0x140001000",
+  "end": "0x140023000",
+  "perm": 5
+ },
+ {
+  "name": ".idata",
+  "start": "0x140023000",
+  "end": "0x140023228",
+  "perm": 4
+ },
+ {
+  "name": ".rdata",
+  "start": "0x140023228",
+  "end": "0x14002a000",
+  "perm": 4
+ },
+ {
+  "name": ".data",
+  "start": "0x14002a000",
+  "end": "0x14002f000",
+  "perm": 6
+ },
+ {
+  "name": ".pdata",
+  "start": "0x14002f000",
+  "end": "0x140030000",
+  "perm": 4
+ },
+ {
+  "name": "PAGE",
+  "start": "0x140030000",
+  "end": "0x140035000",
+  "perm": 5
+ },
+ {
+  "name": "INIT",
+  "start": "0x140035000",
+  "end": "0x140036000",
+  "perm": 5
+ }
+]
