@@ -32,7 +32,7 @@ msbuild csaudiointcsof.sln /p:Configuration=Release /p:Platform=x64 /m
    对比，脚本 `analysis/diff_idb2.py`（同函数地址做反汇编级 diff，允许重定位差异）。
 2. 功能测试：QEMU + 安装包（阶段 10 产物）在测试 Chromebook/虚拟机里安装，
    验证设备出现、声音拓扑加载（sof-*.ri / waves_params / intcsof3_vollim.bin
-   从 `dist/` 复制到 `%SystemRoot%\system32\DRIVERS\`）、\CallBack\CsAudioCallbackAPI
+   从 `../dist/csaudiointcsof/` 复制到 `%SystemRoot%\system32\DRIVERS\`）、\CallBack\CsAudioCallbackAPI
    设备接口出现。
 
 ## 阶段 10 — 签名 + inf2cat + NSIS 重打包
@@ -57,7 +57,7 @@ signtool sign /fd SHA256 /a /t <timestamp> csaudiointcsof.sys   (或用测试证
 `installer/drivers/csaudiointcsof/` 下的文件，注意：
 - **硬件 ID 保持原样**（INF 里 9 个 CTLR_DEV_xxxx，含 51CC，不改 54CC）
 - 对外文件名就是 `csaudiointcsof.sys` / `.inf` / `.cat`（项目名=原驱动名；磁盘文件夹名 `csaudiointcsof_re` 仅用于区分工作区，不进包）
-- `dist/` 下的 sof-*.ri / intcsof3_vollim.bin / 原 .cat 原样带走
+- 固件与数据文件（`../dist/csaudiointcsof/` 下的 sof-*.ri / intcsof3_vollim.bin；原 .cat 在 `../unpack-1.0.5-1/installer/drivers/csaudiointcsof/`）原样带走
 - 版本资源保持 1.0.5.0（见 csaudiointcsof.rc）
 
 ## 回滚

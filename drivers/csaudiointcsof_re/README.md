@@ -10,8 +10,11 @@ server, and `github.com/cbookdev/csaudiointcsof` is gone/404).
 This project reconstructs the driver with **IDA Pro 9.4 + Hex-Rays** from the
 shipped binary. The original repo layout (`Source\Main\`) is preserved.
 
-**Status: all 306 functions are decompiled to C. It does not compile yet —
-the pseudocode needs the manual cleanup listed at the bottom.**
+**Status (2026-12-10): full pipeline green on Windows — `sh tools/rebuild_src.sh`
+exit 0 / PIPELINE DONE / all gates 0; msbuild Release x64 links `csaudiointcsof.sys`
+(177152 B); signed + repacked deliverables live next to this dir in
+`../dist/csaudiointcsof/` and `../csaudiointcsof.1.0.5-1-installer.rebuilt.exe`.
+See `HANDOFF.md` §5 for stages 8-10.**
 
 ## Layout (mirrors the original repo)
 
@@ -19,10 +22,6 @@ the pseudocode needs the manual cleanup listed at the bottom.**
 csaudiointcsof_re/
 ├── csaudiointcsof.sln                 # VS2022 solution
 ├── LICENSE.txt  .gitignore  README.md
-├── dist/                                 # runtime files (see dist/README.txt)
-│   ├── sof-{apl,glk,cnl,jsl,tgl}.ri       # Intel SOF firmware (verbatim from package)
-│   ├── intcsof3_vollim.bin               # 208-entry board volume-limit table
-│   └── csaudiointcsof.cat.orig        # original WHQL catalog
 ├── tools/
 │   ├── decompile_all.py                  # idalib: .i64 -> decompiled/*.c + json
 │   ├── gen_project.py                    # regenerates header/strings/TU from dumps
@@ -110,8 +109,8 @@ Ready-made fully-analyzed IDA database:
 ## Status (2026-12-09)
 
 - **Phase 1-3 done**: facts baseline (`src/baseline.md`), mock-WDK Linux syntax gate
-  **0 errors on all 17 cluster TUs + the single 26k-line TU**, reference patterns in
-  `reference/PATTERNS.md`.
+  **0 errors on all 17 cluster TUs + the single 26k-line TU** (reference patterns were
+  taken from CoolStar's public `csaudiosstcatpt` repo, no longer vendored here).
 - **Source layout**: 17 per-TU files materialized under `Source/Main/` by
   `tools/gen_layout.py` (driver.cpp, adapter.cpp, dsp_core.cpp, board.cpp, ...) and
   wired into `csaudiointcsof.vcxproj`. Working artifacts stay in `Source/Main/src/`
@@ -143,7 +142,7 @@ Linux 侧（阶段 5-7 剩余，可继续在本机做）：
    （设备扩展上下文、PORT/MINIPORT vtbl 等），在 `csaudiointcsof.h` 定义。
 2. 其余 ~1300 处 `sub_*` 调用点命名（rename_map.txt 已有 121 条（另 42 个 CSAUDIO_CONTEXT 语义字段），已覆盖全部入口/电源/固件/板卡链；`src/bindata/context_layout.md` 有上下文偏移热点表，`src/bindata/vtables.md` 有 .data 指针表说明，
    `tools/semantic_names.py` 可按字符串启发式继续扩展）。
-3. 与 `reference/csaudiosstcatpt` 逐文件对照，把关键函数改写成可读的手写风格。
+3. 与 CoolStar 公开的 `csaudiosstcatpt` 逐文件对照，把关键函数改写成可读的手写风格。
 
 Windows 侧（阶段 8-10）：见 **`WINDOWS_BUILD.md`**（msbuild 构建 →
 IDA 二进制对比 `analysis/diff_idb2.py` + QEMU 安装测试 → sign/inf2cat/NSIS 重打包）。

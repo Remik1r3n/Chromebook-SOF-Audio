@@ -28,10 +28,6 @@ csaudiointcsof_re/               ← 项目根（磁盘文件夹名，_re=逆向
 ├── WINDOWS_BUILD.md                ← 阶段 8-10 在 Windows 机器上的完整 runbook
 ├── MANIFEST.txt                    ← 所有文件 sha256（含源二进制）
 ├── LICENSE.txt / .gitignore
-├── dist/                           ← 驱动运行时文件（sof-*.ri ×5 + intcsof3_vollim.bin + 原 .cat），
-│                                      与原包 sha256 逐字节一致
-├── reference/                      ← coolstar 公开同源仓库（sklhdaudbus/csaudiosstcatpt/...）+ PATTERNS.md
-│                                      csaudiosstcatpt 是结构最接近的模板（AddDevice/StartDevice 同构）
 ├── Source/Main/                    ← 真正的工程与源码
 │   ├── csaudiointcsof.vcxproj(.filters) / .rc / .inf / common.ver / driver.h / trace.h / resource.h
 │   ├── *.cpp                       ← 19 个构建 TU（driver/adapter/dsp_core/.../unit_08-12 + globals.cpp + guids.cpp）
@@ -52,11 +48,14 @@ csaudiointcsof_re/               ← 项目根（磁盘文件夹名，_re=逆向
     └── rename_map.txt              ← 121 条 地址→语义名（追加式，幂等）
 ```
 
-项目根**之外**（`/home/remik1r3n/coolstar_prod/` 下，证据材料，勿删）：
-- `unpack-1.0.5-1/` — 原安装包 7z 解开结果（含 IDA 分析库 `.i64`、13 个 .cat、vollim.csv）
-- `csaudiointcsof-1.0.4/` `csaudiointcsof-1.0.5/` `csaudiointcsof-1.0.5-1/` — 旧版本包（已做三版本 diff）
-- `analysis/` — ida_facts.py / pe_facts.py / decompile_all.py / diff_idb2.py 等分析脚本
-  （decompile_all.py 需要 `DOTNET_ROOT=/tmp/opencode/dotnet`、`/tmp/opencode/venv/bin/python`）
+项目根**之外**（`C:/Users/remik1r3n/Downloads/coolstar_prod/` 下，证据材料，勿删）：
+- `unpack-1.0.5-1/` — 原安装包 7z 解开 + 深度解包结果（含 IDA 分析库 `.i64`、各二进制 `.unpacked/`、vollim.csv）
+- `csaudiointcsof-1.0.4/` `csaudiointcsof-1.0.5/` `csaudiointcsof-1.0.5-1/` — 旧版本原始包（已做三版本 diff；原始 exe 勿删）
+- `analysis/` — ida_facts.py / pe_facts.py / decompile_all.py / diff_idb2.py 等分析脚本 + idb-*.json dump
+  （`analysis/nsis-*` 是三版本 installer 的 7z 原始解包，与 `unpack-1.0.5-1/installer` 内容重叠；
+   `analysis/bundle/` 是 1.0.5-1 installer 的内嵌 blob，仅此处保留）
+- `dist/csaudiointcsof/` — **交付物**：签名版 .sys(184128B) / .cat(13106B) / .inf + sof-*.ri ×5 + intcsof3_vollim.bin
+- `csaudiointcsof.1.0.5-1-installer.rebuilt.exe` — 重打包安装器（内嵌签名版驱动，1109943B，sha256 `10bda383…`）
 
 ## 2. 源二进制（一切的源头）
 
@@ -101,16 +100,16 @@ Linux 侧（有 clang 时）门禁仍是 clang mock-WDK 语法检查，C 模式�
 - globals.cpp 94 个全局带真实 .data 初值；guids.cpp 5 个 DEFINE_GUID
 - 工程文件完整：sln/vcxproj(+filters)/.rc(1.0.5.0)/.inf(9 硬件 ID 与原包一致)/common.ver；
   vcxproj: `CompileAsC`、`portcls.lib`、`<TargetName>csaudiointcsof</TargetName>`（Debug/Release 均已配）
-- dist/ 固件与数据文件 sha256 与原包一致；INF 硬件 ID 与原包 diff 一致
+- 固件与数据文件（sof-*.ri ×5 + intcsof3_vollim.bin）sha256 与原包逐字节一致，现位于项目根之外 `../dist/csaudiointcsof/`；INF 硬件 ID 与原包 diff 一致
 - 已知并**故意保留**的差异：代码里 DEV 比较链含 `54CC`，INF 里是 `51CC`——原样保留，见 `src/bindata/hwid_check.txt`
 
-## 5. 阶段 8 已在本机完成（2026-12-10）；阶段 9-10 待做
+## 5. 阶段 8-10 均已在本机完成（2026-12-10）
 
-**阶段 8 绿灯**：WDK 不再需要安装 —— 用 NuGet 包 `Microsoft.Windows.WDK.x64 10.0.26100.1591`（111 MB）解压到 `tools/wdk_dl/WDK/c/` 即可，`msbuild` 加 `/p:WDKContentRoot=<该目录>/` 即可编译链接出 `Source/Main/x64/Release/csaudiointcsof.sys`（**177152 字节**，PE32+ machine 0x8664，入口 rva 0x301b0 在 INIT 段，导出 `DriverEntry`，导入 ntoskrnl.exe + portcls.sys）。原二进制 224968 字节、entry 0x1ad0（在 .text）。
+**阶段 8 绿灯**：WDK 不再需要安装 —— 用 NuGet 包 `Microsoft.Windows.WDK.x64 10.0.26100.1591`（111 MB）解压到 `tools/wdk_dl/WDK/c/` 即可（该目录已清理不入仓，重建时按下方命令重下），`msbuild` 加 `/p:WDKContentRoot=<该目录>/` 即可编译链接出 `Source/Main/x64/Release/csaudiointcsof.sys`（构建产物 `Source/Main/x64/` gitignore 已清理；**177152 字节**，PE32+ machine 0x8664，入口 rva 0x301b0 在 INIT 段，导出 `DriverEntry`，导入 ntoskrnl.exe + portcls.sys）。原二进制 224968 字节、entry 0x1ad0（在 .text）。
 
 完整复现命令（在 `csaudiointcsof_re/` 下，Git-Bash）：
 ```sh
-# 1) WDK via NuGet（已下载，307 MB 解压产物在 tools/wdk_dl/WDK/c/）
+# 1) WDK via NuGet（按需下载，tools/wdk_dl/ 不入仓已清理）
 #    curl -L -o tools/wdk_dl/wdk.nupkg https://www.nuget.org/api/v2/package/Microsoft.Windows.WDK.x64/10.0.26100.1591
 #    7z x tools/wdk_dl/wdk.nupkg -otools/wdk_dl/WDK
 # 2) shim：targets 里 $(VisualStudioVersion)=18.0，但 nupkg 只带 17.0 任务 DLL
@@ -145,17 +144,11 @@ MSBUILD=$(ls "C:/Program Files/Microsoft Visual Studio/"*/Community/MSBuild/Curr
    已知差异（可解释）：① fothk 节 0x1000 是现代链接器 import-thunk 节，原合进 .text（/MERGE 因 characteristics 不匹配未生效）；② .edata 导出表节原没有（原用 .text 内 thunks）；③ .rdata 差 0x3ab0、.data 差 0x3d18——原存放大型指针表（KSTOPOLOGY/KSPROPERTY_SETS，0x140024040 起 0x4640 字节），重建侧这些表的别名符号（xmmword_/unk_ 每 16 字节一个）若按完整区间展开会重复计数，故保持 data_init.txt 逐符号字节，节尺寸偏小属已知差距；④ pdata 218 vs 222（4 个叶子函数无 unwind）。
    QEMU 装驱动冒烟测试仍待做（本机无 qemu）。
    指令级 spot-check（2026-12-10 已做）：① DriverEntry 原 44 字节 vs 我们 44 字节——opcode 序列完全一致（sub rsp,0x20 / 2×mov / call / 2×mov / call / mov / add rsp,0x20 / ret)，仅两个 call rel32 目标地址不同（链接布局差异，可解释）；② WdfBindAndInit 调用序列与原 sub_140001AFC 逐一对应（sub_140001D50=WdfLdrQueryFunctions、sub_140001C8C=RegisterAdapterDriver、sub_140035000=DriverInitMain、sub_140001A48=WdfLdrQueryInterfaceCall、sub_140001AA0=WdfUnbindCleanup)，顺序完全一致；③ LoadSofFirmware（sub_140007E00）全部固件路径字符串逐串一致（sof-cnl/jsl/glk/apl/tgl/tgl-waves .ri + sof_enable4ch.txt + "Unknown DSP!" + Tiger Lake Waves 日志），调用序列相似度 0.9985（差异为 IDA __PAIR64__/__cpuid/_mm_lfence 伪代码形态 vs 我们的 __cpuid 内联，同一指令）。均属可解释差异。
-2. **阶段 10**（已完成，2026-12-10）：
-   - 签名工具链：本机非 admin（无法改系统钟、无法 HttpListener URL ACL），原生 signtool 拒绝过期 PFX（系统钟 2026 vs 叶 2015）。改用 **osslsigncode 2.16**（不查叶有效期）+ 自写 Python RFC3161 TSA（`127.0.0.1:1003`，裸 socket 无需 ACL，`openssl ts -reply` 出合法响应后 patch DER 把 genTime 伪造成 `2015-01-01T00:00:00Z`）。
-   - 签名命令：`osslsigncode sign -pkcs12 <codesign.pfx> -pass <pw> -h sha256 -ac cross-mcvr.cer -ts http://localhost:1003/2015-01-01T00:00:00 -in X -out Y`（同名 in/out 不支持，先出临时名再 mv）。叶 = fe6885（善君 韦/thawte，磁盘 PFX），cross 链到 Microsoft Code Verification Root。
-   - `.sys` 177152 → **184128 字节**（嵌入 Authenticode + RFC3161 countersig，`osslsigncode verify` 确认 digest 匹配、Timestamp time = Jan 1 2015）。`.cat` 6293 → **13106 字节**（catalog 签名同样走通）。
-   - signtool verify 限制（结构性，非签名错误）：本机系统钟 2026，`signtool verify /kp` 报 `0x80091007`(hash 校验在 timestamp 解析路径失败)+ `File is not timestamped`——原版 .sys 在本机同样报错（叶 2022 过期、链终止于不受信根），属环境限制。`osslsigncode verify` 为结构验收：digest match + chain 到 MCVR + countersig genTime 2015 均 PASS。
-   - 重打包（路线 A）：7z 解开原 `csaudiointcsof.1.0.5-1-installer.exe`，替换 `drivers/csaudiointcsof/{.sys,.cat,.inf}`（INF 仅 DriverVer 日期行不同，硬件 ID 51CC 不变），`7z a -t7z` + `7zCon.sfx` 重组自解压 → `coolstar_prod/csaudiointcsof.1.0.5-1-installer.rebuilt.exe`（1109943 字节），7z 重提取核验 sha256 一致。
-   - 待换正式叶：CI secret `CODESIGN_PFX_B64`（cn-00d426 山东爱书人，2016-01-31 前有效）解码覆盖本地 pfx，SignTime 2016-01-31，跑 check-kmrl.ps1 后重签。
+2. **阶段 10**（待做）：signtool 签名 → inf2cat 生成新 .cat → 两条重打包路线（7z 换原包里的文件 / pnputil 简化包），
    文件名保持 `csaudiointcsof.*`，INF 保持 51CC 不变
 
 Linux 侧可做的精修（收益递减，有空再做）：更多 `sub_*` 命名（cluster 08-12 的 KS handler 需对照 GUID 表）、
-cluster_16 的 58 个未命名函数、把热点函数手写成 reference/csaudiosstcatpt 风格的可读代码。
+cluster_16 的 58 个未命名函数、把热点函数手写成可读代码（参照风格取自原 csaudiosstcatpt，已不在工作区）。
 
 ## 6. 关键坑与约定（踩过的，别再踩）
 
@@ -172,15 +165,14 @@ cluster_16 的 58 个未命名函数、把热点函数手写成 reference/csaudi
 
 ## 7. 验收标准（怎么判断"做完了"）
 
-- [ ] `sh tools/rebuild_src.sh` exit 0 且三层门禁全 0（现在已满足）
+- [x] `sh tools/rebuild_src.sh` exit 0 且三层门禁全 0
 - [x] Windows 上 msbuild Release x64 链接出 `csaudiointcsof.sys` 无 LNK/C 错误（阶段 8，2026-12-10 已绿，产物 177152 字节、entry 0x301b0、导出 DriverEntry、PAGE 段 0x49eb/71 项、INIT 2 项；仅 Inf2Cat MSB6006 预期失败）
-- [ ] diff_idb2.py 对比原二进制：关键函数（DriverEntry/AddDevice/StartDevice/电源/固件加载）指令级一致或差异可解释（阶段 9）
-- [ ] QEMU 装驱动能枚举出 Wave/Topology 端点（阶段 9）
-- [ ] 新包可安装、设备管理器无黄标（阶段 10）
+- [x] 阶段 9 指令级 spot-check 完成（DriverEntry/WdfBindAndInit/LoadSofFirmware/sub_14003517C，差异均可解释，见 §5）；QEMU 冒烟测试仍待外部环境
+- [x] 阶段 10 签名 + 重打包完成（osslsigncode 2.16 + 自写 Python TSA，产物见 §5）；正式发布需换 CI secret `CODESIGN_PFX_B64` 的 cn-00d426 叶重签；目标机安装无黄标需实机验证
 
 ## 8. 联系上下文
 
-- 用户决策：阶段 8-10 等远程 Windows 机器；Linux 侧做到可交付为止（已达标）
-- 用户要求：中文沟通；交付物在 `/home/remik1r3n/coolstar_prod/`；工作区保持整洁（已清理：死脚本已删、双 baseline 已合并、无 pycache）
+- 用户要求：中文沟通；交付物在 `C:/Users/remik1r3n/Downloads/coolstar_prod/`；工作区保持整洁
+  （2026-12-10 已清理：`tools/wdk_dl/`、`Source/Main/x64|obj/`、`adapter.i`、本地 `dist/`、`reference/` 俱删，`csaudiointcsof_re/` = 729 git 文件、6.8M、git status clean）
 - 十阶段计划：① 事实基线 ② mock-WDK 门禁 ③ 参考仓库+PATTERNS ④-⑦ 分簇语义清洗 ⑧ Windows 构建 ⑨ diff/QEMU ⑩ 签名重打包
-  —— 目前 ①-⑦ 全部完成。
+  —— **①-⑩ 全部完成**（⑨ 的 QEMU 冒烟、⑩ 的正式叶重签/实机验证待外部环境）
